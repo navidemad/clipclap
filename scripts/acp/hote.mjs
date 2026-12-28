@@ -1,11 +1,11 @@
 import { once } from 'node:events';
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { consigne, lancer } from './agent.mjs';
+import { lancer } from './agent.mjs';
 import { ErreurSure, limiteImages, margeBrouillon, verifierBrouillon, verifierPNG } from './gardes.mjs';
 import { verifierMP4 } from './grok.mjs';
 import { ChoixIndisponible } from './modeles.mjs';
-import { demande, demandeTikTok, diffusion, lire, trame } from './protocole.mjs';
+import { demande, demandeImage, demandeTikTok, diffusion, lire, trame } from './protocole.mjs';
 import { ErreurTikTok, lireTikTok } from './tiktok.mjs';
 
 const arret = new AbortController();
@@ -49,7 +49,7 @@ async function travail() {
   const imageCodex = agent === 'codex' && !modeTexte && !check && !collect;
   const extension = agent === 'grok' ? 'mp4' : 'png';
   const prompt =
-    check || collect ? undefined : [{ type: 'text', text: agent === 'codex' && !modeTexte ? consigne + text : text }, ...images];
+    check || collect ? undefined : [{ type: 'text', text: agent === 'codex' && !modeTexte ? demandeImage(text) : text }, ...images];
   const flux = diffusion(envoyer);
   const r = collect
     ? { media: retrouver(collect, extension) }

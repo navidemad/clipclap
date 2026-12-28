@@ -87,6 +87,9 @@ paths:
 - **Images Codex** (vérifié le 27 décembre 2026 avec des doubles) : le port ACP reste occupé jusqu’au PNG.
   Seul l’atelier peut autoriser deux tentatives `acp:duo:` du même film. Garder les annulations et les reprises
   d’écriture par identifiant. Le quota avant envoi ne réserve rien. Relire le quota après et garder le PNG même si la suite est bloquée.
+- **Format des images Codex** (relevé le 28 décembre 2026, Codex 0.180.0) : `image_gen` n’expose aucun réglage de taille, le texte seul fixe
+  le format. Sur trois films, une scène sur 17 et 8 planches sur 12 étaient sorties en 1024 × 1536 (2:3) au lieu de 941 × 1672, alors que
+  leur consigne citait le 9:16. `demandeImage` (`scripts/acp/protocole.mjs`) le fait donc annoncer en tête. Gain pas encore mesuré.
 - **Vidéos Higgsfield** (vérifié le 28 décembre 2026 avec le faux serveur) : jusqu’à quatre suivis Happy Wan
   sur accord pour le lot, chacun avec son identifiant. La quatrième place exige le minimum du devis initial,
   sans sauter la première scène prête. MAGI-2 reste en série. Seul `sent` après acceptation
