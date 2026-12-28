@@ -25,7 +25,7 @@ import { langueConnue, langues, QWEN, type SuiviVoix, type Transcription } from 
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
-import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire } from './relectureHistoire';
+import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire, type Retouche } from './relectureHistoire';
 import { consigneRetours } from './retoursTikTok';
 import { type Bible, episodeSuivant, inscrireSerie, seriesDuStudio } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
@@ -1039,6 +1039,11 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   private relue = $state.raw<{ texte: string; relecture: RelectureHistoire }>();
   get relecture() {
     return this.d.phase === 'chat' && this.relue?.texte === this.d.turns.at(-1)?.text ? this.relue?.relecture : undefined;
+  }
+  /** Retouches décochées. L’objet lui-même les distingue : l’IA peut donner le même titre à deux d’entre elles. */
+  refusees = $state.raw<Retouche[]>([]);
+  retenues(relecture = this.relecture) {
+    return relecture?.retouches.filter((r) => !this.refusees.includes(r)) ?? [];
   }
   /** Avis de l’IA sur la proposition, sur demande. La proposition ne change pas. */
   async relire() {

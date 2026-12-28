@@ -36,7 +36,7 @@ const retirer = (quoi: Retrait) => draft.retirer(quoi).catch(() => reportIssue('
           {#if c.image && !etroit}<img src={c.image} alt="" class="size-9 shrink-0 rounded-sm bg-sunk object-cover object-[50%_20%]" />{/if}
           <span class={etroit ? 'grid gap-1' : 'flex min-w-0 flex-1 items-baseline gap-3'}>
             <span class="line-clamp-2 font-semibold {etroit ? '' : 'shrink-0 max-w-[60%]'}">{c.valeur}</span>
-            {#if c.detail}<span class="text-sm text-fg-muted {etroit ? 'line-clamp-3' : 'line-clamp-1'}" title={c.detail}>{c.detail}</span>{/if}
+            {#if c.detail}<span class="text-sm text-fg-muted {!etroit ? 'line-clamp-1' : c.ecran === 'source' ? 'line-clamp-7' : 'line-clamp-3'}" title={c.detail}>{c.detail}</span>{/if}
           </span>
         </dd>
       </div>

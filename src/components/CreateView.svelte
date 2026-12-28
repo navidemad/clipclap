@@ -104,6 +104,8 @@ const validating = $derived(ecran === 'proposition' && chat && !draft.live?.pack
 let accroche = $state('');
 let fin = $state('');
 const choisi = $derived(!!(accroche || fin));
+// Tant qu’une retouche de la relecture reste cochée, l’appliquer est l’action principale ; valider reste possible.
+const aRetoucher = $derived(!!draft.retenues().length);
 const depart = $derived(departDe(D));
 const head = $derived(
   ecran === 'proposition'
@@ -199,7 +201,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       {/if}
       {#if chat}<Button variant="primary" onclick={() => aller('proposition')}><MessageSquareText size={18} aria-hidden="true" />Revenir à la proposition</Button>{/if}
     {:else if validating}
-      <Button id="writeFilm" variant="primary" disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
+      <Button id="writeFilm" variant={aRetoucher ? 'secondary' : 'primary'} disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
         <ArrowRight size={18} aria-hidden="true" />
         {D.phase === 'import' ? 'Reprendre l’import du scénario' : original ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
       </Button>
