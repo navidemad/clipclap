@@ -18,7 +18,6 @@ let {
   selected = $bindable(),
   rythme,
   outLabel,
-  filmReady,
   onpreview,
   ...scene
 }: Omit<ComponentProps<typeof SceneAnimation>, 'scene' | 'clip' | 'suivante' | 'onsuivante'> & {
@@ -29,7 +28,6 @@ let {
   /** Les vidéos restent à payer : une réplique trop longue se corrige encore. */
   rythme: boolean;
   outLabel: string;
-  filmReady: boolean;
   onpreview: () => void;
 } = $props();
 // L’étape s’ouvre d’elle-même après la validation des images : son action principale doit être à l’écran.
@@ -51,4 +49,4 @@ async function passer(n: number) {
   {#key choisie.n}<SceneAnimation {...scene} scene={choisie} {suivante} onsuivante={passer} clip={clips.find((c) => c.n === selected)} />{/key}
 {/if}
 <LeFilm {shots} bind:selected {onpreview} />
-{#if production.state.copyMissing}<Deliverables {filmReady} {outLabel} />{/if}
+{#if production.state.copyMissing}<Deliverables {outLabel} />{/if}

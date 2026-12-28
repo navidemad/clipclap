@@ -7,15 +7,15 @@
 - **Panneau à régler** — dans la file de production, accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause. Les gestes suivent le texte, alignés à gauche. Après un refus, « Modifier la scène » (`ModifierScene`) ouvre le texte exact envoyé au service, puis « Enregistrer et réessayer » : relancer sans rien changer redonnerait la même erreur. À l’étape Animation, la suite du lot (« Générer les 8 vidéos restantes ») se lit sous le problème et l’en-tête n’a plus de bouton : une seule action principale, à l’endroit où l’on vient de lire la cause. Quand une seule scène est à corriger, « Modifier la scène 2 » porte cette action et la suite du lot passe en second : on corrige avant de repayer. Cette scène s’affiche dès l’arrêt.
 - **Remède** — la première demande en attente se récupère dans le bandeau. Les autres causes restent visibles dessous. La carte renvoie à la commande unique. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
-- **Frise du film** — Avant la première image, le clap et le titre identifient chaque scène. Avant la planche, une silhouette et la description identifient le personnage. Le sélecteur ne propose que les sources qui peuvent compléter le film. Dans Fichiers du film, les compteurs restent visibles et la copie apparaît au premier média. `FilmStrip` conserve les deux états en production. Au-delà de six scènes, le filtre « À régler » isole les échecs, blocages et demandes à récupérer. Une vidéo signalée porte « À regarder », posé sur l’image pour ne décaler aucun texte. Sous l’image, la réplique est entière, centrée et équilibrée (`text-balance`). La scène choisie porte `ring-2 ring-link` et `aria-pressed`.
+- **Frise du film** — Avant la première image, le clap et le titre identifient chaque scène. Avant la planche, une silhouette et la description identifient le personnage. Le sélecteur ne propose que les sources qui peuvent compléter le film. `FilmStrip` conserve les deux états en production. Au-delà de six scènes, le filtre « À régler » isole les échecs, blocages et demandes à récupérer. Une vidéo signalée porte « À regarder », posé sur l’image pour ne décaler aucun texte. Sous l’image, la réplique est entière, centrée et équilibrée (`text-balance`). La scène choisie porte `ring-2 ring-link` et `aria-pressed`.
 
 ## Mise en page
 
-- Produire garde un inspecteur `panneau-large` (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film).
+- Produire garde un inspecteur `panneau-large` (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; rien d’autre sous le film : les planches restent dans leur onglet).
 
 - En production, chaque scène est une vignette 9:16 de 136 px de large, même quand le film n’en a qu’une : étirée, elle couperait les personnages.
   Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
-  Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
+  « Fichiers du film » (`Deliverables`) n’apparaît sous la frise qu’après une copie ratée, avec le chemin du dossier et de quoi terminer la copie.
 
 ## Confirmer une nouvelle génération
 

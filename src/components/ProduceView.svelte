@@ -89,8 +89,6 @@ $effect(() => {
 });
 const scene = $derived(timeline.find((s) => s.n === sel));
 let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready[job.out]));
-// Les planches se relisent avant la première image : elles restent ouvertes jusque-là. À partir d’Animation, elles vivent dans Visuels.
-let sheetsOpen = $derived(!J.some((job) => job.group !== 'char' && production.ready[job.out]));
 const stage = $derived(productionStage(d3 && !late, d1, production.imagesReady, !!production.state.imagesApproved));
 const montage = stepOf('Montage');
 const images = stepOf('Images');
@@ -182,11 +180,11 @@ function show(j: Job) {
   if (j.group === 'mini' && stage <= miniature) return miniatures();
   studio = false;
   if (lecture) selected = arrivee;
-  if (j.group !== 'scene' && (d3 || j.group === 'mini')) {
+  // Une planche ne se voit que dans son onglet : la montrer, c’est l’ouvrir.
+  if (j.group !== 'scene') {
     selected = j.group === 'char' ? stepOf('Planches') : miniature;
     visuel = j.out;
   }
-  if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
   allerTache(j);
 }
@@ -213,7 +211,7 @@ function show(j: Job) {
       onstep={goToStep} {onscene} onretry={refaire} onrevoir={revoir} onminiature={miniatures} />
   {:else if selected === stepOf('Vidéos')}
     {@render status()}
-    {#key P.id}<EcranAnimation {absent} {shots} clips={reviewed} bind:selected={sel} rythme={animation && d1} {outLabel} filmReady={!!rendu?.film}
+    {#key P.id}<EcranAnimation {absent} {shots} clips={reviewed} bind:selected={sel} rythme={animation && d1} {outLabel}
       late={!!late} verification={review.verification} onretry={refaire} {onview} onpreview={()=>(tiktok=true)} />{/key}
   {:else}
     {const sideBySide = $derived(d1 && !late && !problems.length && !absent.length)}
@@ -239,14 +237,8 @@ function show(j: Job) {
         {#if d1}<AlerteRythme/>{/if}
         <AlertesFilm verification={review.verification} visual={review.visual} dialogues={review.dialogues} clips={reviewed} onretry={refaire} {onscene} />
       {/key}
-      <Deliverables filmReady={!!rendu?.film} {outLabel} />
+      {#if production.state.copyMissing}<Deliverables {outLabel} />{/if}
     </div>
-    {#if d1 && chars.length && stage < stepOf('Vidéos')}
-      <details bind:open={sheetsOpen}>
-        <summary class="cursor-pointer text-sm font-semibold">Planches des personnages ({chars.length})</summary>
-        <div class="mt-bloc"><SheetList {chars} reuse={false} late={!!late} {onview} /></div>
-      </details>
-    {/if}
   {/if}
   {#if aValider}<BarreValidation {galerie} />{/if}
   <FileProduction bind:this={file} {title} {rendu} {late} {problems} suite={statut?.suite()} {onview} onshow={show} />

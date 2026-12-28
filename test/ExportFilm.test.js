@@ -150,20 +150,16 @@ test('l’export ne montre que l’export : la musique et les fichiers attendent
   }
 });
 
-test('la publication réunit le texte, la musique et son style, l’envoi et la sauvegarde, sans fenêtre', async () => {
+test('la publication réunit le texte, la musique et son style, l’envoi et la copie des fichiers, sans fenêtre', async () => {
   production.pkg.meta = ['Musique : Revanche, scène 2 — il prouve qu’il avait raison.'];
   production.buildJobs();
   production.ready = { 'video:1': true };
   await publier();
   expect(principales()).toEqual(['Envoyer vers mon téléphone']);
   expect(target.querySelector('[aria-label="Musique proposée"]').textContent).toContain('Phonk brésilien');
-  // Les compteurs de fichiers n’aidaient à rien décider ici. Les deux gestes, eux, n’ont pas d’autre place.
+  // La sauvegarde est déjà dans le bandeau, à toutes les étapes : la répéter ici ferait hésiter entre deux boutons.
   const fichiers = target.querySelector('[aria-label="Fichiers du film"]');
-  expect([...fichiers.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual([
-    'Sauvegarder le projet (.studio)',
-    'Copier les images et vidéos',
-  ]);
-  expect(fichiers.querySelector('dl')).toBeNull();
+  expect([...fichiers.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Copier les images et vidéos']);
   // Le film se regarde à côté de ce qu’on écrit pour lui : un seul lecteur, qui attend un clic.
   const lecteurs = [...target.querySelectorAll('video:not([hidden])')];
   expect(lecteurs.map((v) => v.getAttribute('src'))).toEqual(['/films/j']);
@@ -177,7 +173,7 @@ test('copier les fichiers d’un film monté ajoute les scripts de secours, sauf
   production.ready = { 'video:1': true };
   const copier = vi.spyOn(production, 'saveAll').mockResolvedValue();
   const scripts = vi.spyOn(production, 'exportMontage').mockResolvedValue();
-  app = mount(Deliverables, { target, props: { filmReady: true, outLabel: 'Studio/Film', montage: true } });
+  app = mount(Deliverables, { target, props: { outLabel: 'Studio/Film', montage: true } });
   await tick();
   const copie = bouton('Copier les images et vidéos');
   copie.click();
@@ -221,7 +217,7 @@ test('changer le dossier de tous les films ne se propose qu’après une copie r
     if (app) await unmount(app);
     production.state = { jobs: {} };
     target = document.createElement('div');
-    app = mount(Deliverables, { target, props: { filmReady: true, outLabel: 'Studio/Film', montage } });
+    app = mount(Deliverables, { target, props: { outLabel: 'Studio/Film', montage } });
     await tick();
     expect(dossier()).toBeUndefined();
     production.state.copyMissing = true;
