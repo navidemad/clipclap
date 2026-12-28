@@ -1,5 +1,6 @@
 // État propre à l'application de bureau : installation des outils IA et connexion des comptes.
 // Hors de l'app (aperçu, tests Chromium), `disponible` reste faux et rien n'est appelé.
+import { garderMiniatures } from './atelier.svelte';
 import { attendreEcritures } from './db';
 import { flushActivity, reportIssue } from './feedback.svelte';
 import { type AgentCompte, bureau, type EtatOutils } from './platform/electron';
@@ -21,6 +22,7 @@ class Bureau {
     bureau.fermeture?.preparer(async () => {
       // Les champs s'enregistrent quand on les quitte : fermer pendant la frappe perdait le texte.
       (document.activeElement as HTMLElement | null)?.blur();
+      await garderMiniatures();
       await flushActivity().catch(() => {});
       await flushSettings().catch(() => {});
       await attendreEcritures();

@@ -323,3 +323,5 @@ export function atelierDuFilm(id: string) {
   films.set(id, connu);
   return connu;
 }
+/** Avant de fermer l’app : un changement attend la fin de la frappe, puis parfois une autre écriture du film. */
+export const garderMiniatures = () => Promise.allSettled([atelierLibre, ...films.values()].map((atelier) => atelier.garder()));
