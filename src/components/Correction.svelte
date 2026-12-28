@@ -20,6 +20,9 @@ let { job, onrefaire, bouton = true }: { job: Job; onrefaire: () => void; bouton
 let dialog = $state<HTMLDialogElement>();
 const id = $props.id();
 const video = $derived(job.kind === 'video');
+const planche = $derived(job.group === 'char');
+const laPrise = $derived(planche ? 'la planche' : video ? 'la vidéo' : 'l’image');
+const actuel = $derived(planche ? 'Ta planche actuelle' : video ? 'Ta vidéo actuelle' : 'Ton image actuelle');
 // Une vidéo Happy Wan suit son propre prompt : l’IA de l’écriture le réécrit, et la vidéo peut être refaite aussitôt.
 // Les autres visuels gardent leur consigne du scénario, complétée d’une correction par ChatGPT.
 const ia = new DemandeIA();
@@ -86,7 +89,7 @@ async function appliquer() {
 <Dialog width="atelier" heading={'Corriger avec l’IA · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
   <div class="grid gap-3 text-sm">
     {#if enregistree}
-      <p role="status">Consigne enregistrée. {video?'La vidéo':'L’image'} actuelle ne change pas tant que tu ne la refais pas.</p>
+      <p role="status">Consigne enregistrée. {laPrise[0].toUpperCase()+laPrise.slice(1)} actuelle ne change pas tant que tu ne la refais pas.</p>
       {#if attente}<p class="text-fg-muted">{attente}</p>{/if}
       <div class={dialogActions}>
         <Button onclick={()=>dialog?.close()}>Plus tard</Button>
@@ -102,7 +105,7 @@ async function appliquer() {
     {:else if proposition}
       <p>Consigne proposée pour la prochaine génération. Elle remplacera la correction précédente, sans modifier la prise actuelle.</p>
       <p class="rounded-control bg-input p-3 wrap-anywhere">{proposition}</p>
-      <p class="text-fg-muted">Après enregistrement, tu pourras refaire {video?'la vidéo':'l’image'} tout de suite ou plus tard.</p>
+      <p class="text-fg-muted">Après enregistrement, tu pourras refaire {laPrise} tout de suite ou plus tard.</p>
       <div class={dialogActions}>
         <Button disabled={saving} onclick={()=>{proposition='';erreur=''}}><Undo size={16} aria-hidden="true" />Revoir le défaut</Button>
         <Button variant="primary" disabled={saving} onclick={appliquer}><Save size={16} aria-hidden="true" />Enregistrer la consigne</Button>
@@ -110,39 +113,42 @@ async function appliquer() {
     {:else if ia.depuis || controller}
       <AttenteIA titre="{auteur} prépare une proposition" depuis={ia.depuis ?? depart} onarreter={stop} />
     {:else}
-      <p id="{id}-choix" class="font-semibold">Que veux-tu corriger ?</p>
-      <div class="grid {video?'grid-cols-6':'grid-cols-5'} gap-3" role="group" aria-labelledby="{id}-choix">
-        {#each (video?defauts:defauts.slice(0,-1)) as choix (choix.nom)}
-          <button type="button" class="grid content-start gap-2 rounded-card border border-border-strong bg-card p-3 text-left hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
-            aria-pressed={defaut===choix.nom} onclick={()=>defaut=defaut===choix.nom?'':choix.nom}>
-            <span class="grid grid-cols-2 gap-2">
-              {#each [['avant','Avant'],['apres','Après']] as [cote,mot] (cote)}
-                <span class="relative block aspect-[4/5] overflow-hidden rounded-md bg-sunk">
-                  <img src="/exemples/{choix.image}-{cote}.webp" alt="" loading="lazy" class="size-full object-cover" />
-                  <span class="{pastille} absolute bottom-1 left-1 bg-sunk">{cote==='avant'?'✕':'✓'} {mot}</span>
-                </span>
-              {/each}
-            </span>
-            <span class="font-semibold">{choix.nom}</span>
-            <span class={hint}>Ex. {choix.exemple}</span>
-          </button>
-        {/each}
-      </div>
+      <!-- Une planche montre un personnage seul : les défauts d’une scène ne lui vont pas, le créateur dit le sien. -->
+      {#if !planche}
+        <p id="{id}-choix" class="font-semibold">Que veux-tu corriger ?</p>
+        <div class="grid {video?'grid-cols-6':'grid-cols-5'} gap-3" role="group" aria-labelledby="{id}-choix">
+          {#each (video?defauts:defauts.slice(0,-1)) as choix (choix.nom)}
+            <button type="button" class="grid content-start gap-2 rounded-card border border-border-strong bg-card p-3 text-left hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
+              aria-pressed={defaut===choix.nom} onclick={()=>defaut=defaut===choix.nom?'':choix.nom}>
+              <span class="grid grid-cols-2 gap-2">
+                {#each [['avant','Avant'],['apres','Après']] as [cote,mot] (cote)}
+                  <span class="relative block aspect-[4/5] overflow-hidden rounded-md bg-sunk">
+                    <img src="/exemples/{choix.image}-{cote}.webp" alt="" loading="lazy" class="size-full object-cover" />
+                    <span class="{pastille} absolute bottom-1 left-1 bg-sunk">{cote==='avant'?'✕':'✓'} {mot}</span>
+                  </span>
+                {/each}
+              </span>
+              <span class="font-semibold">{choix.nom}</span>
+              <span class={hint}>Ex. {choix.exemple}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
       <div class="grid {actuelle?'grid-cols-[auto_minmax(0,1fr)]':''} items-start gap-bloc">
         {#if actuelle}
           <figure class="grid gap-1">
             {#if video}<!-- svelte-ignore a11y_media_has_caption --><video src={actuelle} controls preload="metadata" class="h-[26vh] rounded-md bg-sunk"></video>
-            {:else}<img src={actuelle} alt="" class="h-[26vh] rounded-md bg-sunk" />{/if}
-            <figcaption class={hint}>{video?'Ta vidéo actuelle':'Ton image actuelle'}</figcaption>
+            {:else}<img src={actuelle} alt="" class="{planche?'h-[50vh]':'h-[26vh]'} rounded-md bg-sunk" />{/if}
+            <figcaption class={hint}>{actuel}</figcaption>
           </figure>
         {/if}
-        <label class={label}>{defaut?'Précision facultative':'Ou décris le défaut avec tes mots'}
-          <textarea rows="2" maxlength="500" class="{field} text-sm font-normal" bind:value={precision} placeholder="Ex. La clé doit rester dans sa main droite."></textarea>
+        <label class={label}>{planche?'Que veux-tu corriger ?':defaut?'Précision facultative':'Ou décris le défaut avec tes mots'}
+          <textarea rows={planche?4:2} maxlength="500" class="{field} text-sm font-normal" bind:value={precision} placeholder={planche?'Ex. Elle doit paraître 75 ans, avec des rides douces.':'Ex. La clé doit rester dans sa main droite.'}></textarea>
         </label>
       </div>
       <div class={dialogActions}>
-        <p class="{hint} mr-auto max-w-[90ch]">{auteur} recevra {magi?'la consigne vidéo':'la consigne'}, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}, avec ton abonnement. Aucune prise ne sera relancée. Les exemples sont des images créées par IA.</p>
-        <Button variant="primary" disabled={(!defaut&&!precision.trim())||!!occupe} title={occupe||(defaut||precision.trim()?undefined:'Choisis un défaut ou décris-le.')} onclick={demander}><Sparkles size={16} aria-hidden="true" />Demander une correction</Button></div>
+        <p class="{hint} mr-auto max-w-[90ch]">{auteur} recevra {planche?'la consigne et la planche à corriger':`${magi?'la consigne vidéo':'la consigne'}, les références de la scène et ${video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}`}, avec ton abonnement. Aucune prise ne sera relancée.{planche?'':' Les exemples sont des images créées par IA.'}</p>
+        <Button variant="primary" disabled={(!defaut&&!precision.trim())||!!occupe} title={occupe||(defaut||precision.trim()?undefined:planche?'Décris ce qu’il faut corriger.':'Choisis un défaut ou décris-le.')} onclick={demander}><Sparkles size={16} aria-hidden="true" />Demander une correction</Button></div>
     {/if}
     {#if erreur||ia.erreur}<p role="alert" class="text-danger">{erreur||ia.erreur}</p>{/if}
   </div>

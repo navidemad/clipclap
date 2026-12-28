@@ -1843,6 +1843,39 @@ test('corriger une image prépare seulement sa prochaine prise et résiste à la
   }
 });
 
+// Un visage raté sur une planche se recopie dans toutes les scènes : le créateur doit pouvoir le dire avant de lancer les images.
+test('corriger une planche avec ses mots prépare sa prochaine version, sans toucher aux autres personnages', async () => {
+  await p.importText(fixture('realisation'));
+  await p.replaceMedia('char:LINA', png);
+  const j = p.producer('char:LINA');
+  const before = j.prompt;
+  const url = p.urls[j.out];
+  const autres = () => p.jobs.filter((x) => x !== p.producer('char:LINA')).map((x) => x.prompt);
+  const avant = autres();
+  const old = window.studio.liaison;
+  const demander = vi.fn((_, cb) => {
+    cb({ message: { part: 'Rides douces et visibles, comme à 75 ans.' } });
+    cb({ message: { done: true } });
+    return () => {};
+  });
+  window.studio.liaison = { demander };
+  try {
+    const texte = await p.conseiller(j, 'Visage', 'Elle doit paraître 75 ans.', new AbortController().signal);
+    const demande = demander.mock.calls[0][0];
+    // La planche n’a pas de référence : seule l’image à corriger part.
+    expect(demande.images).toHaveLength(1);
+    expect(demande.text).toContain('planche de référence');
+    expect(await p.appliquerCorrection(j, before, url, texte)).toBe(true);
+    expect(p.urls[j.out]).toBe(url);
+    expect(codex).not.toHaveBeenCalled();
+    await p.open(p.pkg.id);
+    expect(p.producer('char:LINA').prompt).toBe(`${before}\n\nCorrection ciblée : ${texte}`);
+    expect(autres()).toEqual(avant);
+  } finally {
+    window.studio.liaison = old;
+  }
+});
+
 test('une correction vidéo ne peut ni inventer des sous-titres ni effacer le mode muet', async () => {
   const { corrigerPrompt } = await import('../src/lib/correction');
   const { direction } = await import('../src/lib/parse');
