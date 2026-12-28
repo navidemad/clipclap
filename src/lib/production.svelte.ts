@@ -1161,7 +1161,7 @@ class Production {
     }
   }
   private priseDisponible(j: Job) {
-    return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
+    return j.group !== 'mini' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
   }
   /** Le début, le milieu et la fin d’une vidéo reçue. */
   private async vuesDe(url: string, signal: AbortSignal) {
@@ -1219,17 +1219,12 @@ class Production {
     }
     signal.throwIfAborted();
     if (!prises.length || !this.priseDisponible(j) || url !== this.urls[j.out])
-      throw new Error('Impossible de relire la prise. Rouvre la scène.');
+      throw new Error('Impossible de relire la prise. Rouvre le film.');
     const action = j.kind === 'video' && this.pkg && j.n != null ? raccordPrincipal(this.pkg, j.n) : undefined;
-    return proposerCorrection(
-      this.messageFor(j, names),
-      defaut,
-      precision,
-      names,
-      [...files.map((f) => f.data), ...prises],
-      signal,
+    return proposerCorrection(this.messageFor(j, names), defaut, precision, names, [...files.map((f) => f.data), ...prises], signal, {
       action,
-    );
+      planche: j.group === 'char',
+    });
   }
   async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
     return this.exclusive(async () => {
