@@ -91,7 +91,14 @@ async function exportFilm(dir, ancien = false) {
           .getByRole('listitem')
           .filter({ hasText: `Scène ${n} ·` });
       await fiche(3).waitFor();
-      const rows = await Promise.all([1, 2, 3].map((n) => fiche(n).innerText()));
+      const rows = [];
+      // Une seule ligne est ouverte à la fois. La 3 en dernier : l’ouvrir place le lecteur sur elle, comme la suite l’attend.
+      for (const n of [1, 2, 3]) {
+        const ligne = fiche(n).getByRole('button', { name: new RegExp(`^Scène ${n} ·`) });
+        if ((await ligne.getAttribute('aria-expanded')) === 'false') await ligne.click();
+        await fiche(n).getByText('Ce qui change').waitFor();
+        rows.push(await fiche(n).innerText());
+      }
       assert.match(rows[0], /4 s au lieu de 6 s/);
       assert.match(rows[1], /Aucune piste sonore/);
       assert.doesNotMatch(rows[2], /sonore|Son /);
