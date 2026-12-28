@@ -18,7 +18,7 @@ export const API_HIGGSFIELD = 'https://api.higgsfield.ai';
 const ACCES = 'accesHiggsfield';
 const DEMANDES = 'demandesHiggsfield';
 const MODELES: Record<MoteurHiggsfield, { nom: string; chemin: string; resolutions: string[] }> = {
-  // Le montage sort en 720 × 1280 : payer le 1080p, deux fois plus cher, ne se verrait pas.
+  // Le 1080p d'Happy Wan coûte deux fois plus cher et n'est pas proposé : le montage agrandit le 720p à la taille du film.
   wan: { nom: 'Happy Wan', chemin: '/alibaba/happy-wan', resolutions: ['480p', '720p'] },
   magi: { nom: 'Magi 2', chemin: '/sand/magi-2', resolutions: ['1080p'] },
 };

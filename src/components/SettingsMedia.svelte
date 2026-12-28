@@ -53,7 +53,11 @@ const cartes: Record<MoteurVideo, { conseil: string; resume: string; lignes: [st
 };
 const minute = (p: DefinitionWan) => `Environ ${prixDollars(wan[p] * 60)} pour une minute de vidéo`;
 const definitions: Record<DefinitionWan, { conseil: string; resume: string; lignes: [string, string][] }> = {
-  '720p': { conseil: 'Conseillé pour publier', resume: 'Image nette, à la taille de ton film monté.', lignes: [['Coût', minute('720p')]] },
+  '720p': {
+    conseil: 'Conseillé pour publier',
+    resume: 'Image nette. ClipClap l’agrandit en 1080p dans ton film.',
+    lignes: [['Coût', minute('720p')]],
+  },
   '480p': {
     conseil: 'Pour les essais',
     resume: 'Image moins nette. Repasse en 720p pour la vidéo à publier.',
