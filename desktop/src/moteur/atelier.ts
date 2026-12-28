@@ -1,10 +1,23 @@
 import { createHash } from 'node:crypto';
 import { type IpcMainInvokeEvent, WebContentsView } from 'electron';
-import { type Avancement, limiteVideos, type OrdreProduction, type TravailProduction } from '../../../src/lib/platform/travaux.ts';
+import {
+  type Avancement,
+  limiteVideos,
+  type OrdreProduction,
+  type Reprise,
+  type TravailProduction,
+} from '../../../src/lib/platform/travaux.ts';
 import type { Moteur } from './supervision.ts';
 
 const PAGE = 'studio://app/atelier.html';
-type Traitement = { ordre: OrdreProduction; suivi: TravailProduction; vue?: WebContentsView; alarme?: NodeJS.Timeout; demarre?: boolean };
+type Traitement = {
+  reprises?: Reprise[];
+  ordre: OrdreProduction;
+  suivi: TravailProduction;
+  vue?: WebContentsView;
+  alarme?: NodeJS.Timeout;
+  demarre?: boolean;
+};
 
 // Une autorisation explicite par film et révision. L’atelier ne lance qu’un film à la fois.
 // Après un arrêt brutal, seules les tentatives du registre SQLite sont réconciliées. Ne pas rejouer les ordres.
@@ -27,6 +40,9 @@ export class Atelier {
   get anticiper() {
     const action = this.file[0]?.ordre.action;
     return this.deuxImages && 'etape' in action && action.anticiper === true;
+  }
+  get reprises() {
+    return this.file[0]?.reprises;
   }
   get paiementConfirme() {
     const t = this.file[0];
@@ -59,6 +75,7 @@ export class Atelier {
   async lancer(ordre: OrdreProduction) {
     const { projet, action, revision, prix } = ordre;
     if (
+      'reprises' in ordre ||
       !action ||
       typeof action !== 'object' ||
       ('etape' in action
@@ -82,9 +99,35 @@ export class Atelier {
     )
       throw new Error('Prix non confirmé.');
     if ((await this.revision(projet)) !== revision) throw new Error('Le film a changé. Rouvre-le avant de continuer.');
+    this.ajouter(ordre);
+  }
+  async reprendre(projet?: string) {
+    if (this.ferme) return;
+    const lignes = (await this.moteur.projets({ nom: 'reprises', args: [projet] }).catch(() => undefined)) as Reprise[] | undefined;
+    if (!lignes?.length) return;
+    const films = new Map<string, Reprise[]>();
+    for (const r of lignes) {
+      if (!/^(?:acp:(?:duo:)?|magi:)[0-9a-f]{64}$/.test(r.revision)) continue;
+      const lot = films.get(r.projet) ?? [];
+      lot.push(r);
+      films.set(r.projet, lot);
+    }
+    for (const [projet, reprises] of films) {
+      if (this.ferme || this.file.length >= 10) return;
+      if (this.occupe(projet)) continue;
+      try {
+        const revision = await this.revision(projet);
+        this.ajouter({ projet, revision, action: { tache: reprises[0].tache, recuperer: true } }, reprises);
+      } catch {
+        // Film supprimé ou réservé entre-temps. La récupération manuelle reste disponible.
+      }
+    }
+  }
+  private ajouter(ordre: OrdreProduction, reprises?: Reprise[]) {
+    const { projet } = ordre;
     if (this.ferme || this.occupe(projet) || this.file.length >= 10)
       throw new Error('Une production est déjà en cours. Consulte les projets.');
-    const t: Traitement = { ordre, suivi: { projet, etat: 'attente' } };
+    const t: Traitement = { ordre, reprises, suivi: { projet, etat: 'attente' } };
     this.file.push(t);
     this.informer(t.suivi);
     if (this.file.length === 1) void this.avancer(t);
@@ -121,7 +164,7 @@ export class Atelier {
     t.demarre = true;
     t.suivi.etat = 'actif';
     this.informer(t.suivi);
-    return t.ordre;
+    return t.reprises ? { projet: t.ordre.projet, reprises: t.reprises } : t.ordre;
   }
   progres(progres: Avancement) {
     const t = this.file[0];
@@ -154,6 +197,9 @@ export class Atelier {
         if (!wc.isDestroyed()) wc.close();
       });
     this.informer({ projet: t.ordre.projet, etat: 'termine', message, erreur });
+    // Une seule vérification après un envoi interrompu. Ni arrêt volontaire, ni boucle après une collecte.
+    const action = t.ordre.action;
+    if (erreur && t.suivi.etat === 'actif' && !t.reprises && ('etape' in action || !action.recuperer)) void this.reprendre(t.ordre.projet);
     if (!i && this.file.length && !this.ferme) void this.avancer(this.file[0]);
   }
   fermer() {

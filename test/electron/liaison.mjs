@@ -43,7 +43,13 @@ const morceaux = [];
 for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
 const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
 if(q.agent==='codex' && !q.check) appendFileSync(${JSON.stringify(join(donnees, 'envois.log'))},(q.collect?'collect':'envoi')+' '+(q.collect??q.id)+'\\n');
-if(q.agent==='claude-brouillon' && process.env.STUDIO_RETENIR){
+const coupure=process.env.STUDIO_RETENIR && existsSync(process.env.STUDIO_RETENIR+'.coupure');
+if(coupure && q.agent==='codex' && !q.check) {
+ if(q.collect && existsSync(process.env.STUDIO_RETENIR+'.cache')){
+   process.stdout.write(Buffer.concat([t({part:readFileSync(${JSON.stringify(join(racine, 'src/public/icon128.png'))}).toString('base64')}),t({done:true})]));
+ } else if(q.collect) process.stdout.write(t({error:'Introuvable'}));
+ else {process.stdout.write(t({started:true}));process.exitCode=1;}
+}else if(q.agent==='claude-brouillon' && process.env.STUDIO_RETENIR){
  process.stdout.write(t({started:true,stream:true}));
  for(let i=0;i<600&&!existsSync(process.env.STUDIO_RETENIR);i++) await new Promise(ok=>setTimeout(ok,50));
  const texte=${JSON.stringify(`IMAGES:
@@ -323,6 +329,66 @@ test('après rupture, le moteur recherche la copie locale sans reposter la consi
     await app.close();
   }
 });
+
+for (const redemarrer of [false, true])
+  test('récupération automatique sans nouvel envoi ' + (redemarrer ? 'au démarrage' : 'après rupture'), async () => {
+    const profil = join(donnees, 'reprise-' + redemarrer);
+    mkdirSync(profil, { recursive: true });
+    writeFileSync(
+      join(profil, 'reglages.json'),
+      JSON.stringify({ settings: { writer: 'claude', moteurVideo: 'wan' }, comptes: { verifies: ['claude', 'gpt', 'wan'] } }),
+    );
+    const signal = profil + '-signal';
+    writeFileSync(signal + '.coupure', '');
+    if (!redemarrer) writeFileSync(signal + '.cache', '');
+    const env = { STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: profil, STUDIO_RETENIR: signal };
+    let { app, page } = await lancer(env);
+    const log = join(donnees, 'envois.log');
+    const avant = existsSync(log) ? readFileSync(log, 'utf8').length : 0;
+    try {
+      page.setDefaultTimeout(9000);
+      await ouvrirImport(page);
+      await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
+      await page.getByText('Importer ce scénario').click();
+      await page.getByRole('button', { name: 'Générer les planches', exact: true }).waitFor();
+      const projet = await page.evaluate(async () => {
+        const [projet] = await window.studio.projets.cles('pkgs');
+        const t = window.studio.travaux;
+        window.fins = [];
+        t.ecouter((e) => {
+          if (e.etat === 'termine') window.fins.push(e);
+        });
+        await t.lancer({ projet, revision: await t.revision(projet), action: { etape: 1 } });
+        return projet;
+      });
+      try {
+        await page.waitForFunction(() => window.fins.length >= 2, null, { timeout: 15000 });
+      } catch (e) {
+        console.log(await page.evaluate(() => window.fins));
+        throw e;
+      }
+      const medias = () => page.evaluate(() => window.studio.projets.cles('media'));
+      if (redemarrer) {
+        assert.deepEqual(await medias(), []);
+        await app.close();
+        writeFileSync(signal + '.cache', '');
+        ({ app, page } = await lancer(env));
+        const limite = Date.now() + 10000;
+        while (!(await medias()).length && Date.now() < limite) await new Promise((ok) => setTimeout(ok, 50));
+      }
+      const etat = await page.evaluate(async (p) => JSON.parse(await window.studio.projets.lire('state', p)), projet);
+      const journal = readFileSync(log, 'utf8').slice(avant).trim().split('\n');
+      assert.equal(journal.filter((s) => s.startsWith('envoi ')).length, 1, journal.join(', '));
+      assert.ok(journal.includes(journal[0].replace('envoi ', 'collect ')));
+      assert.equal(etat.bilan.demandes.length, 1);
+      const sortie = etat.bilan.demandes[0].sortie;
+      assert.equal(etat.jobs[sortie].st, 'done', JSON.stringify(etat.jobs));
+      assert.deepEqual(await medias(), [projet + ':' + sortie]);
+      assert.ok(!etat.imagesApproved);
+    } finally {
+      await app.close();
+    }
+  });
 
 test('une planche reste au bon film après destruction de la fenêtre, la pause empêche le second envoi', async () => {
   const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: join(donnees, 'atelier') });
