@@ -17,7 +17,6 @@ const secondes = $derived(demande?.taches.reduce((t, j) => t + (j.duration ?? 0)
 const enAttente = $derived(demande?.taches.some((j) => production.st(j).pendingResult));
 const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
 const nombre = $derived(demande?.taches.length ?? 0);
-const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches) : 1);
 const choix = [1, 2, 3] as const;
 // Ce qu’on risque, en une ligne. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
 // qui déçoit, autant de vidéos que le nombre choisi sont déjà parties.
@@ -28,6 +27,8 @@ const risques = {
 } as const;
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
+const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches, prix?.decors) : 1);
+let decors = $state<Awaited<ReturnType<typeof production.decorsDuLot>>>([]);
 let erreur = $state('');
 let alertes = $state<string[]>([]);
 let relu = $state(false);
@@ -39,7 +40,14 @@ const total = $derived(prix ? Object.values(prix.usd).reduce((t, usd) => t + usd
 const version = $derived(
   demande?.taches.map(({ n = 0 }) => {
     const prompt = production.state.magi?.[n];
-    return [prompt?.texte, prompt?.source, production.urls[`scene:${n}`]];
+    return [
+      prompt?.texte,
+      prompt?.source,
+      production.state.imagesApproved,
+      production.ready[`video:${n}`],
+      production.pkg?.scenes.find((s) => s.n === n)?.cont,
+      production.referencesMagi(n).map(({ cle }) => production.urls[cle.replace('raccord:', 'scene:')]),
+    ];
   }),
 );
 
@@ -50,6 +58,7 @@ async function chiffrer() {
   const tour = ++controle;
   const actuel = () => tour === controle && production.aConfirmer === pour && contenu === version;
   prix = undefined;
+  decors = [];
   erreur = '';
   relu = false;
   alertes = [];
@@ -57,6 +66,11 @@ async function chiffrer() {
     const avis = await untrack(() => production.verifierAvantPrix(pour.taches));
     if (!actuel()) return;
     alertes = avis;
+    if (pour.moteur === 'wan' && pour.taches.length > 1) {
+      const options = await production.decorsDuLot(pour.taches);
+      if (!actuel()) return;
+      decors = options;
+    }
     const service = window.studio?.higgsfield;
     if (!service) throw new Error('Les vidéos Higgsfield sont disponibles dans l’application de bureau ClipClap.');
     // Une estimation par durée suffit : le prix ne dépend que des secondes.
@@ -87,6 +101,16 @@ $effect(() => {
     controle++;
   };
 });
+function choisirDecor(id: string, accord: string, actif: boolean) {
+  if (!prix) return;
+  if (actif) prix.decors = { ...prix.decors, [id]: accord };
+  else if (prix.decors) {
+    delete prix.decors[id];
+    if (!Object.keys(prix.decors).length) delete prix.decors;
+    if ((prix.simultanees ?? 1) > maximum) delete prix.simultanees;
+  }
+  relu = false;
+}
 function confirmer() {
   if (!autorise) return;
   const lancer = demande?.lancer;
@@ -97,7 +121,7 @@ function confirmer() {
 }
 </script>
 
-<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width="short" bind:element={dialog} onclose={() => { production.aConfirmer = undefined; }}>
+<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={() => { production.aConfirmer = undefined; }}>
   <div class="grid gap-4 text-sm">
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
@@ -120,6 +144,31 @@ function confirmer() {
       {/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
       {#if refaites}<p>{nombre > 1 ? 'Les vidéos actuelles restent' : 'La vidéo actuelle reste'} dans les prises. Le montage sera à refaire.</p>{/if}
+      {#if prix && decors.length}
+        <details class="rounded-control bg-input p-3">
+          <summary class="cursor-pointer font-semibold">Raccords de décor · {prix.decors ? `${Object.keys(prix.decors).length} sur image fixe` : 'vidéo par défaut'}</summary>
+          <p class="mt-2 text-fg-muted">Avec une image fixe, Happy Wan peut démarrer et facturer la scène plus tôt. Garde la vidéo si un geste se poursuit ou si un objet change de main.</p>
+          {#each decors as option (option.id)}
+            <div class="mt-3 flex items-center gap-4">
+              <div class="flex shrink-0 gap-2">
+                {#each [option.parent, option.n] as n (n)}
+                  <figure>
+                    <img class="h-44 w-25 rounded-control object-contain" src={production.urls[`scene:${n}`]} alt={`Image de départ de la scène ${n}`} />
+                    <figcaption class="mt-1 text-center text-xs text-fg-muted">Scène {n}</figcaption>
+                  </figure>
+                {/each}
+              </div>
+              <div class="grid min-w-0 gap-3 wrap-anywhere">
+                <p>Vérifie que ce repère reste identique · {option.repere}</p>
+                <label class="flex min-h-8 items-center gap-2">
+                  <input type="checkbox" class="size-5 shrink-0 accent-link" checked={!!prix.decors?.[option.id]} onchange={(e) => choisirDecor(option.id, option.accord, e.currentTarget.checked)} />
+                  Pour la scène {option.n}, envoyer l’image de départ de la scène {option.parent} comme décor
+                </label>
+              </div>
+            </div>
+          {/each}
+        </details>
+      {/if}
       {#if prix && maximum > 1}
         <div class="grid gap-1">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -139,7 +188,7 @@ function confirmer() {
         <div class="grid gap-2 rounded-control bg-input p-3">
           <p class="font-semibold text-warning">À vérifier avant de payer · {alertes.length} {alertes.length > 1 ? 'points' : 'point'}</p>
           <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier des alertes du lot) -->
-          <ul aria-label="Points à vérifier avant de payer" tabindex="0" class="grid max-h-60 gap-1 overflow-y-auto text-sm wrap-anywhere">
+          <ul aria-label="Points à vérifier avant de payer" tabindex="0" class="grid {decors.length ? 'max-h-48' : 'max-h-60'} gap-1 overflow-y-auto text-sm wrap-anywhere">
             {#each alertes as alerte (alerte)}<li>{alerte}</li>{/each}
           </ul>
           <p class="text-fg-muted">Pour corriger, annule et ouvre la scène. Ce contrôle est gratuit et ne modifie rien.</p>

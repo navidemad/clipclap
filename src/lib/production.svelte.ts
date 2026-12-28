@@ -3,12 +3,12 @@ import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, coutsAChercher, delaiMinutes, dureeHabituelle, tarifValide } from './bilan';
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
-import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
+import { continuitySource, decorStable, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { ecartCalage } from './controles';
 import { corrigerPrompt, proposerCorrection, type Retouche, retoucherConsigne, retoucherPrompt } from './correction';
 import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
-import { correspond } from './demandeMedia';
+import { correspond, empreinte } from './demandeMedia';
 import { editScript, remplacerPlanche, remplacerPrompt, spoken } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
@@ -123,7 +123,7 @@ export interface JobState {
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
   sent?: number;
-  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield; illustration?: boolean; sansReprise?: boolean };
+  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield; illustration?: boolean; decor?: string; sansReprise?: boolean };
   pendingResult?: boolean;
   collectionFailed?: boolean;
   lastCollection?: number;
@@ -767,11 +767,47 @@ class Production {
   private raccordVideo(j: Job) {
     return this.pkg && j.n != null ? continuitySource(this.pkg, j.n) : undefined;
   }
+  // Un accord porte sur une seule destination. Le raccord reste dans les références du prompt.
+  private decorPossible(n: number) {
+    const prompt = this.state.magi?.[n];
+    if (!this.pkg || !this.state.imagesApproved || !prompt || prompt.source !== this.sourceMagi(n, false)) return;
+    const refs = this.referencesMagi(n);
+    const parent = continuitySource(this.pkg, n);
+    if (parent == null || refs.at(-1)?.cle !== `raccord:${parent}` || !this.magiAJour(parent)) return;
+    const repere = decorStable(this.pkg, n, prompt.texte, refs.length);
+    if (repere) return { parent, repere };
+  }
+  private async empreinteDecor(n: number, images: string[]) {
+    const choix = this.decorPossible(n);
+    if (!choix) throw new Error('Raccord modifié. Vérifie les scènes et redemande le prix.');
+    const { parent } = choix;
+    return empreinte([
+      this.pkg?.id,
+      n,
+      parent,
+      this.pkg?.scenes.map((s) => [s.n, s.cont, s.realisation, s.raccords]),
+      this.state.magi?.[parent]?.texte,
+      this.state.magi?.[n]?.texte,
+      this.sourceMagi(n, false),
+      images,
+    ]);
+  }
+  async decorsDuLot(lot: Job[]) {
+    const choix = [];
+    for (const { id, n } of lot) {
+      if (n == null) continue;
+      const option = this.decorPossible(n);
+      if (!option || this.ready[`video:${n}`] || this.ready[`video:${option.parent}`] || !lot.some((j) => j.n === option.parent)) continue;
+      const accord = await this.empreinteDecor(n, await this.imagesMagi(n, true));
+      choix.push({ id, n, ...option, accord });
+    }
+    return choix;
+  }
   // Chaque scène a au plus un parent. Les fins de chaîne donnent le nombre maximal
   // de vidéos indépendantes, même si certaines doivent d’abord attendre un raccord.
-  maxVideos(moteur: MoteurHiggsfield, lot: Job[]) {
+  maxVideos(moteur: MoteurHiggsfield, lot: Job[], decors?: PrixConfirmes['decors']) {
     if (moteur !== 'wan') return 1;
-    const parents = new Set(lot.map((j) => this.raccordVideo(j)));
+    const parents = new Set(lot.map((j) => (decors?.[j.id] ? undefined : this.raccordVideo(j))));
     return Math.min(3, lot.filter((j) => !parents.has(j.n)).length);
   }
   /** Vidéos à créer dont le prompt Higgsfield manque ou ne correspond plus à la scène. */
@@ -786,10 +822,12 @@ class Production {
     const prise = this.prises.find((s) => s.n === n);
     return vueRaccord(this.timeline.find((s) => s.n === n)?.coupe, prise?.dur ?? 0);
   }
-  async filesFor(j: Job) {
+  async filesFor(j: Job, decor = this.lancement?.prix?.decors?.[j.id]) {
     if (estHiggsfield(this.site(j)) && j.n != null) {
       // Le prompt cite les images par leur rang : envoyer exactement la liste qui a servi à l'écrire.
-      const images = await this.imagesMagi(j.n);
+      const images = await this.imagesMagi(j.n, !!decor);
+      if (decor && (await this.empreinteDecor(j.n, images)) !== decor)
+        throw new Error('Les références ont changé. Vérifie le décor et redemande le prix.');
       return { files: images.map((data, i) => ({ name: `image-${i + 1}`, data })), names: [] };
     }
     const files: { name: string; data: string }[] = [];
@@ -969,13 +1007,13 @@ class Production {
     }
     return '';
   }
-  async imagesMagi(n: number) {
+  async imagesMagi(n: number, fixe = false) {
     const images: string[] = [];
     for (const { cle } of this.referencesMagi(n)) {
-      const video = this.videoRaccord(cle);
+      const video = fixe ? undefined : this.videoRaccord(cle);
       const clip = video && (await this.media(video));
       const vue = clip && (await continuityFrame(clip, this.vueRaccord(Number(cle.split(':')[1]))));
-      if (cle.startsWith('raccord:') && !vue && limiteVideos(this.lancement?.prix) > 1)
+      if (!fixe && cle.startsWith('raccord:') && !vue && (this.lancement?.prix?.decors || limiteVideos(this.lancement?.prix) > 1))
         throw new Error('Impossible de lire la vidéo de raccord. Vérifie la scène précédente avant de relancer.');
       const image = vue ? undefined : await this.media(cle.replace('raccord:', 'scene:'));
       if (!vue && !image) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
@@ -1546,7 +1584,8 @@ class Production {
       const moteur = estHiggsfield(site) ? site : undefined;
       const prix = moteur && this.lancement?.prix?.usd[j.id];
       if (moteur && !prix) throw new Error('Confirme le prix de cette vidéo avant de la lancer.');
-      const request = { id: crypto.randomUUID(), ...(moteur && { moteur }) };
+      const decor = this.lancement?.prix?.decors?.[j.id];
+      const request = { id: crypto.randomUUID(), ...(moteur && { moteur }), ...(decor && { decor }) };
       const sent = Date.now();
       this.state.jobs[j.id] = { ...recu, st: 'run', sent, request };
       // Même transaction que la demande récupérable. Une reprise ou un import de fichier
@@ -1740,7 +1779,7 @@ class Production {
         return false;
     } else if (this.state.imagesApproved || dependants(j.out, this.jobs).some(acquise)) return false;
     if (!(await this.readyState(j)).ok) return false;
-    const { files, names } = await this.filesFor(j);
+    const { files, names } = await this.filesFor(j, request.decor);
     return correspond(r.revision, {
       requestId: r.id,
       prompt: this.messageFor(j, names),
@@ -1898,6 +1937,15 @@ class Production {
       if (pending.size || queue.some((j) => !Number.isFinite(prix.usd[j.id]) || !(prix.usd[j.id] > 0) || !this.magiAJour(j.n ?? 0)))
         throw new Error('Vérifie les prompts et confirme le prix de chaque vidéo.');
     }
+    if (prix?.decors) {
+      const possibles = await this.decorsDuLot(queue);
+      if (
+        prix.moteur !== 'wan' ||
+        Object.entries(prix.decors).some(([id, accord]) => !possibles.some((c) => c.id === id && c.accord === accord))
+      )
+        throw new Error('Le raccord a changé. Vérifie le décor et confirme à nouveau le prix.');
+    }
+    const parent = (j: Job) => (prix?.decors?.[j.id] ? undefined : this.raccordVideo(j));
     const images = this.lancement?.deuxImages && queue.every((j) => j.kind === 'image');
     if (images && pending.size) throw new Error('Des images dépendent les unes des autres. Ajoute une image avant de relancer.');
     const limite = images ? 2 : limiteVideos(prix);
@@ -1905,7 +1953,7 @@ class Production {
       const disponibles = (j: Job) => {
         // Une image venue d’un autre film, comme l’affiche de la série, n’est pas produite ici : `readyState` vérifie sa présence.
         if (images) return j.refs.every((ref) => !this.producer(ref) || (this.ready[ref] && !this.state.stale?.[ref]));
-        const source = this.raccordVideo(j);
+        const source = parent(j);
         return source == null || !!this.ready[`video:${source}`];
       };
       const fin = new AbortController();
@@ -1914,7 +1962,7 @@ class Production {
       try {
         await mediasEnParallele(
           limite,
-          images ? prioriserImages(queue, !!writing) : prioriserWan(queue, (j) => this.raccordVideo(j)),
+          images ? prioriserImages(queue, !!writing) : prioriserWan(queue, parent),
           disponibles,
           () => this.stopFlag || this.pausing,
           async (j, tour) => {
