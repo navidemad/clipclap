@@ -134,6 +134,8 @@ paths:
   `unicode.txt` de `desktop/outils/video`. Monter `RECETTE` si l’assemblage change sans modifier ces fichiers.
   Vérifié le 16 décembre 2026, garder ces fichiers en LF dans `.gitattributes`. Avec CRLF l’empreinte
   Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
+- Vérifié le 28 décembre 2026, `node --test --test-timeout` s’applique aussi à chaque fichier entier. Sous Windows, les essais Electron durent
+  5 à 7 fois plus longtemps que sur un Mac récent : `studio.mjs` et `liaison.mjs` dépassaient 120 s, sans dire quel essai restait.
   Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
 - Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.
   Vérifié le 16 décembre 2026, les dates de l’archive Gitiles peuvent varier. Contrôler l’arbre Git et le correctif.
