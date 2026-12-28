@@ -41,7 +41,7 @@ export async function parcours(page, photo) {
   await page.locator('[aria-label="Styles de personnages"] button').first().click();
   await photo('S03', 'Choix du personnage', 'CharacterLibrary', '[aria-label="Personnage choisi"]', 'section');
   await dialogue('Voir le style', 'S04', 'Planche de référence', 'CharacterLibrary');
-  await dialogue('Décrire mon personnage', 'A01', 'Description libre', 'create/DecrirePersonnage');
+  await dialogue('Décrire mon style', 'A01', 'Description libre', 'create/DecrirePersonnage');
 
   await page.evaluate(async (concepts) => {
     const video = await studioDemo.video();

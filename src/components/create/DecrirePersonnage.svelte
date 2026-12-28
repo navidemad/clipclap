@@ -1,4 +1,6 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
+import X from '@lucide/svelte/icons/x';
 import { characterStyle } from '@/lib/characterStyles';
 import type { Conseil } from '@/lib/recommandation';
 import CharacterIdeas from '../CharacterIdeas.svelte';
@@ -6,7 +8,7 @@ import { dialogActions, field, label, pastille, puce } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
 
-// Description libre d’un personnage. Un seul champ fait foi : les exemples le remplissent, les idées le complètent.
+// Description libre du style. Elle vaut pour tous les personnages du film : le premier exemple en montre plusieurs. Un seul champ fait foi : les exemples le remplissent, les idées le complètent.
 let {
   remplace,
   conseil,
@@ -30,8 +32,14 @@ const rubriques = [
   { nom: 'Tenue', idees: ['en costume de soirée', 'en tablier de cuisine', 'en survêtement coloré', 'en blouse d’infirmière'] },
   { nom: 'Caractère', idees: ['fier et susceptible', 'timide et maladroit', 'rusé et moqueur', 'tendre mais rancunier'] },
 ];
-// Un personnage du catalogue par exemple. Le texte décrit son image : regarde-la avant de changer l’un ou l’autre.
-const modeles: { styleId: string; texte: string }[] = [
+// Une image du catalogue par exemple. Le texte décrit son image : regarde-la avant de changer l’un ou l’autre.
+const modeles: { styleId: string; texte: string; vue?: string }[] = [
+  {
+    styleId: 'chocolats',
+    vue: 'inset(0 35% 0 0)',
+    texte:
+      'Des chocolats humanoïdes, chacun avec sa recette : un libraire en tablettes noires et écharpe turquoise, une praline en jupe de papier plissé, un chocolat blanc musclé et frimeur',
+  },
   {
     styleId: 'drama-tasse',
     texte: 'Une tasse de café humanoïde, en porcelaine à motifs dorés, en costume trois-pièces brun, charmeur et sûr de lui',
@@ -55,7 +63,9 @@ const modeles: { styleId: string; texte: string }[] = [
   },
 ];
 const exemples = $derived<{ styleId: string; texte: string; vue?: string; pourquoi?: string }[]>(
-  conseil ? [{ ...conseil, texte: conseil.description }, ...modeles.slice(0, 5)] : modeles,
+  conseil
+    ? [{ ...conseil, texte: conseil.description }, ...modeles.filter((m) => m.styleId !== conseil.styleId).slice(0, 5)]
+    : modeles.slice(0, 6),
 );
 // « Qui, matière, tenue, caractère » : la virgule sépare les morceaux, comme dans les exemples.
 const morceaux = $derived(
@@ -68,13 +78,13 @@ const ecrire = (m: string[]) => (texte = m.join(', '));
 const basculer = (idee: string) => ecrire(morceaux.includes(idee) ? morceaux.filter((m) => m !== idee) : [...morceaux, idee]);
 </script>
 
-<Dialog heading="Décris ton personnage" width="atelier" bind:element={dialog} aria-label="Décris ton personnage">
+<Dialog heading="Décris ton style" width="atelier" bind:element={dialog} aria-label="Décris ton style">
   <div class="grid gap-cartes">
-    {#if remplace}<p class="text-sm text-fg-muted">Ta description remplacera le style « {remplace} ».</p>{/if}
+    <p class="text-sm text-fg-muted">Ce style vaut pour tous les personnages du film. L’IA leur donne ensuite un nom, un rôle et un caractère.{#if remplace}{' '}Ta description remplacera le style « {remplace} ».{/if}</p>
     <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-sections">
       <div class="grid content-start gap-cartes">
-        <label class={label}>Ton personnage
-          <textarea class="{field} text-sm font-normal" rows="8" placeholder="Ex. Un flacon de parfum humanoïde, en verre ambré, en costume de soirée, séducteur et menteur" bind:value={texte}></textarea>
+        <label class={label}>Ton style
+          <textarea class="{field} text-sm font-normal" rows="8" placeholder="Ex. Des flacons de parfum humanoïdes, en verre coloré, en tenue de soirée : une séductrice, son mari jaloux et une rivale moqueuse" bind:value={texte}></textarea>
         </label>
         <div class="grid gap-1"><p class="text-xs font-semibold">Qui</p><CharacterIdeas value={morceaux[0] ?? ''} {busy} onpick={(qui) => ecrire([qui, ...morceaux.slice(1)])} /></div>
         {#each rubriques as { nom, idees } (nom)}
@@ -104,9 +114,9 @@ const basculer = (idee: string) => ecrire(morceaux.includes(idee) ? morceaux.fil
       </div>
     </div>
     <div class={dialogActions}>
-      <Button onclick={() => dialog?.close()}>Annuler</Button>
-      <Button variant="primary" disabled={!!busy || !texte.trim()} title={busy || (texte.trim() ? undefined : 'Décris ton personnage ou choisis un exemple')}
-        onclick={() => { onutiliser(texte.trim()); dialog?.close(); }}>Utiliser ma description</Button>
+      <Button onclick={() => dialog?.close()}><X size={16} aria-hidden="true" />Annuler</Button>
+      <Button variant="primary" disabled={!!busy || !texte.trim()} title={busy || (texte.trim() ? undefined : 'Décris ton style ou choisis un exemple')}
+        onclick={() => { onutiliser(texte.trim()); dialog?.close(); }}><Check size={18} aria-hidden="true" />Utiliser ma description</Button>
     </div>
   </div>
 </Dialog>

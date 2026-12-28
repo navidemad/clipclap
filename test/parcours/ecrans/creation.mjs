@@ -78,12 +78,12 @@ test('les 48 styles restent illustrés hors ligne et agrandir la planche ne vali
   assert.match(await selected.innerText(), /Verre/);
   await library.getByRole('button', { name: 'Dragons miniatures', exact: true }).click();
   assert.match(await selected.innerText(), /Dragons miniatures/);
-  await page.getByRole('button', { name: 'Décrire mon personnage' }).click();
-  const free = page.getByRole('dialog', { name: 'Décris ton personnage' });
+  await page.getByRole('button', { name: 'Décrire mon style' }).click();
+  const free = page.getByRole('dialog', { name: 'Décris ton style' });
   await free.getByRole('textbox').fill('Flacon de parfum');
   await page.keyboard.press('Escape');
   assert.match(await selected.innerText(), /Dragons miniatures/);
-  await page.getByRole('button', { name: 'Décrire mon personnage' }).click();
+  await page.getByRole('button', { name: 'Décrire mon style' }).click();
   assert.equal(await free.getByRole('textbox').inputValue(), '');
   await free.getByRole('textbox').fill('Flacon de parfum');
   await free.getByRole('button', { name: 'Utiliser ma description' }).click();
@@ -96,7 +96,9 @@ test('un film garde sa source et sa demande, et un nouveau projet attend le choi
   const concepts = await readFile('test/fixtures/concepts.md', 'utf8');
   const simulate = async (responses) =>
     page.evaluate((answers) => {
-      window.simuler = ({ text }, reply) => {
+      window.simuler = ({ text, check }, reply) => {
+        // Ouvrir Demande vérifie le compte : ce contrôle ne prend aucune réponse de l’IA.
+        if (check) return reply({ done: true });
         window.lastRequest = text;
         reply({ part: answers.shift() });
         reply({ done: true });
@@ -180,7 +182,7 @@ test('au clavier, la description vient avant la bibliothèque et ses styles rest
   await page.locator('#cTr').fill('Tu as vraiment joué tout ça ?');
   await allerEcran(page, 'Personnages');
   const current = () => page.locator(':focus');
-  const describe = page.getByRole('button', { name: 'Décrire mon personnage' });
+  const describe = page.getByRole('button', { name: 'Décrire mon style' });
   for (let i = 0; i < 16 && !(await describe.evaluate((b) => b.matches(':focus'))); i++) await page.keyboard.press('Tab');
   assert.ok(await describe.evaluate((b) => b.matches(':focus')));
   const grid = page.getByRole('group', { name: 'Styles de personnages' });
@@ -261,4 +263,56 @@ test('une durée sur mesure dépasse toujours la minute et remplace les formats 
   await long.click();
   assert.equal(await long.getAttribute('aria-pressed'), 'true');
   assert.equal(await mesure.inputValue(), '');
+});
+
+test('le raccourci mène à la demande sans défaire un choix, et la façon choisie dans Source y est encore', async (page) => {
+  const bouton = (name) => page.getByRole('button', { name, exact: true });
+  await bouton('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('T’es viré, Tino ! Tu répares trop bien, mes clients ne reviennent plus !');
+  await page.getByText('L’IA inventera le reste').waitFor();
+  await bouton('Réinventer le concept').click();
+  await bouton('Continuer').click();
+  await bouton('Verre').click();
+  await bouton('Garder les réglages conseillés').click();
+  await page.getByRole('heading', { name: 'Vérifie ta demande' }).waitFor();
+  assert.match(await page.locator('main dl').innerText(), /Verre[\s\S]*l’IA inventera le reste/);
+  assert.equal(await bouton('Réinventer le concept').getAttribute('aria-pressed'), 'true');
+  // La barre latérale et l’en-tête nomment la même étape.
+  await page.locator('nav [data-film]').getByText('Histoire · Demande').waitFor();
+  await page.locator('main').getByText('Histoire · Demande').waitFor();
+});
+
+test('valider juste après une correction à la main envoie bien ce texte, et la version de l’IA reste après réouverture', async (page) => {
+  const bouton = (name) => page.getByRole('button', { name, exact: true });
+  await page.evaluate(
+    (answers) => {
+      window.demandes = [];
+      window.simuler = (message, reply) => {
+        if (message.check) return reply({ done: true });
+        window.demandes.push(message.text);
+        reply({ part: answers.shift() });
+        reply({ done: true });
+      };
+    },
+    ['## Le secret\nMaëlle cache la robe.', '## Le secret\nLéa cache la robe dans le four.'],
+  );
+  await bouton('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Qui a caché la robe ?');
+  await allerEcran(page, 'Demande');
+  await page.locator('#askAdaptation').click();
+  await bouton('Modifier moi-même').click();
+  const champ = page.getByLabel('Ton histoire');
+  assert.ok(await champ.evaluate((el) => el === document.activeElement));
+  await champ.fill('## Le secret\nLéa cache la robe.');
+  // Sans quitter le champ : le clic suivant doit déjà partir avec la correction.
+  await page.getByLabel('Demander une modification').fill('Mets la robe dans le four');
+  await bouton('Envoyer la modification').click();
+  await page.locator('#turns').getByText('Léa cache la robe dans le four.').waitFor();
+  const [, demande] = await page.evaluate(() => window.demandes);
+  assert.match(demande, /Léa cache la robe\./);
+  assert.doesNotMatch(demande, /Maëlle/);
+  await page.reload();
+  await ouvrirProjets(page);
+  await page.locator('nav [data-project]').first().click();
+  await page.locator('#turns').getByText('Corrigé par toi').waitFor();
 });

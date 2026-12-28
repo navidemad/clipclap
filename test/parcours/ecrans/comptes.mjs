@@ -77,21 +77,21 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
 test('vérifier le compte avant l’adaptation conserve le brouillon sans rien envoyer à l’IA', async (page) => {
   await page.getByText('Partir d’une transcription').click();
   await page.locator('#cTr').fill('La clé du jardin');
-  await allerEcran(page, 'Demande');
+  // Le compte n’est pas prêt au premier contrôle, fait tout seul en ouvrant « Demande ». Il l’est au second, demandé d’un clic.
   await page.evaluate(() => {
     window.envois = [];
     window.simuler = (q, reply) => {
-      window.envois.push(q);
-      reply({ done: true });
+      reply(window.envois.push(q) === 1 ? { error: 'Connexion requise', code: 'connexion' } : { done: true });
     };
   });
+  await allerEcran(page, 'Demande');
   const guide = page.getByRole('group', { name: 'Écriture (ChatGPT)' });
-  assert.equal(await guide.count(), 1);
+  await guide.waitFor();
   await guide.getByRole('button', { name: 'Connecter ChatGPT' }).press('Enter');
   await guide.getByText(/Termine la connexion/).waitFor();
   await guide.getByRole('button', { name: 'Vérifier ChatGPT' }).press('Enter');
   await guide.waitFor({ state: 'hidden' });
-  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', check: true }]);
+  assert.deepEqual(await page.evaluate(() => window.envois), Array(2).fill({ agent: 'codex-text', check: true }));
   assert.equal(await page.locator('#askAdaptation').evaluate((el) => document.activeElement === el), true);
   await allerEcran(page, 'Source');
   assert.equal(await page.locator('#cTr').inputValue(), 'La clé du jardin');

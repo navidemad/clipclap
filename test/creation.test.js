@@ -1,6 +1,20 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { choixDe, departDe, ecranDe, ecrans, enTete, parcoursDe, precedent, stadeDe, suivant } from '../src/lib/creation';
+import {
+  choixDe,
+  departDe,
+  ecranDe,
+  ecrans,
+  enTete,
+  etatAdaptation,
+  facons,
+  parcoursDe,
+  precedent,
+  repere,
+  stadeDe,
+  suivant,
+  texteCourt,
+} from '../src/lib/creation';
 import { ENTETE_RETOURS } from '../src/lib/retoursTikTok';
 
 const vide = {
@@ -148,4 +162,57 @@ test('les chiffres TikTok se lisent avant l’envoi, puis la demande dit seuleme
   const partie = ligne({ turns: [{ who: 'me', text: ENTETE_RETOURS }] });
   expect(partie.valeur).toBe('Envoyés avec ta demande');
   expect(partie.detail).toBeUndefined();
+});
+
+// Le haut disait « Histoire », la barre de gauche « Source » : on ne savait plus à quelle étape on était.
+test('la barre latérale nomme l’étape de l’en-tête, et ne devine pas celle d’un brouillon fermé', () => {
+  const source = 'Source · adaptation à demander';
+  for (const ecran of ecrans) expect(etatAdaptation(source, ecran)).toBe(repere(ecran));
+  expect(repere('source')).toBe('Source');
+  expect(repere('demande')).toBe('Histoire · Demande');
+  // Fermé, le brouillon est peut-être déjà à l’écran Demande : « Source » serait un pari.
+  expect(etatAdaptation(source)).toBe('Demande à envoyer');
+  expect(etatAdaptation('Adaptation · proposition à relire')).toBe('Histoire · Adaptation');
+  // Revenir changer un choix depuis la proposition change aussi l’en-tête.
+  expect(etatAdaptation('Adaptation · proposition à relire', 'ton')).toBe('Histoire · Ton');
+  for (const etat of ['Concept à choisir', 'Claude écrit…', 'En production', 'Scénario à importer'])
+    expect(etatAdaptation(etat, 'demande')).toBeUndefined();
+});
+
+// Le film finit sur une question, sauf le dernier épisode. Promettre ici « la chute » contredisait la ligne « Fin » juste au-dessus.
+test('la façon de faire ne promet pas la fin de la source : la ligne « Fin » de la demande est seule à l’annoncer', () => {
+  for (const { detail } of facons({})) expect(detail).not.toMatch(/chute|fin(?!\p{L})/iu);
+  expect(facons({ idea: 'Un match' }).map((f) => [f.titre, f.libre])).toEqual([
+    ['Développer mon idée', false],
+    ['Explorer trois pistes', true],
+  ]);
+});
+
+test('un texte bien plus court que le film prévient que l’IA inventera le reste, à chaque durée', () => {
+  const douze = 'T’es viré, Tino ! Tu répares trop bien, mes clients ne reviennent plus !';
+  const texte = (d) => texteCourt({ ...vide, useFrames: true, transcript: douze, ...d });
+  expect(texte({})).toEqual({ parole: 5, film: '70 à 80 s' });
+  expect(texte({ cible: 300 }).film).toBe('300 s');
+  expect(texte({ options: ['longue'] }).film).toBe('90 à 110 s');
+  // Les respirations et les gestes remplissent l’autre moitié : prévenir à chaque film ferait ignorer l’avertissement.
+  expect(texte({ transcript: 'mot '.repeat(100) })).toBeUndefined();
+  expect(texte({ transcript: 'mot '.repeat(100), cible: 300 })).toBeTruthy();
+  // Une vidéo presque muette raconte son histoire par ses images. Une idée tient toujours en une phrase.
+  expect(texte({ frames: [{}] })).toBeUndefined();
+  expect(texte({ frames: [{}], useFrames: false })).toBeTruthy();
+  expect(texte({ idea: 'Un match' })).toBeUndefined();
+  expect(texte({ transcript: ' ' })).toBeUndefined();
+  const duree = choixDe({ ...vide, transcript: douze }).find((c) => c.nom === 'Durée');
+  expect(duree.detail).toMatch(/5 s.*inventera le reste/);
+});
+
+// Un personnage et un décor différents par ambiance empêchaient de comparer la lumière seule.
+test('chaque ambiance a sa propre image, tirée de la même scène et livrée avec l’app', async () => {
+  const { ambiances } = await import('../src/lib/regie');
+  const { existsSync } = await import('node:fs');
+  expect(new Set(ambiances.map((a) => a.image)).size).toBe(ambiances.length);
+  for (const { image } of ambiances) {
+    expect(image).toMatch(/^\/ambiances\//);
+    expect(existsSync(`src/public${image}`), image).toBe(true);
+  }
 });

@@ -3,7 +3,7 @@ import Sparkles from '@lucide/svelte/icons/sparkles';
 import { ambiances } from '@/lib/regie';
 import Vignette from './Vignette.svelte';
 
-// La lumière du film, montrée par des portraits du catalogue déjà éclairés ainsi. Rien n’est généré.
+// La lumière du film, montrée par la même image sous cinq éclairages. Rien n’est généré.
 let { value, busy, onchoisir }: { value?: string; busy?: string; onchoisir: (ambiance?: string) => void } = $props();
 </script>
 

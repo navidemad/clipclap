@@ -7,7 +7,9 @@ import { allerEcran, attendre } from '../commun.mjs';
 
 test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire', async (page) => {
   await page.evaluate(() => {
-    window.simuler = (_q, reply) => {
+    window.simuler = ({ check }, reply) => {
+      // Ouvrir « Demande » vérifie d’abord le compte.
+      if (check) return reply({ done: true });
       window.reply = reply;
       reply({ started: true, stream: true });
       reply({ part: 'Un quai désert.\n'.repeat(30) });
@@ -80,7 +82,9 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
 test('la modification amène le clavier à la dernière réponse et laisse la validation au créateur', async (page) => {
   await page.evaluate(() => {
     window.envois = 0;
-    window.simuler = (_, reply) => {
+    window.simuler = ({ check }, reply) => {
+      // Ouvrir « Demande » vérifie d’abord le compte.
+      if (check) return reply({ done: true });
       const phrase = ++window.envois === 1 ? 'Ils reviennent plus.' : 'Ils ne reviennent plus.';
       reply({ started: true, stream: true });
       reply({

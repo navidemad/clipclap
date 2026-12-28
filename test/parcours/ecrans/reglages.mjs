@@ -187,7 +187,9 @@ test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, a
   await page.getByText('Partir d’une transcription').click();
   await page.evaluate((pkg) => {
     window.requests = [];
-    window.simuler = ({ agent }, reply) => {
+    window.simuler = ({ agent, check }, reply) => {
+      // Ouvrir « Demande » vérifie d’abord le compte.
+      if (check) return reply({ done: true });
       window.requests.push(agent);
       reply({ started: true, stream: true });
       reply({ part: window.requests.length === 1 ? 'Le bateau approche.' : pkg });

@@ -46,6 +46,10 @@ export interface Turn {
   // Mesures locales. L’historique envoyé ne reprend que who et text.
   ecriture?: MesureEcriture;
   characterType?: string;
+  /** Réponse de l’IA mise de côté quand le créateur la corrige à la main : `text` porte alors sa correction, et part seul. */
+  origine?: string;
+  /** Correction mise de côté quand il revient à la réponse de l’IA. */
+  corrige?: string;
 }
 export interface Draft {
   id: string;
@@ -63,6 +67,8 @@ export interface Draft {
   /** Écran de création ouvert, pour rouvrir le brouillon au même endroit. Absent des anciens brouillons (`ecranDe`). */
   ecran?: Ecran;
   depart?: Depart;
+  /** Écrans où le créateur a répondu, même « Automatique » : les conseils n’y changent plus rien. */
+  regles?: Ecran[];
   bible?: Bible;
   /** Le créateur écrit cet épisode sans tenir compte des chiffres TikTok des précédents. */
   sansRetours?: true;
@@ -226,6 +232,15 @@ class DraftStore {
     d.depart = depart;
     this.aller('source');
   }
+  /** Le créateur a répondu à cet écran. L’enregistrement suit son geste. */
+  trancher(ecran: Ecran) {
+    if (!this.d.regles?.includes(ecran)) this.d.regles = [...(this.d.regles ?? []), ecran];
+  }
+  /** Développer la source telle quelle, ou demander trois idées avant (`reinvent`). */
+  choisirFacon(libre: boolean) {
+    this.d.reinvent = libre;
+    void this.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+  }
   setVideo(blob: Blob | string | null) {
     this.asrError = '';
     if (this.videoUrl?.startsWith('blob:')) URL.revokeObjectURL(this.videoUrl);
@@ -376,7 +391,7 @@ class DraftStore {
     return lang === this.amorce?.lang || !langueConnue(lang) ? 'french' : lang;
   }
   private newSource(url = ''): Draft {
-    const { ctype, styleId, styleDetail, options, changes, useFrames, reinvent } = this.d;
+    const { ctype, styleId, styleDetail, options, changes, useFrames, reinvent, regles } = this.d;
     // Relire la même vidéo garde ses pistes, une autre vidéo ne les reprend pas.
     const pistes = memeVideo(url, this.d.url)
       ? this.d.pistesRadar
@@ -398,6 +413,8 @@ class DraftStore {
       lang: this.langPour(url),
       useFrames,
       reinvent,
+      // Une autre vidéo a ses propres conseils.
+      ...(regles && memeVideo(url, this.d.url) && { regles }),
       ...(pistes && { pistesRadar: $state.snapshot(pistes) }),
     };
   }
@@ -1042,6 +1059,36 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       this.relue = { texte: last.text, relecture };
       terminer(last);
     });
+  }
+  /** Proposition que le créateur peut corriger lui-même : la dernière réponse, avant l’écriture du scénario. */
+  get corrigeable() {
+    const last = this.d.turns.at(-1);
+    if (this.d.phase !== 'chat' || !last || last.who === 'me') return undefined;
+    // Un scénario interrompu laisse son début en dernier : ce n’est plus une histoire à relire.
+    // Sans étape, la mesure vient d’un ancien brouillon, qui ne mesurait que le scénario.
+    const { ecriture } = last;
+    return ecriture && ['Scénario', 'Suite', 'Réécriture'].includes(ecriture.etape ?? 'Scénario') ? undefined : last;
+  }
+  /** Remplace la proposition par le texte du créateur, sans IA. L’historique envoyé reprend `text` : c’est cette version qui part. */
+  async corriger(texte: string) {
+    const tour = this.corrigeable;
+    if (!tour || this.busy || !texte.trim() || texte === tour.text) return;
+    tour.origine ??= tour.text;
+    tour.corrige = undefined;
+    tour.text = texte;
+    tour.html = mdToHtml(texte);
+    await this.save();
+  }
+  /** Passe de la correction à la réponse de l’IA, et retour. Rien ne se perd : la version quittée attend de côté. */
+  async echangerVersion() {
+    const tour = this.corrigeable;
+    const autre = tour?.origine ?? tour?.corrige;
+    if (!tour || this.busy || autre === undefined) return;
+    if (tour.origine !== undefined) Object.assign(tour, { corrige: tour.text, origine: undefined });
+    else Object.assign(tour, { origine: tour.text, corrige: undefined });
+    tour.text = autre;
+    tour.html = mdToHtml(autre);
+    await this.save();
   }
   async askChange(t: string) {
     if (this.d.phase === 'concepts') return false;
