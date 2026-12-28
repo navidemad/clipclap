@@ -71,6 +71,13 @@ son propre prix plafond et son identifiant de reprise. Un échec arrête les nou
 demandes peuvent déjà être facturées, donc le Studio continue à les suivre. Un arrêt immédiat conserve les
 identifiants pour la récupération.
 
+Au démarrage et après une production interrompue, l’atelier peut retrouver les résultats déjà demandés.
+Il croise le registre local et le film puis vérifie l’empreinte de la consigne et des références dans leur ordre.
+Le pont limite la récupération aux identifiants concernés. Codex et Grok lisent leur cache local. Pour une
+demande Higgsfield connue, le bureau consulte le statut et télécharge la vidéo terminée par GET.
+Aucune création, rédaction ou copie vers le dossier de sortie. Le contrôle du média et la validation
+manuelle des images restent obligatoires. Une prise existante ou une demande ambiguë reste à vérifier à la main.
+
 ## Ce qui sort de l’ordinateur
 
 | Destination | Données |

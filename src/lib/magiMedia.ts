@@ -1,4 +1,5 @@
 import type { JobFile } from './acpMedia';
+import { demandeHiggsfield } from './demandeMedia';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield, Pont, SuiviWan } from './platform/contrat';
 import { cause } from './platform/electron';
 
@@ -40,24 +41,15 @@ export async function magi(
       throw new Error('Les vidéos Higgsfield sont disponibles dans l’application de bureau ClipClap.');
     let usd: number | undefined;
     if (command.cmd === 'run') {
-      if (!command.prix || !command.modele || !command.definition) throw new Error('Confirme le prix avant de lancer la vidéo.');
+      const demande = demandeHiggsfield(command);
       if (signal.aborted) throw new Error('Arrêté');
-      const { prompt, duration = 0, prix, modele, definition } = command;
       // À partir d'ici un silence du pont peut cacher une vidéo facturée.
       submitted = true;
       signal.addEventListener('abort', arreter);
       const debut = performance.now();
-      const envoi = await service.creer({
-        id,
-        modele,
-        definition,
-        prompt,
-        duree: duration,
-        images: command.files.map((f) => f.data),
-        prix,
-      });
+      const envoi = await service.creer(demande);
       if (envoi.etat !== 'acceptee') return { ok: false, submitted: envoi.etat === 'incertaine', error: envoi.message, code: envoi.code };
-      if (modele === 'wan') mesures.acceptationMs = Math.round(performance.now() - debut);
+      if (demande.modele === 'wan') mesures.acceptationMs = Math.round(performance.now() - debut);
       usd = envoi.usd;
       progress?.('sent');
     }

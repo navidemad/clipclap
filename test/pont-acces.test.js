@@ -217,3 +217,50 @@ test('un lot d’images, même avec Claude, ne peut jamais passer une commande p
   expect(() => poster(production)).not.toThrow();
   expect(() => gestionnaires.get('studio:higgsfield:creer')(venuDe(production))).toThrow('Prix non confirmé');
 });
+
+test('l’atelier de reprise ne peut ni générer, ni exporter, ni lire un autre résultat', async () => {
+  const id = 'ed82aa75-470f-4008-b07c-364054d149db';
+  const autre = '63d8f8b5-1321-4efb-96bf-77bb812334aa';
+  const reprises = [
+    { projet: 'film', tache: 'mini', revision: 'acp:' + 'a'.repeat(64), id },
+    { projet: 'film', tache: 'vid:1', revision: 'magi:' + 'b'.repeat(64), id: autre },
+  ];
+  atelier.fin('fin', false);
+  const projets = atelier.moteur.projets;
+  atelier.moteur.projets = (o) => (o.nom === 'reprises' ? Promise.resolve(reprises) : projets(o));
+  await atelier.reprendre();
+  await atelier.reprendre();
+  expect(atelier.liste()).toHaveLength(1);
+  const appeler = (canal, ...args) => gestionnaires.get('studio:' + canal)(venuDe(atelier.file[0].vue.webContents), ...args);
+  expect(appeler('atelier:debut').reprises).toEqual(reprises);
+  const poster = (m) => appeler('liaison:poster', 'port', m);
+  expect(() => poster({ agent: 'codex', collect: id })).not.toThrow();
+  for (const message of [
+    { agent: 'codex', text: 'une image', id },
+    { agent: 'codex', collect: id, text: 'en plus' },
+    { agent: 'codex', collect: autre },
+    { agent: 'grok', collect: id },
+    { agent: 'claude', check: true },
+  ])
+    expect(() => poster(message)).toThrow(/refusé/);
+  expect(() => appeler('higgsfield:creer', { id: autre })).toThrow();
+  expect(() => appeler('higgsfield:suivre', id, 5000)).toThrow();
+  expect(() => appeler('higgsfield:suivre', autre, 5000)).not.toThrow();
+  expect(() => appeler('telechargements:ouvrir', {})).toThrow();
+  atelier.fin('Indisponible', true);
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(atelier.actif).toBe(false);
+});
+
+test('un arrêt volontaire ou une collecte manuelle ne déclenche pas de recherche supplémentaire', async () => {
+  const reprendre = vi.spyOn(atelier, 'reprendre');
+  atelier.debut();
+  atelier.arreter('film', true);
+  atelier.fin('Arrêt', true);
+  const ordre = { projet: 'film', revision: await atelier.revision('film'), action: { tache: 'mini', recuperer: true } };
+  await expect(atelier.lancer({ ...ordre, reprises: [] })).rejects.toThrow('Étape inconnue');
+  await atelier.lancer(ordre);
+  atelier.debut();
+  atelier.fin('Introuvable', true);
+  expect(reprendre).not.toHaveBeenCalled();
+});
