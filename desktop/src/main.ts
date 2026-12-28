@@ -481,7 +481,11 @@ void app.whenReady().then(() => {
   // Les tests écrivent dans un dossier jetable, jamais dans les Téléchargements de la machine.
   const dossier = () => (!app.isPackaged && process.env.STUDIO_TELECHARGEMENTS) || app.getPath('downloads');
   const dossiers = new Dossiers(join(donnees, 'sortie.json'), dossier);
-  const telechargements = new Telechargements((id) => dossiers.chemin(id), join(donnees, 'telechargements.json'));
+  const telechargements = new Telechargements(
+    (id) => dossiers.chemin(id),
+    join(donnees, 'telechargements.json'),
+    () => dossiers.lisibles(),
+  );
   affichage = new Stockage(join(donnees, 'affichage.json'));
   const zoom = affichage.lire('zoom').zoom;
   if (typeof zoom === 'number' && echelle.includes(zoom)) pourcentage = zoom;

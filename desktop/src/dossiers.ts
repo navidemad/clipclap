@@ -17,7 +17,18 @@ function identite(chemin: string) {
   return `${stat.dev}:${stat.ino}`;
 }
 
-// Un seul dossier autorisé. Le chemin n'est ni fourni par la page ni inclus dans les sauvegardes.
+const memeDossier = (a: Omit<Choix, 'id'>, b: Omit<Choix, 'id'>) => a.chemin === b.chemin && a.identite === b.identite;
+
+function intact(choix: Choix) {
+  try {
+    return realpathSync(choix.chemin) === choix.chemin && identite(choix.chemin) === choix.identite;
+  } catch {
+    return false;
+  }
+}
+
+// Un seul dossier où écrire. Les précédents restent lisibles, pour les films qui y sont déjà.
+// Aucun chemin n'est fourni par la page ni inclus dans les sauvegardes.
 export class Dossiers {
   private readonly stockage: Stockage;
   constructor(
@@ -27,7 +38,10 @@ export class Dossiers {
     this.stockage = new Stockage(fichier);
   }
   private get choix() {
-    return this.stockage.lire('sortie').sortie as Choix | undefined;
+    return (this.stockage.lire('sortie').sortie ?? undefined) as Choix | undefined;
+  }
+  private get anciens() {
+    return (this.stockage.lire('anciens').anciens ?? []) as Choix[];
   }
   actuel() {
     const choix = this.choix;
@@ -35,20 +49,30 @@ export class Dossiers {
   }
   async autoriser(selection: string) {
     const chemin = realpathSync(selection);
-    await this.stockage.ecrire({ sortie: { chemin, identite: identite(chemin), id: randomUUID() } });
+    const nouveau = { chemin, identite: identite(chemin) };
+    await this.remplacer({ ...nouveau, id: this.connus.find((c) => memeDossier(c, nouveau))?.id ?? randomUUID() });
     return this.actuel();
   }
   oublier() {
-    return this.stockage.retirer('sortie');
+    return this.remplacer(null);
+  }
+  /** Tous les dossiers choisis un jour, le dossier en cours d'abord. */
+  private get connus() {
+    const choix = this.choix;
+    return choix ? [choix, ...this.anciens] : this.anciens;
+  }
+  // Une seule écriture : une coupure ne peut pas perdre l'ancien dossier.
+  private remplacer(sortie: Choix | null) {
+    return this.stockage.ecrire({ sortie, anciens: this.connus.filter((c) => !sortie || !memeDossier(c, sortie)) });
+  }
+  /** Dossiers où un film déjà écrit se lit encore. Un dossier déplacé ou remplacé n'en fait plus partie. */
+  lisibles() {
+    return [this.telechargements(), ...this.connus.filter(intact).map((c) => c.chemin)];
   }
   chemin(id?: unknown) {
     if (id === undefined) return this.telechargements();
     const choix = this.choix;
-    if (choix && choix.id === id) {
-      try {
-        if (realpathSync(choix.chemin) === choix.chemin && identite(choix.chemin) === choix.identite) return choix.chemin;
-      } catch {}
-    }
+    if (choix && choix.id === id && intact(choix)) return choix.chemin;
     throw new Error('Dossier inaccessible. Choisis-le à nouveau dans Réglages.');
   }
   /** Destination en cours, pour l'ouvrir : le dossier choisi, sinon celui de ClipClap dans Téléchargements, ou Téléchargements tant qu'il n'existe pas. */

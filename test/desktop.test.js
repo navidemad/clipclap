@@ -1,6 +1,17 @@
 // @vitest-environment node
 // Règles de la coquille Electron (desktop/src) qui protègent le disque de l'utilisateur et ses réglages.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -221,6 +232,60 @@ describe('téléchargements', () => {
     await dossiers.oublier();
     expect(() => dossiers.chemin(second.id)).toThrow('Dossier inaccessible');
     expect(dossiers.chemin()).toBe(sortie);
+  });
+
+  // Changer de dossier ne doit pas faire perdre les films : leur MP4 reste sur le disque, à sa place.
+  test('un film déjà écrit se relit après un changement de dossier et un redémarrage, sans qu’on puisse y écrire', async () => {
+    const { sortie, registre } = installer();
+    const fichier = join(dossier(), 'sortie.json');
+    const [a, b] = [dossier(), dossier()];
+    const ouvrir = () => {
+      const dossiers = new Dossiers(fichier, () => sortie);
+      return {
+        dossiers,
+        t: new Telechargements(
+          (id) => dossiers.chemin(id),
+          registre,
+          () => dossiers.lisibles(),
+        ),
+      };
+    };
+    const { dossiers, t } = ouvrir();
+    const { id: idA } = await dossiers.autoriser(a);
+    const film = await t.terminer(await t.ouvrir({ dossier: idA, chemin: 'Tino/film.mp4', taille: 0 }));
+    await dossiers.autoriser(b);
+    expect(t.retrouver(film.id, 'Tino/film.mp4')).toBe(join(a, 'Tino/film.mp4'));
+    await dossiers.oublier();
+    const apres = ouvrir();
+    expect(apres.t.retrouver(film.id, 'Tino/film.mp4')).toBe(join(a, 'Tino/film.mp4'));
+    await expect(apres.t.ouvrir({ dossier: idA, chemin: 'autre.mp4', taille: 0 })).rejects.toThrow('Dossier inaccessible');
+    // Seuls les fichiers écrits par ClipClap se relisent, pas ce que l’utilisateur garde à côté.
+    writeFileSync(join(a, 'Tino/prive.mp4'), '');
+    expect(() => apres.t.retrouver(film.id, 'Tino/prive.mp4')).toThrow('Fichier introuvable');
+    // Un autre dossier mis à la même place n’est pas celui que l’utilisateur avait choisi.
+    renameSync(a, `${a}-deplace`);
+    mkdirSync(join(a, 'Tino'), { recursive: true });
+    writeFileSync(join(a, 'Tino/film.mp4'), '');
+    expect(() => apres.t.retrouver(film.id, 'Tino/film.mp4')).toThrow('Fichier introuvable');
+  });
+
+  // Avant le 28 décembre 2026, changer de dossier oubliait le précédent : ces profils n’en ont plus aucune trace.
+  test('choisir à nouveau un dossier oublié par une ancienne version rend ses films lisibles', async () => {
+    const { sortie, registre } = installer();
+    const fichier = join(dossier(), 'sortie.json');
+    const a = dossier();
+    writeFileSync(join(a, 'film.mp4'), '');
+    const elements = { 1: { filename: join(a, 'film.mp4'), fileSize: 0, dossier: 'identifiant-perdu' } };
+    writeFileSync(registre, JSON.stringify({ prochain: 2, elements }));
+    const dossiers = new Dossiers(fichier, () => sortie);
+    const t = new Telechargements(
+      (id) => dossiers.chemin(id),
+      registre,
+      () => dossiers.lisibles(),
+    );
+    expect(() => t.retrouver(1, 'film.mp4')).toThrow('Fichier introuvable');
+    await dossiers.autoriser(a);
+    expect(t.retrouver(1, 'film.mp4')).toBe(join(a, 'film.mp4'));
   });
 
   // La page donne un identifiant de film, jamais un chemin : l’ouverture reste dans la destination autorisée.

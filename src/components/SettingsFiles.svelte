@@ -45,7 +45,6 @@ async function ouvrir() {
   {#if refus}<p role="alert" class="text-sm text-danger">{refus}</p>{/if}
   <div class="grid max-w-[70ch] gap-1 {hint}">
     <p>ClipClap y crée un dossier par film, avec ses images, ses vidéos et le MP4 monté.</p>
-    <p>Si tu changes de dossier, les anciens films restent où ils sont. Seuls les prochains fichiers vont dans le nouveau.</p>
-    {#if production.outDir}<p>Un MP4 déjà créé dans « {dossier} » se regardera alors depuis ce dossier, plus depuis ClipClap.</p>{/if}
+    <p>Si tu changes de dossier, les anciens films restent où ils sont et se regardent toujours dans ClipClap. Seuls les prochains fichiers vont dans le nouveau.</p>
   </div>
 </section>
