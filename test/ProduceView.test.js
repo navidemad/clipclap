@@ -167,6 +167,17 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
   const app = mount(ProduceView, { target, props: { onview } });
   try {
     await vi.waitFor(() => expect(target.textContent).toContain('Dernier MP4 vérifié'));
+    // Un film monté avant le passage en 1080p reste en 720p : l’annoncer en 1080p ferait publier une vidéo hors critère.
+    const sonde = target.querySelector('video[hidden]');
+    const annoncer = async (largeur, hauteur) => {
+      for (const [cle, value] of Object.entries({ videoWidth: largeur, videoHeight: hauteur, duration: 22 }))
+        Object.defineProperty(sonde, cle, { value, configurable: true });
+      sonde.dispatchEvent(new Event('loadedmetadata'));
+      await tick();
+      return target.textContent.replace(/\s/g, ' ');
+    };
+    expect(await annoncer(720, 1280)).toContain('720 × 1 280 · 30 images/s');
+    expect(await annoncer(1080, 1920)).toContain('1 080 × 1 920 · 30 images/s');
     // L’export ne demande plus d’exporter un film déjà créé.
     const ecran = target.querySelector('[aria-label="Export du film"]');
     expect(ecran.querySelector('h2').textContent).toBe('Ton film est prêt');

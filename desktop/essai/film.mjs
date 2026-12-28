@@ -141,7 +141,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[aria-label="Dernier montage"] figure video')?.currentTime > 0);
   assert.deepEqual(
     await film.locator('figure video').evaluate((v) => [v.videoWidth, v.videoHeight, Math.round(v.duration)]),
-    [720, 1280, 6],
+    [1080, 1920, 6],
   );
   await page.getByRole('button', { name: 'Réglages' }).click();
   await bouton('Sauvegarde').click();
