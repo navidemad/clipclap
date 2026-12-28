@@ -9,18 +9,22 @@ import type { Conseil } from '@/lib/recommandation';
 import CharacterLibrary from './CharacterLibrary.svelte';
 import DecrirePersonnage from './create/DecrirePersonnage.svelte';
 import Vignette from './create/Vignette.svelte';
+import { field, hint, label } from './ui';
 import Button from './ui/Button.svelte';
 
 // Écran Personnages : le style choisi en haut, deux façons d’en changer, et la bibliothèque dessous.
 let {
   styleId = $bindable(),
   ctype = $bindable(''),
+  detail = $bindable(),
   conseil,
   busy,
   onchange,
 }: {
   styleId?: string;
   ctype?: string;
+  /** Ce qui rend le style unique : « cheveux longs ». */
+  detail?: string;
   conseil?: Conseil['personnage'];
   busy?: string;
   onchange?: () => void;
@@ -58,10 +62,18 @@ function retablir() {
       <p class="line-clamp-3 text-lg font-semibold wrap-anywhere">{choisi?.label || ctype.trim() || 'Fruits humanoïdes'}</p>
       {#if !choisi && !libre}<p class="text-sm text-fg-muted">L’IA varie les fruits selon l’histoire.</p>{/if}
     </div>
+    {#if !libre}
+      <div class="{label} w-96 shrink-0">
+        <label for="detailStyle">Ajoute un détail</label>
+        <input id="detailStyle" type="text" maxlength="200" class="{field} font-normal" placeholder="Ex. cheveux longs et lunettes rondes" aria-describedby="detailAide" disabled={!!busy} title={busy}
+          bind:value={detail} onchange={() => onchange?.()} />
+        <span id="detailAide" class={hint}>Facultatif. Tous tes personnages l’auront, en plus du style.</span>
+      </div>
+    {/if}
     <div class="flex shrink-0 flex-wrap justify-end gap-2">
       {#if choisi}
         {const current = $derived(choisi)}
-        <Button aria-haspopup="dialog" onclick={() => library.show(current)}><ZoomIn size={16} aria-hidden="true" />Voir le détail</Button>
+        <Button aria-haspopup="dialog" onclick={() => library.show(current)}><ZoomIn size={16} aria-hidden="true" />Voir le style</Button>
       {:else if libre}
         <Button aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={() => description?.ouvrir(ctype)}><PencilLine size={16} aria-hidden="true" />Modifier ma description</Button>
       {/if}

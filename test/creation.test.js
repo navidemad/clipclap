@@ -86,7 +86,7 @@ test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
     Caméra: 'Automatique',
     Durée: 'Automatique · 70 à 80 s',
     Ton: 'Fidèle à la source',
-    Fin: 'Histoire complète',
+    Fin: 'À suivre',
   });
   const choisi = valeurs({ idea: 'Un match', ctype: 'parfum', options: ['twist', 'longue'], regie: { roles: [], ambiance: 'Suspense' } });
   expect(choisi).toMatchObject({
@@ -99,17 +99,20 @@ test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
   });
 });
 
-// Le metaprompt impose un cliffhanger à une suite ou à une série : annoncer une fin fermée ferait promettre ce que l’IA n’écrira pas.
-test('la demande annonce la fin que l’IA écrira, à part du ton', () => {
+test('la demande annonce la fin que l’IA écrira, à part du ton, et mène à l’écran qui la change', () => {
   const fin = (d) => choixDe({ ...vide, ...d }).find((c) => c.nom === 'Fin');
-  expect(fin({ options: ['humour', 'suite'] })).toEqual({ ecran: 'ton', nom: 'Fin', valeur: 'À suivre' });
-  expect(choixDe({ ...vide, options: ['humour', 'suite'] }).find((c) => c.nom === 'Ton').valeur).toBe('Avec de l’humour');
-  expect(fin({ transcript: 'Une clé' }).detail).toMatch(/source finit en suspens/);
-  expect(fin({ idea: 'Un match' }).detail).toMatch(/idée annonce une suite/);
-  // Rien à choisir dans un épisode : ni « Histoire complète », ni bouton qui mènerait à un écran sans réglage.
-  expect(fin({ idea: 'La suite', bible })).toMatchObject({ valeur: 'À suivre', detail: expect.stringMatching(/épisode/) });
-  expect(fin({ idea: 'La suite', bible }).ecran).toBeUndefined();
-  expect(enTete('ton', { depart: 'idee', video: false, writer: 'Claude', serie: true }).title).not.toContain('fin');
+  for (const d of [{ transcript: 'Une clé' }, { idea: 'La suite', bible }]) {
+    expect(fin(d)).toMatchObject({ ecran: 'ton', valeur: 'À suivre' });
+    expect(fin({ ...d, options: ['finale'] })).toMatchObject({ ecran: 'ton', valeur: 'Dernier épisode' });
+  }
+  expect(choixDe({ ...vide, options: ['humour', 'finale'] }).find((c) => c.nom === 'Ton').valeur).toBe('Avec de l’humour');
+});
+
+test('la demande montre le détail ajouté au style, sauf derrière une description libre', () => {
+  const detail = (d) => choixDe({ ...vide, styleDetail: 'cheveux longs', ...d }).find((c) => c.nom === 'Personnages').detail;
+  expect(detail({ styleId: 'robots' })).toBe('cheveux longs');
+  expect(detail({})).toBe('cheveux longs');
+  expect(detail({ ctype: 'parfum' })).toBeUndefined();
 });
 
 // Le nom du service ne sert que là où la demande part vers lui : avant, il fait croire que l’app travaille déjà.
