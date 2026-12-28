@@ -107,6 +107,17 @@ test('une image refaite perd son avis, et l’IA sait qu’elle a déjà été r
   expect(donnees(acp.mock.calls[0]).a_relire).toMatchObject([{ cle: 'scene:1', essais_precedents: 1 }]);
 });
 
+test('une planche garde l’âge du personnage : une correction trop lisse avait donné 40 ans à une dame de 75 ans', () => {
+  const planche = read('src/public/prompt-relecture.txt')
+    .split('\n')
+    .find((l) => l.startsWith('Sois plus exigeant avec une planche'));
+  // Sans « rides creusées », les essais laissaient passer un visage momifié. Sans l’âge, ils gardaient la dame rajeunie.
+  expect(planche).toContain('Des rides creusées');
+  expect(planche).toMatch(/âge faux de vingt ans/);
+  // La correction part seule vers le générateur : elle doit redire l’âge, même après une correction qui lissait le visage.
+  expect(planche).toMatch(/les adoucit sans les effacer et redit l’âge/);
+});
+
 test('une image de scène hors 9:16 est à refaire même si l’IA la garde : la vidéo aurait des bandes noires', async () => {
   taille = { largeur: 1065, hauteur: 1477 };
   repondre();
