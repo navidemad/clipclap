@@ -450,12 +450,25 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
 
 describe('Kit UI (DESIGN.md, section 4)', () => {
   const kit = read(`${DIR}/Kit.svelte`);
-  test('chaque motif nommé dans DESIGN.md est rendu sur la page Kit UI, sous le même nom', () => {
+  test('chaque motif du guide et des fiches d’écran est rendu sur la page Kit UI, sous le même nom', () => {
     // Le kit est ce qu'un agent ou un humain regarde avant d'écrire un écran : un motif absent sera réinventé
     const section = read('DESIGN.md')
       .split(/^## /m)
       .find((s) => s.startsWith('4. Composants'));
-    const motifs = [...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+    const dir = 'docs/design/ecrans';
+    const fiches = readdirSync(dir).filter((nom) => nom.endsWith('.md'));
+    // Une fiche oubliée dans le sommaire ou un titre renommé laisserait ses motifs hors du contrôle.
+    const liens = [...section.matchAll(/\((docs\/design\/ecrans\/[^)]+\.md)\)/g)].map((m) => m[1]);
+    expect(liens.sort()).toEqual(fiches.map((nom) => `${dir}/${nom}`).sort());
+    const sections = liens.map((chemin) => {
+      const liste = read(chemin)
+        .split(/^## /m)
+        .find((s) => /^Motifs du Kit UI\s*$/m.test(s));
+      expect(liste, chemin).toMatch(/^- \*\*/m);
+      return liste;
+    });
+    sections.push(section);
+    const motifs = [...sections.join('\n').matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
     expect(motifs.length).toBeGreaterThan(15);
     // Le composant intégré porte déjà son propre titre. Le parcours D04 en vérifie l’unicité.
     const library = 'Bibliothèque de personnages';

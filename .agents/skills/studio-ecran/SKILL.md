@@ -7,7 +7,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 ## Avant d'écrire
 
-1. Lis `DESIGN.md` (sections 2 Couleurs, 4 Composants, 5 Mise en page, 8 Texte), ouvre la page Kit UI
+1. Lis `DESIGN.md` (sections 2 Couleurs, 4 Composants, 5 Mise en page, 8 Texte) et la fiche de l’écran dans `docs/design/ecrans/`. Ouvre la page Kit UI
    (`/kit.html` avec `bun run preview`) et l'écran voisin le plus proche
    dans `src/components/` : on prolonge l'existant, on n'invente pas un style.
 2. Repère l'état concerné dans `src/lib/` (`production`, `draft`, `settings`, `feedback`) : le composant lit cet état
@@ -48,6 +48,6 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
    `studio-verifier-interface`. Réserve la suite complète à la vérification avant envoi de `studio-livrer-version`.
 2. Vérifie l'écran dans l’app agrandie (taille de `bun run ecran`) avec `studio-verifier-interface`. Capture chaque état touché
    (vide, rempli, erreur, en cours si possible). Regarde la capture, ne te contente pas du DOM.
-3. Si un motif nouveau apparaît (composant, état, couleur), ajoute-le à `DESIGN.md` et à la page Kit UI
+3. Si un motif nouveau apparaît (composant, état, couleur), ajoute-le à la fiche de l’écran (ou à `DESIGN.md` pour un motif partagé) et à la page Kit UI
    (`src/components/Kit.svelte`) dans la même PR.
 4. Un écran qui montre une image ou une vidéo du film peut réutiliser `PhonePreview.svelte` (DESIGN.md, section 11).
