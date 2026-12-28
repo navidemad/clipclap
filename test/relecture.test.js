@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { fixture, read } from './load';
 
 const records = new Map();
@@ -60,6 +60,11 @@ test('un objet qui change d’une scène à l’autre ne se voit qu’avec la sc
     { relire: scenes.slice(0, 4), references: ['char:TINO'] },
     { relire: ['scene:5', 'scene:6', 'mini'], references: ['char:TINO', 'scene:4'] },
   ]);
+  // Trois affiches à départager restent ensemble, même si une scène laissait de la place.
+  expect(lots(['scene:5', 'mini', 'mini:2', 'mini:3'], ordre, {}).map((l) => l.relire)).toEqual([
+    ['scene:5'],
+    ['mini', 'mini:2', 'mini:3'],
+  ]);
   // Une seule image refaite se compare encore à sa voisine, sans renvoyer tout le film.
   expect(lots(['scene:1'], ordre, refs)).toEqual([{ relire: ['scene:1'], references: ['char:TINO', 'scene:2'] }]);
   expect(lots(['scene:2', 'scene:6'], ordre, {})[0].references).toEqual(['scene:1', 'scene:5']);
@@ -82,11 +87,11 @@ test('une réponse incomplète ne devient pas « tout est bon »', () => {
 
 test('relire garde l’avis avec le film et ne redemande pas ce qui est déjà relu', async () => {
   repondre();
-  await p.relireImages(false);
+  await p.relireImages('film');
   const demandes = acp.mock.calls.length;
-  expect(p.imagesARelire(false)).toEqual([]);
-  expect(p.imagesARelire(true).length).toBeGreaterThan(0);
-  await p.relireImages(false);
+  expect(p.imagesARelire('film')).toEqual([]);
+  expect(p.imagesARelire('planches').length).toBeGreaterThan(0);
+  await p.relireImages('film');
   expect(acp).toHaveBeenCalledTimes(demandes);
   const { avis } = records.get(`state${p.pkg.id}`);
   expect(avis['scene:1']).toMatchObject({ verdict: 'garder', source: '/media/scene:1' });
@@ -97,12 +102,12 @@ test('relire garde l’avis avec le film et ne redemande pas ce qui est déjà r
 
 test('une image refaite perd son avis, et l’IA sait qu’elle a déjà été refaite', async () => {
   repondre();
-  await p.relireImages(false);
+  await p.relireImages('film');
   acp.mockClear();
   p.urls['scene:1'] = '/media/nouvelle';
   p.state.takes = ['take:00000000-0000-4000-8000-000000000001:scene:1'];
   expect(p.avisDe(p.producer('scene:1'))).toBeUndefined();
-  await p.relireImages(false);
+  await p.relireImages('film');
   expect(acp).toHaveBeenCalledTimes(1);
   expect(donnees(acp.mock.calls[0]).a_relire).toMatchObject([{ cle: 'scene:1', essais_precedents: 1 }]);
 });
@@ -121,18 +126,18 @@ test('une planche garde l’âge du personnage : une correction trop lisse avait
 test('une image de scène hors 9:16 est à refaire même si l’IA la garde : la vidéo aurait des bandes noires', async () => {
   taille = { largeur: 1065, hauteur: 1477 };
   repondre();
-  await p.relireImages(false);
+  await p.relireImages('film');
   expect(p.avisDe(p.producer('scene:1')).verdict).toBe('refaire');
   expect(p.avisDe(p.producer('scene:1')).correction).toContain('9:16');
-  await p.relireImages(true);
+  await p.relireImages('planches');
   // Une planche n’est pas filmée : son format ne coûte rien.
   expect(p.avisDe(p.jobs.find((j) => j.group === 'char')).verdict).toBe('garder');
 });
 
 test('« Corriger et refaire » enregistre la correction dans le scénario avant de relancer, pour une scène, une planche et la miniature', async () => {
   repondre(refaire);
-  await p.relireImages(false);
-  await p.relireImages(true);
+  await p.relireImages('film');
+  await p.relireImages('planches');
   const lancer = vi.spyOn(p, 'runOne').mockResolvedValue(undefined);
   const planche = p.jobs.find((j) => j.group === 'char').id;
   for (const id of ['img:1', planche, 'mini']) {
@@ -148,7 +153,7 @@ test('« Corriger et refaire » enregistre la correction dans le scénario avant
 
 test('si la correction ne s’enregistre pas, aucune génération ne part avec l’ancienne consigne', async () => {
   repondre(refaire);
-  await p.relireImages(false);
+  await p.relireImages('film');
   const lancer = vi.spyOn(p, 'runOne').mockResolvedValue(undefined);
   records.delete(`pkgs${p.pkg.id}`);
   await p.refaireSelonAvis(p.producer('scene:1'));
@@ -158,19 +163,87 @@ test('si la correction ne s’enregistre pas, aucune génération ne part avec l
 
 test('un envoi raté ou arrêté garde les avis déjà reçus', async () => {
   repondre();
-  await p.relireImages(true);
+  await p.relireImages('planches');
   acp.mockRejectedValueOnce(new Error('Quota atteint'));
-  await p.relireImages(false);
+  await p.relireImages('film');
   expect(p.erreurRelecture.texte).toContain('Quota');
   expect(p.avisDe(p.jobs.find((j) => j.group === 'char'))).toBeDefined();
   acp.mockImplementationOnce(
     (_, __, { signal }) => new Promise((_, non) => signal.addEventListener('abort', () => non(new Error('Arrêté')))),
   );
   const appels = acp.mock.calls.length;
-  const demande = p.relireImages(false);
+  const demande = p.relireImages('film');
   await vi.waitFor(() => expect(acp).toHaveBeenCalledTimes(appels + 1));
   p.arreterRelecture();
   await demande;
   expect(p.erreurRelecture).toBeUndefined();
   expect(p.relectureImages).toBeUndefined();
+});
+
+describe('trois miniatures à départager', () => {
+  const idees = 'la clé brisée.\nAffiche 1 : Clé géante.\nAffiche 2 : Serrure en larmes.\nAffiche 3 : Pluie de clés.\n';
+  const conseiller = (cle, choix = garder) =>
+    acp.mockImplementation(async (_, { text }) => {
+      const { a_relire } = JSON.parse(text.slice(text.lastIndexOf('\n{') + 1));
+      return { data: JSON.stringify({ avis: a_relire.map((x) => choix(x.cle)), preferee: { cle, raison: 'On lit le titre en petit.' } }) };
+    });
+  const recevoir = (out, version = '') => {
+    records.set(`media${p.full(out)}`, new Blob([out + version]));
+    p.ready[out] = true;
+    p.urls[out] = `/media/${out}${version}`;
+  };
+  beforeEach(async () => {
+    await p.importText(fixture('miniature').replace('la clé brisée.\n', idees));
+    for (const j of p.jobs.filter((x) => x.kind === 'image')) recevoir(j.out);
+  });
+
+  test('une seule demande montre les trois affiches, et le conseil reste avec le film', async () => {
+    conseiller('mini:2');
+    await p.relireImages('miniatures');
+    expect(acp).toHaveBeenCalledTimes(1);
+    const demande = donnees(acp.mock.calls[0]);
+    // Jugées séparément ou mêlées aux scènes, elles ne pourraient pas être comparées.
+    expect(demande.a_relire.map((x) => x.cle)).toEqual(['mini', 'mini:2', 'mini:3']);
+    expect(demande.a_departager).toEqual(['mini', 'mini:2', 'mini:3']);
+    expect(p.miniatureConseillee).toMatchObject({ preferee: 'mini:2', raison: 'On lit le titre en petit.' });
+    expect(avisValides(records.get(`state${p.pkg.id}`).avis)).toBe(true);
+    expect(p.imagesARelire('miniatures')).toEqual([]);
+  });
+
+  test('refaire une affiche périme le conseil : toutes se comparent de nouveau, sans rejuger les autres', async () => {
+    conseiller('mini:2');
+    await p.relireImages('miniatures');
+    recevoir('mini:3', '-b');
+    expect(p.miniatureConseillee).toBeUndefined();
+    conseiller('mini:3', refaire);
+    await p.relireImages('miniatures');
+    expect(donnees(acp.mock.calls[1]).a_departager).toHaveLength(3);
+    expect(p.miniatureConseillee.preferee).toBe('mini:3');
+    expect(p.avisDe(p.producer('mini')).verdict).toBe('garder');
+    expect(p.avisDe(p.producer('mini:3')).verdict).toBe('refaire');
+  });
+
+  test('un conseil absent ou pour une autre image est refusé, jamais remplacé par la première affiche', async () => {
+    for (const cle of [undefined, 'scene:1']) {
+      conseiller(cle);
+      await p.relireImages('miniatures');
+      expect(p.erreurRelecture.texte).toContain('illisible');
+      expect(p.miniatureConseillee).toBeUndefined();
+    }
+  });
+
+  test('une affiche seule se relit sans départage', async () => {
+    for (const out of ['mini:2', 'mini:3']) p.ready[out] = false;
+    repondre();
+    await p.relireImages('miniatures');
+    expect(donnees(acp.mock.calls[0])).not.toHaveProperty('a_departager');
+    expect(p.avisDe(p.producer('mini')).verdict).toBe('garder');
+  });
+
+  test('l’affiche choisie garde son avis : la relire une seconde fois compterait dans l’abonnement', async () => {
+    conseiller('mini:2');
+    await p.relireImages('miniatures');
+    await p.choisirMiniature(2);
+    expect(p.state.avis.mini).toMatchObject({ source: '/media/mini:2', verdict: 'garder' });
+  });
 });

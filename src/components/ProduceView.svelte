@@ -6,6 +6,7 @@ import {
   approvalTitle,
   etapeAtteinte,
   imagesCommencees,
+  imagesPretes,
   libelleRetour,
   ongletsDuFilm,
   pageDuFilm,
@@ -23,11 +24,13 @@ import { renderStatus } from '@/lib/renderStatus.svelte';
 import { allerProbleme, allerTache } from '@/lib/reperes';
 import { sceneCount } from '@/lib/text';
 import ImageGallery from './ImageGallery.svelte';
+import ImageReview from './ImageReview.svelte';
 import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
 import StudioFilm from './miniatures/StudioFilm.svelte';
 import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
+import BarreMiniature from './produce/BarreMiniature.svelte';
 import BarreValidation from './produce/BarreValidation.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import EcranAnimation from './produce/EcranAnimation.svelte';
@@ -94,12 +97,15 @@ const montage = stepOf('Montage');
 const images = stepOf('Images');
 const miniature = stepOf('Miniature');
 const approval = $derived(production.imagesReady && !production.state.imagesApproved);
-// Galerie ouverte d’office tant que les images attendent leur validation ; un clic garde le choix.
-let galerie = $derived(approval);
+// Galerie ouverte d’office avant la validation. Sans cette valeur intermédiaire, chaque enregistrement oublierait le choix du créateur.
+const imagesAVoir = $derived(production.scenesReady && !production.state.imagesApproved);
+let galerie = $derived(imagesAVoir);
 const output = stepOf('Export');
 const publication = stepOf('Publication sur TikTok');
 // La publication s’ouvre dès qu’un MP4 existe, même si le suivant se prépare ou a échoué.
-export const reached = () => (stage !== montage ? stage : rendu?.film ? publication : output);
+// Images reçues : l’onglet Images est fait, le film attend sa miniature ou l’accord.
+export const reached = () =>
+  stage === montage ? (rendu?.film ? publication : output) : stage === images && production.scenesReady ? miniature : stage;
 // Planches prêtes : le créateur les regarde et passe lui-même aux images. Un film rouvert avant ce clic y revient aussi.
 let planchesVues = $state(false);
 const attendPassage = $derived(
@@ -112,8 +118,10 @@ const aVerifier = () => (review.verification.etape || review.verification.propos
 export const travail = () => etapeAtteinte(arrivee, mp4);
 let selected = $derived(arrivee);
 export const current = () => (studio ? miniature : selected);
-// Trois miniatures au choix passent d’abord : l’en-tête y mène, la validation vient après.
-const aValider = $derived(!studio && selected === images && approval && !d3 && !late && !production.propositions.length);
+// Les images d’abord, la miniature ensuite, puis l’accord : il se donne sur les images ou dans le studio, dès que tout est là.
+const enVisuels = $derived((studio ? stage <= miniature : selected === images) && !production.state.imagesApproved && !d3 && !late);
+const versMiniature = $derived(enVisuels && !studio && production.miniatureAFaire);
+const aValider = $derived(enVisuels && approval && !production.propositions.length);
 const editing = $derived(stage === montage && selected < montage);
 const animation = $derived(selected === stepOf('Vidéos') && !editing);
 // Images validées : Visuels devient une seule page, sans onglets. `visuel` est l’image ouverte dans son inspecteur.
@@ -191,17 +199,17 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus bind:this={statut} head={editing?enTeteVideos:{title:selected===images&&approval?approvalTitle:stepTitles[selected]}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    <ProduceStatus bind:this={statut} head={editing?enTeteVideos:{title:versMiniature?imagesPretes:selected===images&&approval?approvalTitle:stepTitles[selected]}} validation={aValider||versMiniature} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
     {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#if studio}
-    <StudioFilm id={P.id} late={!!late} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
+    <StudioFilm id={P.id} late={!!late} {aValider} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
       retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : libelleRetour(stage, approval)} />
   {:else if lecture}
     <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3 ? 'Retour au montage' : libelleRetour(stage, approval)} onretour={()=>goToStep(stage)} />
   {:else if visuels}
     <VisuelsFilm bind:choisi={visuel} fini={d3} late={!!late} {onview} onretour={()=>goToStep(stage)} onstudio={() => miniatures()}/>
-  {:else if selected === images && galerie && production.imagesReady && !late}
+  {:else if selected === images && galerie && production.scenesReady && !late}
     {@render status()}
     <ImageGallery {onview}><VueImages bind:galerie attente={approval}/></ImageGallery>
   {:else if selected < stage && selected < stepOf('Vidéos')}
@@ -225,7 +233,7 @@ function show(j: Job) {
       {#key P.id}<AlerteRythme/>{/key}
     {/if}
     {#if !d1}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
-    {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
+    {#if selected === images && production.scenesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
         <LeFilm {shots} bind:selected={sel} onpreview={()=>(tiktok=true)}><MixButton bind:open={mixage} /></LeFilm>
@@ -240,7 +248,11 @@ function show(j: Job) {
       {#if production.state.copyMissing}<Deliverables {outLabel} />{/if}
     </div>
   {/if}
-  {#if aValider}<BarreValidation {galerie} />{/if}
+  {#if versMiniature}<BarreMiniature onpasser={() => goToStep(miniature)} />
+  {:else if aValider}
+    <BarreValidation galerie={galerie && !studio} />
+    {#if studio}<ImageReview {onview} onvalide={() => (studio = false)} />{/if}
+  {/if}
   <FileProduction bind:this={file} {title} {rendu} {late} {problems} suite={statut?.suite()} {onview} onshow={show} />
 {/if}
 

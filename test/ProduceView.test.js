@@ -519,7 +519,7 @@ test('le titre de la première section dit si un geste est attendu, s’il faut 
   }
 });
 
-test('réparer la scène 9 ne lance pas les douze images et la miniature du lot', async () => {
+test('réparer la scène 9 ne lance pas les douze images du lot', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(filmLong(fixture('conforme'))));
   production.state = { jobs: { 'img:9': { st: 'err', err: 'Image non reçue.' } } };
   production.buildJobs();
@@ -541,16 +541,16 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     const head = target.querySelector('[aria-label="Étape en cours"]');
     expect(top.querySelector('#nextStep')).toBeNull();
     const group = head.querySelector('#nextStep');
-    expect(group.textContent).toContain('Générer 12 images et la miniature');
-    expect(head.querySelector('#stepRetry').textContent).toContain('13 générations sur ChatGPT');
+    expect(group.textContent).toMatch(/^\s*Générer 12 images\s*$/);
+    expect(head.querySelector('#stepRetry').textContent).toContain('12 générations sur ChatGPT');
     group.click();
     expect(batch).not.toHaveBeenCalled();
     const dialog = head.querySelector('dialog[open]');
-    expect(dialog.textContent).toContain('13 générations sur ChatGPT');
+    expect(dialog.textContent).toContain('12 générations sur ChatGPT');
     dialog.querySelector('button').click();
     expect(batch).not.toHaveBeenCalled();
     group.click();
-    const confirmer = [...head.querySelectorAll('dialog[open] button')].find((b) => b.textContent.includes('Confirmer les 13 générations'));
+    const confirmer = [...head.querySelectorAll('dialog[open] button')].find((b) => b.textContent.includes('Confirmer les 12 générations'));
     confirmer.click();
     expect(batch).toHaveBeenCalledExactlyOnceWith(2, undefined, false);
     expect(one).toHaveBeenCalledOnce();
@@ -927,6 +927,65 @@ test('les planches prêtes restent à l’écran jusqu’au clic qui ouvre les i
     production.state.jobs = {};
     await tick();
     expect(app.current()).toBe(stepOf('Images'));
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// Les miniatures partaient avec les images : le film restait bloqué sur une étape que le créateur croyait finie.
+test('les images finies mènent aux miniatures par un clic, qui n’en lance aucune, puis à l’accord sans revenir en arrière', async () => {
+  const idees = 'la clé brisée.\nAffiche 1 : Clé géante.\nAffiche 2 : Serrure en larmes.\nAffiche 3 : Pluie de clés.\n';
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('miniature').replace('la clé brisée.\n', idees)));
+  production.state = { jobs: {} };
+  production.ready = {};
+  production.buildJobs();
+  const recevoir = (f) => {
+    const recus = production.jobs.filter(f).map((j) => [j.out, true]);
+    production.ready = { ...production.ready, ...Object.fromEntries(recus) };
+  };
+  recevoir((j) => j.kind === 'image' && j.group !== 'mini');
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const lot = vi.spyOn(production, 'runStep').mockResolvedValue();
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  const principales = () => [...target.querySelectorAll('button.bg-drama')].filter((b) => !b.closest('dialog'));
+  const noms = () => principales().map((b) => b.textContent.trim());
+  try {
+    await tick();
+    expect(app.current()).toBe(stepOf('Images'));
+    expect(app.onglets().find((o) => o.nom === 'Images').fait).toBe(true);
+    expect(noms()).toEqual(['Passer aux miniatures']);
+    principales()[0].click();
+    await tick();
+    expect(app.current()).toBe(stepOf('Miniature'));
+    expect(lot).not.toHaveBeenCalled();
+    expect(noms()).toEqual(['Générer 3 miniatures au choix']);
+    principales()[0].click();
+    await vi.waitFor(() => expect(target.querySelector('dialog[open]')).toBeTruthy());
+    expect(lot).not.toHaveBeenCalled();
+    [...target.querySelectorAll('dialog[open] button')].find((b) => b.textContent.includes('Confirmer les 3 générations')).click();
+    expect(lot).toHaveBeenCalledExactlyOnceWith(4, undefined, false);
+    // Trois affiches reçues : il faut en choisir une, l’accord attend.
+    recevoir((j) => j.group === 'mini');
+    await tick();
+    expect(noms()).toEqual([]);
+    production.state.miniature = 2;
+    production.buildJobs();
+    await tick();
+    expect(noms()).toEqual(['Valider les images']);
+    vi.spyOn(production, 'approveImages').mockImplementation(async () => {
+      production.state.imagesApproved = true;
+    });
+    principales()[0].click();
+    const revue = target.querySelector('#imageReview');
+    expect(revue.open).toBe(true);
+    revue.querySelector('button.bg-drama').click();
+    await vi.waitFor(() => expect(app.current()).toBe(stepOf('Vidéos')));
   } finally {
     await unmount(app);
     target.remove();

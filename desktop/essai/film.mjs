@@ -116,10 +116,14 @@ try {
   await bouton('Générer les planches').click();
   // Les planches reçues restent à l’écran jusqu’à ce clic, qui ne génère rien.
   await bouton('Passer aux images').click();
-  await bouton('Générer 3 images et la miniature').click();
-  await bouton('Confirmer les 4 générations').click();
-  // L’étape Images s’affiche en galerie tant que les images attendent : trois images et la miniature se valident d’un geste.
-  await bouton('Valider les 3 images et la miniature').waitFor({ timeout: 60000 });
+  await bouton('Générer 3 images').click();
+  await bouton('Confirmer les 3 générations').click();
+  // Les images reçues, la miniature attend son propre clic, dans son studio.
+  await bouton('Passer à la miniature').click({ timeout: 60000 });
+  await bouton('Dessiner l’affiche').click();
+  // L’accord se donne depuis le studio : il ouvre d’abord la revue des trois images et de la miniature.
+  await bouton('Valider les images').click({ timeout: 60000 });
+  await bouton('Valider les 3 images et la miniature').waitFor();
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));
   assert.equal(await bouton('Générer les 3 vidéos').count(), 0);

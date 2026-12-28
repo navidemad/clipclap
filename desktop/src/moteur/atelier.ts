@@ -82,7 +82,7 @@ export class Atelier {
       !action ||
       typeof action !== 'object' ||
       ('etape' in action
-        ? ![1, 2, 3].includes(action.etape)
+        ? ![1, 2, 3, 4].includes(action.etape)
         : typeof action.recuperer !== 'boolean' ||
           typeof action.tache !== 'string' ||
           !/^(mini(?::[23])?|char:.+|(?:vid|img):\d+)$/.test(action.tache))

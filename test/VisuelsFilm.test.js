@@ -126,7 +126,7 @@ test('images à valider : l’accord est en bas, une seule fois, et le menu d’
   expect(target.querySelectorAll('#nextStep')).toHaveLength(1);
   expect(barre.textContent).toContain('ne lance aucune vidéo');
   // « Relire les 4 images » laissait croire que c’était au créateur de relire.
-  expect(target.textContent).toMatch(/Demander à (?:Claude|ChatGPT) de relire les 3 images et la miniature/);
+  expect(target.textContent).toMatch(/Demander à (?:Claude|ChatGPT) de relire les 3 images(?! et)/);
   expect(target.textContent).toContain('compte dans ton abonnement');
   const premiere = galerie.querySelector('article');
   const visibles = [...premiere.querySelectorAll('button')]

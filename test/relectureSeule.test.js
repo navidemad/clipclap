@@ -187,11 +187,11 @@ test('après une panne ou un arrêt, les images attendent un clic, même en rouv
   await laisser();
   expect(relues).toHaveLength(1);
   await p.open(p.pkg.id);
-  expect(p.imagesARelire(true)).not.toEqual([]);
+  expect(p.imagesARelire('planches')).not.toEqual([]);
   await laisser();
   expect(relues).toHaveLength(1);
   enAttente();
-  const clic = p.relireImages(true);
+  const clic = p.relireImages('planches');
   await vi.waitFor(() => expect(relues).toHaveLength(2));
   p.arreterRelecture();
   await clic;
@@ -242,4 +242,15 @@ test('lancer les images pendant la relecture des planches ne perd pas l’avis d
   p.running = false;
   await vi.waitFor(() => expect(p.avisDe(job)?.verdict).toBe('garder'));
   expect(p.erreurRelecture).toBeUndefined();
+});
+
+// Le créateur regarde ses images avant de demander la miniature : l’avis doit déjà être là, puis suivre l’affiche.
+test('les images des scènes se relisent avant la miniature, qui part ensuite seule', async () => {
+  ouvrir(App);
+  await film((j) => j.kind === 'image' && j.group !== 'mini');
+  await vi.waitFor(() => expect(p.avisDe(p.producer('scene:1'))?.verdict).toBe('garder'));
+  const avant = relues.length;
+  recevoir([p.producer('mini')]);
+  await vi.waitFor(() => expect(p.avisDe(p.producer('mini'))?.verdict).toBe('garder'));
+  expect(relues).toHaveLength(avant + 1);
 });

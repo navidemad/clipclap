@@ -274,10 +274,11 @@ vi.mock('../src/lib/media', () => ({
   validateMedia: async () => {},
 }));
 
-// Garder la miniature en vol permet de vérifier les chevauchements sans minuterie ni véritable liaison.
+// Garder la scène 3 en vol, sans référence à une autre scène, permet de vérifier les chevauchements sans minuterie ni véritable liaison.
 function lotImages({ writer = 'claude', moteur = 'wan', anticiper = true, limite = 2 } = {}) {
   settings.writer = writer;
   settings.moteurVideo = moteur;
+  p.producer('scene:3').refs = ['char:MAELLE', 'char:INES'];
   for (const j of p.jobs.filter(p.steps[2].f)) {
     records.delete(`media${p.full(j.out)}`);
     p.ready[j.out] = false;
@@ -310,15 +311,15 @@ test('deux images et un seul Claude avancent ensemble, sans perdre les raccords,
   expect(premier.agent).toBe('claude-brouillon');
   expect(records.get(`state${p.pkg.id}`).brouillonEnAttente).toBe(1);
   (await envoi(images, 2)).resolve(png);
-  await envoi(images, 3);
+  await vi.waitFor(() => expect(p.ready['scene:2']).toBe(true));
   expect(prompts).toHaveLength(1);
   premier.resolve({ data: scene1, suiteBrouillons: true });
   const second = await envoi(prompts, 1);
   expect(second.action.text).toContain('"plans_precedents"');
   expect(second.action.images).toHaveLength(4);
   expect(second.action.images.at(-1)).toEqual(premier.action.images[0]);
-  images[3].resolve(png);
   second.resolve({ data: scene2, suiteBrouillons: false });
+  await vi.waitFor(() => expect(p.magiAJour(2)).toBe(true));
   images[1].resolve(png);
   await lot;
   expect(prompts).toHaveLength(2);
@@ -326,13 +327,13 @@ test('deux images et un seul Claude avancent ensemble, sans perdre les raccords,
   expect(p.state.brouillonEnAttente).toBeUndefined();
   expect(p.magiAJour(1) && p.magiAJour(2)).toBe(true);
   expect(p.promptsManquants).toEqual([3]);
-  expect(p.state.bilan.demandes).toHaveLength(4);
+  expect(p.state.bilan.demandes).toHaveLength(3);
   expect(p.blockedReason(3)).toMatch(/Valide/);
   expect(p.aConfirmer).toBeFalsy();
 });
 
 async function finirImages({ images, lot }, debut = 1) {
-  for (let i = debut; i < 4; i++) (await envoi(images, i)).resolve(png);
+  for (let i = debut; i < 3; i++) (await envoi(images, i)).resolve(png);
   await lot;
 }
 
@@ -352,7 +353,7 @@ test('la baisse du quota Claude conserve la réponse reçue, mais ne lance pas l
   premier.resolve({ data: scene1 });
   await vi.waitFor(() => expect(p.magiAJour(1)).toBe(true));
   (await envoi(essai.images, 2)).resolve(png);
-  await envoi(essai.images, 3);
+  await vi.waitFor(() => expect(p.ready['scene:2']).toBe(true));
   expect(essai.prompts).toHaveLength(1);
   await finirImages(essai);
 });
@@ -377,7 +378,7 @@ test.each(['quota', 'incomplet', 'raccord', 'arrêt', 'pause', 'quota Codex', 'i
     }
     if (raison === 'image refusée') {
       images[1].reject(new Error('refus'));
-      await vi.waitFor(() => expect(p.st(p.producer('mini')).st).toBe('err'));
+      await vi.waitFor(() => expect(p.st(p.producer('scene:3')).st).toBe('err'));
     }
     if (raison === 'quota') premier.reject(new Error('quota'));
     else premier.resolve({ data: scene1, cut: raison === 'incomplet', suiteBrouillons: true });

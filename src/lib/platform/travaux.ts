@@ -1,6 +1,7 @@
 import type { DefinitionWan, MoteurDreamina, MoteurHiggsfield, MoteurPayant } from './contrat.ts';
 
-export type ActionProduction = { etape: 1 | 2 | 3; deuxImages?: true; anticiper?: true } | { tache: string; recuperer: boolean };
+/** Étapes : 1 planches, 2 images des scènes, 3 vidéos, 4 miniature (demandée entre les images et les vidéos). */
+export type ActionProduction = { etape: 1 | 2 | 3 | 4; deuxImages?: true; anticiper?: true } | { tache: string; recuperer: boolean };
 /** Modèle payant, définition et prix acceptés par tâche vidéo. Ils valent pour tout l'ordre, même si le réglage change ensuite. */
 export type PrixConfirmes =
   /** Dollars chez Higgsfield, crédits chez Dreamina : le nom du champ empêche de lire l'un pour l'autre. */

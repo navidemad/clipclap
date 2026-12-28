@@ -21,7 +21,17 @@ import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import type { Prise } from './platform/projets';
-import { type Avis, correctionImage, formatVertical, lots, type Piece } from './relecture';
+import {
+  type Avis,
+  correctionImage,
+  DEPARTAGE,
+  duGroupe,
+  formatVertical,
+  type Groupe,
+  lots,
+  type Piece,
+  sourceDepartage,
+} from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
 import { couleurSerie, reprendreVisuels } from './visuelsSerie';
@@ -418,6 +428,9 @@ class Production {
       const next = $state.snapshot(this.state);
       next.miniature = rang;
       if (next.thumbnail) next.thumbnail.idee = choisie.thumbnail?.idee;
+      // Le même fichier change de place : son avis le suit, sans nouvelle demande à l’IA.
+      const avis = $state.snapshot(this.avisDe(choisie));
+      if (avis) next.avis = { ...next.avis, mini: avis };
       const archives: Parameters<typeof commit>[0] = [];
       const prises: Prise[] = [];
       for (const { out } of lot) if (out !== choisie.out && this.ready[out]) await this.archiver(out, next, archives, prises);
@@ -1289,27 +1302,34 @@ class Production {
     const avis = this.state.avis?.[j.out];
     return avis && avis.source === this.urls[j.out] && !this.awaitingResult(j) ? avis : undefined;
   }
-  /** Images reçues du groupe. Celles qui ont déjà un avis ne sont pas renvoyées : chaque demande compte dans l’abonnement. */
-  imagesARelire(planches: boolean) {
-    return this.jobs.filter(
-      (j) =>
-        j.kind === 'image' &&
-        (j.group === 'char') === planches &&
-        this.ready[j.out] &&
-        !this.state.stale?.[j.out] &&
-        !this.awaitingResult(j) &&
-        !this.avisDe(j),
-    );
+  private relisible = (j: Job) => j.kind === 'image' && this.ready[j.out] && !this.state.stale?.[j.out] && !this.awaitingResult(j);
+  /** Affiches reçues que l’IA peut comparer. */
+  private get aDepartager() {
+    const lot = this.propositions.filter(this.relisible);
+    return lot.length > 1 ? lot : [];
+  }
+  /** La miniature que l’IA conseille, et pourquoi. Refaire une affiche efface ce conseil. */
+  get miniatureConseillee() {
+    const lot = this.aDepartager;
+    const avis = this.state.avis?.[DEPARTAGE];
+    const valable = avis?.source === sourceDepartage(lot.map((j) => this.urls[j.out])) && lot.some((j) => j.out === avis.preferee);
+    return valable ? avis : undefined;
+  }
+  /** Images reçues du groupe. Celles qui ont déjà un avis ne sont pas renvoyées : chaque demande compte dans l’abonnement.
+   * Les affiches à départager partent toutes, dans une seule demande, tant qu’aucun conseil ne porte sur elles. */
+  imagesARelire(groupe: Groupe) {
+    const comparer = this.miniatureConseillee ? [] : this.aDepartager;
+    return this.jobs.filter((j) => this.relisible(j) && duGroupe(groupe, j.out) && (!this.avisDe(j) || comparer.includes(j)));
   }
   /** Images déjà parties en relecture, par film et par fichier, jusqu’à la fermeture de l’app. Après une panne ou un arrêt, seul un clic les renvoie. */
   private envoyees = $state.raw<string[]>([]);
-  imagesJamaisEnvoyees(planches: boolean) {
-    return this.imagesARelire(planches).filter((j) => !this.envoyees.includes(`${this.pkg?.id} ${this.urls[j.out]}`));
+  imagesJamaisEnvoyees(groupe: Groupe) {
+    return this.imagesARelire(groupe).filter((j) => !this.envoyees.includes(`${this.pkg?.id} ${this.urls[j.out]}`));
   }
   /** Quitter la page n’arrête pas la relecture. Les avis reçus restent si l’on arrête ou si un envoi échoue. */
-  async relireImages(planches: boolean, seulement?: string[]) {
+  async relireImages(groupe: Groupe, seulement?: string[]) {
     const pkg = this.pkg;
-    const cles = this.imagesARelire(planches)
+    const cles = this.imagesARelire(groupe)
       .map((j) => j.out)
       .filter((cle) => !seulement || seulement.includes(this.urls[cle]));
     if (!pkg || this.relectureImages || this.running || !cles.length) return;
@@ -1327,13 +1347,20 @@ class Production {
         this.relectureImages = { ...this.relectureImages, cles: lot.relire, fait };
         const pieces = await Promise.all([...lot.references, ...lot.relire].map((cle) => this.pieceARelire(cle)));
         arret.signal.throwIfAborted();
-        const avis = await relireLot(
+        const departager = this.aDepartager.map((j) => j.out).filter((cle) => lot.relire.includes(cle));
+        const recus = await relireLot(
           pieces.slice(lot.references.length).map((p) => p.piece),
           pieces.slice(0, lot.references.length).map((p) => p.piece),
           pieces.map((p) => p.data),
           arret.signal,
+          departager,
         );
         const sources = Object.fromEntries(pieces.map((p) => [p.piece.cle, p.source]));
+        // Une affiche déjà jugée ne repart que pour être comparée : son premier avis reste.
+        const avis = Object.fromEntries(
+          Object.entries(recus).filter(([cle]) => this.state.avis?.[cle]?.source !== sources[cle] || cle === DEPARTAGE),
+        );
+        if (departager.length) sources[DEPARTAGE] = sourceDepartage(departager.map((cle) => sources[cle]));
         // Une production lancée entre-temps tient le film : l’avis, déjà compté dans l’abonnement, attend sa fin.
         while (this.running && this.pkg?.id === pkg.id && !arret.signal.aborted) await new Promise((ok) => setTimeout(ok, 500));
         await this.garderAvis(pkg.id, avis, sources, arret.signal);
@@ -2068,16 +2095,28 @@ class Production {
     }
     await this.saveState();
   }
-  /** Trois étapes, chacune avec son bouton : 1 planches, 2 images des scènes + miniature (Codex), 3 vidéos (Grok). */
+  /** Quatre lots, chacun avec son bouton : 1 planches, 2 images des scènes, 4 miniature (Codex), puis 3 vidéos (Grok).
+   * La miniature a son propre lot : le créateur juge ses images avant de la demander. */
   readonly steps: Record<number, { name: string; f: (j: Job) => boolean }> = {
     1: { name: 'les planches', f: (j) => j.group === 'char' },
-    2: { name: 'les images des scènes et la miniature', f: (j) => j.lane === 'gpt' && j.group !== 'char' },
+    2: { name: 'les images des scènes', f: (j) => j.lane === 'gpt' && j.group === 'scene' },
     3: { name: 'les vidéos', f: (j) => j.lane === 'grok' },
+    4: { name: 'la miniature', f: (j) => j.group === 'mini' },
   };
   stepDone = (n: number) => this.jobs.filter(this.steps[n].f).every((j) => this.ready[j.out]);
   hasStep = (n: number) => this.jobs.some(this.steps[n].f);
+  /** Planches et images des scènes reçues : on peut les regarder, puis passer à la miniature. */
+  get scenesReady() {
+    return (
+      this.stepDone(1) && this.stepDone(2) && !this.jobs.some((j) => j.kind === 'image' && j.group !== 'mini' && this.awaitingResult(j))
+    );
+  }
   get imagesReady() {
-    return this.stepDone(1) && this.stepDone(2) && !this.jobs.some((j) => j.kind === 'image' && this.awaitingResult(j));
+    return this.scenesReady && this.stepDone(4) && !this.jobs.some((j) => j.group === 'mini' && this.awaitingResult(j));
+  }
+  /** Les images des scènes sont là, la miniature reste à créer ou à choisir. */
+  get miniatureAFaire() {
+    return this.scenesReady && (!this.imagesReady || this.propositions.length > 0);
   }
   async approveImages() {
     return this.exclusive(async () => {
@@ -2096,7 +2135,8 @@ class Production {
     if (waiting) return `Récupère d’abord le résultat de « ${waiting.label} ».`;
     if (step > 1 && !this.stepDone(1)) return 'Termine d’abord les planches.';
     if (step === 3) {
-      if (!this.imagesReady) return 'Termine d’abord les images du film.';
+      if (!this.imagesReady)
+        return this.scenesReady ? 'Crée d’abord ta miniature dans Visuels, onglet Miniature.' : 'Termine d’abord les images du film.';
       if (this.propositions.length) return 'Choisis d’abord ta miniature dans Visuels, onglet Miniature.';
       if (!this.state.imagesApproved) return 'Valide d’abord les images, à l’étape Visuels.';
     }
@@ -2105,11 +2145,11 @@ class Production {
   missingImages(j: Job) {
     if (j.group === 'char') return [];
     return this.jobs.filter(
-      (other) => !this.ready[other.out] && (this.steps[1].f(other) || (j.kind === 'video' && this.steps[2].f(other))),
+      (other) => !this.ready[other.out] && (other.group === 'char' || (j.kind === 'video' && other.kind === 'image')),
     );
   }
   blockedJob(j: Job) {
-    const raison = this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
+    const raison = this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : j.group === 'mini' ? 4 : 2, j.id);
     if (raison || j.kind === 'image' || !estPayant(this.prochainMoteur) || this.magiAJour(j.n ?? 0)) return raison;
     // Le bouton du haut ne prépare que les vidéos manquantes : une scène déjà tournée se réécrit depuis sa fiche.
     if (this.ready[j.out])
@@ -2310,12 +2350,12 @@ class Production {
         )
           return;
       }
-      const duo = deuxImages === true && !prix && (n === 1 || n === 2);
+      const duo = deuxImages === true && !prix && n !== 3;
       const step = this.steps[n];
       const list = this.jobs.filter(step.f);
       const avecClaude =
         duo && n === 2 && anticiper === true && this.peutAnticiper && imagesIndependantes(list.filter((j) => !this.ready[j.out]));
-      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3))
+      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3 || n === 4))
         return this.confier({ etape: n, ...(duo && { deuxImages: true }), ...(avecClaude && { anticiper: true }) }, prix);
       const writing = avecClaude ? writingTask('packageWriter').writing : undefined;
       if (n === 3) await this.dirReady();
@@ -2324,7 +2364,9 @@ class Production {
       this.stopFlag = false;
       this.pausing = false;
       for (const j of list) if (['err', 'blocked', 'run'].includes(this.st(j).st || '')) this.state.jobs[j.id] = this.fichierRecu(j);
-      this.logFilm(`Étape ${n} : ClipClap génère ${step.name}`);
+      // La miniature passe avant les vidéos : l’appeler « Étape 4 » ferait croire l’inverse.
+      const etape = n === 4 ? 'Miniature' : `Étape ${n}`;
+      this.logFilm(`${etape} : ClipClap génère ${step.name}`);
       try {
         await this.saveState();
         await this.lane(list, writing);
@@ -2352,11 +2394,11 @@ class Production {
           : paused && left
             ? 'Production arrêtée. Relance-la pour terminer les tâches restantes.'
             : '';
-        this.logFilm(halted || (left ? `Étape ${n} interrompue. ${reste}` : `Étape ${n} terminée`));
+        this.logFilm(halted || (left ? `${etape} interrompue. ${reste}` : `${etape} terminée`));
         if (!halted)
           notify(
             `${this.pkg?.title || 'Film'} : ${
-              left ? reste : n === 3 ? 'vidéos prêtes, tu peux préparer le montage' : `étape ${n} terminée, vérifie le résultat`
+              left ? reste : n === 3 ? 'vidéos prêtes, tu peux préparer le montage' : `${etape.toLowerCase()} terminée, vérifie le résultat`
             }`,
           );
         toast(

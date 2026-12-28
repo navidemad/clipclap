@@ -63,8 +63,8 @@ const serieDemo: SerieStudio = {
 <div class="w-64 bg-surface p-3"><EmptyProjects /></div>
 {@render motif('Nouvelle génération')}
 <div><Button onclick={()=>generation.open()}>Refaire la vidéo</Button></div>
-<div><Button onclick={()=>batch.open()}>Générer les images et la miniature</Button> <span class={hint}>13 générations sur ChatGPT · Durée variable selon le service.</span></div>
-<GenerationDialog bind:this={batch} parallele anticiper count={13} label="Générer les images et la miniature" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
+<div><Button onclick={()=>batch.open()}>Générer les 12 images</Button> <span class={hint}>12 générations sur ChatGPT · Durée variable selon le service.</span></div>
+<GenerationDialog bind:this={batch} parallele anticiper count={12} label="Générer les 12 images" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
 <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
 {@render motif('Conséquences d’un remplacement')}
 <p class={hint}>Avant une génération, un fichier ajouté, une prise ou une variante, quand le film dépend de l’image.</p>

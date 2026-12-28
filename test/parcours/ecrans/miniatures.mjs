@@ -112,11 +112,15 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
     const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
     for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
     window.demandes = [];
+    window.relues = [];
     window.simuler = (question, reply) => {
       // Les images complètes se relisent sans clic : cette demande cite les idées, mais n’est pas une génération.
       if (question.text.includes('"a_relire"')) {
-        const { a_relire } = JSON.parse(question.text.slice(question.text.lastIndexOf('\n{') + 1));
-        reply({ part: JSON.stringify({ avis: a_relire.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' })) }) });
+        const { a_relire, a_departager } = JSON.parse(question.text.slice(question.text.lastIndexOf('\n{') + 1));
+        window.relues.push(a_relire.map(({ cle }) => cle));
+        const avis = a_relire.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle au scénario et à ses planches.' }));
+        const preferee = { cle: 'mini:2', raison: 'La serrure qui pleure se comprend en une seconde, même en tout petit.' };
+        reply({ part: JSON.stringify({ avis, ...(a_departager && { preferee }) }) });
         return reply({ done: true });
       }
       const n = idees.findIndex((idee) => question.text.includes(idee));
@@ -134,11 +138,27 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   }, idees);
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  await page.locator('#nextStep').filter({ hasText: 'Générer 3 miniatures au choix' }).click();
+  const passer = page.getByRole('button', { name: 'Passer aux miniatures', exact: true });
+  await passer.waitFor();
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-passer-miniatures.png' });
+  await passer.click();
+  assert.deepEqual(await page.evaluate(() => window.demandes), [], 'changer d’étape ne génère rien');
+  const trois = page.getByRole('button', { name: 'Générer 3 miniatures au choix', exact: true });
+  await trois.waitFor();
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-miniatures-a-generer.png' });
+  await trois.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmer les 3 générations' }).click();
-  await page.locator('#nextStep').filter({ hasText: 'Choisir la miniature' }).click();
   await page.getByRole('heading', { name: 'Choisis ta miniature' }).waitFor();
+  await page.locator('button:enabled', { hasText: 'Choisir celle-ci' }).nth(2).waitFor();
   assert.deepEqual((await page.evaluate(() => window.demandes)).sort(), [0, 1, 2]);
+  // L’IA relit d’abord les images seules, puis compare les trois affiches et dit laquelle elle prendrait.
+  await page.getByText(/Conseillée par/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.relues), [
+    ['scene:1', 'scene:2', 'scene:3'],
+    ['mini', 'mini:2', 'mini:3'],
+  ]);
+  assert.match(await page.locator('#job-mini\\:2').innerText(), /Conseillée par[\s\S]*Pourquoi celle-ci/);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-conseil.png' });
   // Refaire une proposition la garde aussi dans les prises : après le choix, son propre emplacement disparaît.
   await page.locator('#menu-mini\\:3').click();
   await page.getByRole('menuitem', { name: /^Demander une nouvelle image/ }).click();
@@ -157,6 +177,22 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   // Les trois affiches écartées ont coûté une génération : elles restent dans les prises.
   await versions(page).getByRole('button').nth(3).waitFor();
   assert.equal(await versions(page).getByRole('button').count(), 4);
+  // L’accord se donne sans revenir aux images, et la barre ne passe ni sous la file ni hors de la fenêtre.
+  const accord = page.getByRole('button', { name: 'Valider les images', exact: true });
+  const [barre, reglages, fileBas] = [
+    await accord.boundingBox(),
+    await page.locator('#action-mini').boundingBox(),
+    await page.locator('section[aria-label="Avancement"]').boundingBox(),
+  ];
+  assert.ok(barre.y + barre.height <= fileBas.y, 'l’accord reste au-dessus de la file');
+  assert.ok(reglages.y + reglages.height <= barre.y, 'l’accord ne couvre pas les réglages');
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-miniature-accord.png' });
+  await accord.click();
+  await page
+    .getByRole('dialog', { name: 'Vérifie les images' })
+    .getByRole('button', { name: /^Valider les 3 images et la miniature/ })
+    .click();
+  await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').filter({ hasText: 'Animation' }).waitFor();
 });
 
 test('une série reprend son numéro après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads, app) => {
