@@ -2092,6 +2092,18 @@ test('avant toute génération, le storyboard suit les scènes et le titre provi
   assert.deepEqual(await page.evaluate(() => window.studio.projets.cles('media')), []);
 });
 
+test('l’aperçu TikTok d’un film aux titres longs tient dans sa fenêtre, avec l’état de chaque scène', async (page) => {
+  // Un titre long élargissait la liste : une barre de défilement apparaissait et l’état des scènes sortait de l’écran.
+  await importFilm(page, await readFile('test/fixtures/pire-cas.md', 'utf8'));
+  await page.getByRole('button', { name: 'Aperçu TikTok' }).click();
+  const preview = page.getByRole('dialog', { name: 'Aperçu TikTok' });
+  const etat = preview.getByRole('list', { name: 'Scènes du film' }).getByText('storyboard').first();
+  await etat.waitFor();
+  assert.ok(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth), 'aucun défilement horizontal');
+  const [cadre, dernier] = [await preview.boundingBox(), await etat.boundingBox()];
+  assert.ok(dernier.x + dernier.width <= cadre.x + cadre.width, 'l’état de la scène se lit en entier');
+});
+
 test('régler la miniature sans générer conserve le moment et les planches en rouvrant le film', async (page) => {
   await importFilm(page, await readFile('test/fixtures/miniature.md', 'utf8'));
   await ouvrirMiniature(page);

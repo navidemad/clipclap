@@ -1,8 +1,17 @@
 import { type Bornes, bornesValides } from './coupe';
 import { defaultMix, type Mix } from './mix';
-/** Zones de l'écran que l'application recouvre sur le téléphone (en % du cadre 9:16, approximatives) :
-    bandeau du haut, légende et barre du bas, colonne d'icônes à droite entre deux hauteurs. */
-export const PHONE_ZONES = { top: 9, bottom: 20, right: 15, rightFrom: 30, rightTo: 80 };
+/** Zones que l'application recouvre ou rogne (en % du cadre 9:16, approximatives), relevées sur des captures d'iPhone
+    le 28 décembre 2026. La vidéo y remplit un écran plus allongé qu'elle : `bords` est perdu à gauche comme à droite.
+    `colonne` : l'avatar et le premier compteur avancent plus que les icônes du dessous. */
+export const PHONE_ZONES = {
+  top: 14,
+  bottom: 20,
+  bords: 5,
+  colonne: [
+    { de: 38, a: 61, largeur: 17 },
+    { de: 61, a: 80, largeur: 15.5 },
+  ],
+};
 export { emSousTitre, POLICE, SUB_STYLE } from './planMontage';
 
 import { entree, filtresCoupe, planMontage } from './planMontage';

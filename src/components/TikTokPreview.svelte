@@ -24,7 +24,7 @@ function quitter(action?: () => void) {
 </script>
 
 <Dialog heading="Aperçu TikTok" width="gallery" bind:element={dlg} onclose={() => quitter()} aria-labelledby="tTik">
-  <div class="grid gap-cartes">
+  <div class="grid grid-cols-1 gap-cartes">
     {#if !production.pkg}
       <p class="text-fg-muted">Importe ou génère d'abord un scénario.</p>
     {:else}

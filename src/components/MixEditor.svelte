@@ -141,7 +141,7 @@ async function save() {
   <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">Sous-titres et coupe</h3>
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
     {#if !montage}
-      <div class="justify-self-center"><PhonePreview width={280} mix={temoin} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
+      <div class="justify-self-center"><PhonePreview width={305} mix={temoin} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
         {#if line.image}<img src={line.image} alt="Décor de la scène"/>
         {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
       </PhonePreview></div>

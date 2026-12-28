@@ -166,6 +166,9 @@ test('le lecteur montre le film dans l’habillage de TikTok, avec la descriptio
     const cadre = avec.target.querySelector('figure');
     expect(cadre.textContent).toContain('Pour toi');
     expect(cadre.textContent).toContain('Qui a pris la robe ?');
+    // Ces deux lignes repoussent la légende vers le haut : sans elles, l’aperçu promet une place que TikTok occupe.
+    expect(cadre.textContent).toContain('généré par l’IA');
+    expect(cadre.textContent).toContain('Rechercher');
     avec.app.aller(production.timeline[0].dur / 2);
     await tick();
     expect(cadre.querySelector('.text-center').style.textShadow).toContain(`${((0.5 * 100) / 288).toFixed(3)}cqh`);

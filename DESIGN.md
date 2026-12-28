@@ -428,11 +428,13 @@ Puis vérifie l'écran construit dans l’app agrandie, à la taille de `bun run
 Le studio montre le film comme il sera vu sur le téléphone, pour juger cadrage, sous-titres et miniature
 avant de publier.
 
-- **`PhonePreview.svelte`** : écran 9:16 façon fil vertical. En haut « Abonnements / Pour toi », à droite la colonne
-  d'actions (avatar, j'aime, commentaires, favoris, partage), en bas à gauche `@compte`, la légende sur 2 lignes et
-  « ♪ son original », sous le cadre la barre de navigation. Option `safe` : zones que l'application recouvre, en rouge
-  (approximatives, `PHONE_ZONES` dans `montage.ts` : 9 % en haut, 20 % en bas, 15 % à droite entre 30 % et 80 % de la
-  hauteur). Les sous-titres du montage restent hors de ces zones (test dans `test/srt.test.js`).
+- **`PhonePreview.svelte`** : le film dans un téléphone, façon fil vertical, aux tailles et positions relevées sur des captures d’iPhone
+  (28 décembre 2026). En haut l’heure, puis les onglets jusqu’à « Pour toi » et la loupe. À droite la bulle, l’avatar et son « + », j’aime,
+  commentaires, favoris, partage et le disque du son. En bas à gauche le compte, la légende sur 2 lignes, « Contient du contenu généré par l’IA »
+  et le son, puis la barre de recherche sur toute la largeur. Sous le film, la barre de navigation. Le boîtier noir porte ses boutons et l’îlot de la caméra. Son écran est plus allongé que la vidéo et en rogne
+  environ 5 % de chaque côté, comme en vrai. La boîte reste en 9:16 avec ou sans téléphone : l’interrupteur ne déplace rien et montre la vidéo entière, plus grande. Option `safe` : zones recouvertes ou rognées, en rouge
+  (approximatives, `PHONE_ZONES` dans `montage.ts` : 14 % en haut, 20 % en bas, 5 % sur les bords, et à droite 17 % entre 38 % et 61 % de la
+  hauteur, puis 15,5 % jusqu’à 80 %). Les sous-titres du montage restent hors de ces zones à leur position standard (test dans `test/srt.test.js`).
 - **Sous-titres** : mêmes police (Poppins ExtraBold, livrée avec l'app), taille, contour et marges que l'incrustation du montage, calculés
   depuis `SUB_STYLE` (`src/lib/montage.ts`) en unités de la hauteur du cadre ; mêmes instants que le SRT
   (`subtitleCues` / `cueAt` dans `parse.ts`). Changer le style du montage change l'aperçu.
@@ -444,13 +446,13 @@ avant de publier.
   bout à bout. Sans vidéo, le lecteur garde l’image de départ ou montre le storyboard provisoire avec le titre, l’action et les sous-titres prévus.
   « Voir la miniature » mène au studio de miniatures, qui porte aussi la grille du profil. « Travailler sur la scène N » ferme l'aperçu
   et sélectionne cette scène dans Produire. Au montage et à l’export, le film se lit déjà sur place.
-- **Lecteurs** : `FilmPlayer` (montage, export avant le MP4) et `FilmExporte` (le vrai MP4) portent l’habillage sans la barre de navigation, qui ne
-  couvre rien et prendrait de la hauteur. L’habillage est toujours là : le film se juge comme il sera vu. La légende et le son affichés sont ceux du film.
+- **Lecteurs** : `FilmPlayer` (montage, export avant le MP4) et `FilmExporte` (le vrai MP4) montrent toujours le film dans le téléphone, avec l’habillage :
+  il se juge comme il sera vu. La légende et le son affichés sont ceux du film.
   L’image est le seul bouton (`BoutonLecture`) : un clic, Espace ou Entrée lit ou arrête. Le symbole de lecture de 64 px reste à l’arrêt, celui de pause n’apparaît qu’au survol
   et au clavier. Les scènes se choisissent dans la frise, la liste de l’Aperçu TikTok ou, sans l’une ni l’autre, le curseur « Instant du film ». Rien ne démarre seul.
 - `PhonePreview.svelte` est le seul fichier où des couleurs fixes sont permises (texte et icônes blancs sur la vidéo,
-  fond noir), comme l'application imitée. Ses textes suivent la taille du cadre (`cqh`) et sa barre de navigation est
-  en 11 px : l'échelle de la section 3 ne s'y applique pas. `TikTokPreview.svelte`, autour, reste aux jetons. **Ni logo, ni nom de marque, ni couleurs de la marque** dans l'aperçu : icônes génériques.
+  fond noir), comme l'application imitée. Ses textes suivent la taille du cadre (`cqh`), ceux de la barre de navigation sa largeur
+  (`cqw`) : l'échelle de la section 3 ne s'y applique pas. `TikTokPreview.svelte`, autour, reste aux jetons. **Ni logo, ni nom de marque, ni couleurs de la marque** dans l'aperçu : icônes et boîtier génériques.
 
 Une réplique reste modifiable avant la demande vidéo. Afficher le rythme recalculé et préserver les indications de jeu.
 
