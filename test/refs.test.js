@@ -3,6 +3,7 @@ import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import {
   aRegler,
   bilanEtape,
+  fichiersParType,
   filmsDuRail,
   groupProjects,
   imageBatchLabel,
@@ -16,6 +17,7 @@ import {
   remaining,
   remedies,
   sectionsDuRail,
+  sigleFichier,
   verdict,
 } from '../src/lib/refs';
 import { read } from './load.js';
@@ -406,4 +408,31 @@ test('une vidéo refusée et sept jamais parties ne font pas « 8 à refaire » 
   expect(bilanEtape([video(2, true), ...attente])).toBe('Vidéo, scène 2 : à corriger, 7 vidéos en attente');
   expect(bilanEtape([video(1, true), video(2, true)])).toBe('2 vidéos à corriger');
   expect(bilanEtape([{ label: 'Image', kind: 'image', echec: false }])).toBe('1 image en attente');
+});
+
+describe('sigles de la file de production', () => {
+  const planche = { group: 'char', kind: 'image', name: 'Maëlle', label: 'Planche de Maëlle' };
+  const image = (n) => ({ group: 'scene', kind: 'image', n, label: `Image de départ, scène ${n}` });
+  const video = (n) => ({ group: 'scene', kind: 'video', n, label: `Vidéo, scène ${n}` });
+  const affiche = (proposition) => ({ group: 'mini', kind: 'image', proposition, label: `Miniature, proposition ${proposition}` });
+
+  // Une image et la vidéo de la même scène portent le même sigle : seul leur groupe, donc leur icône, les distingue.
+  test('deux fichiers d’un même groupe n’ont jamais le même sigle', () => {
+    const groupes = fichiersParType([affiche(1), video(1), image(1), planche, image(2), video(2), affiche(2)]);
+    expect(groupes.map((g) => [g.type, g.taches.map(sigleFichier)])).toEqual([
+      ['planche', ['Maëlle']],
+      ['image', ['S1', 'S2']],
+      ['video', ['S1', 'S2']],
+      ['miniature', ['M1', 'M2']],
+    ]);
+  });
+  // L’ordre du lot dit ce qui part ensuite : le rangement par type ne doit pas le trier autrement.
+  test('chaque groupe garde l’ordre de production, sans groupe vide', () => {
+    const groupes = fichiersParType([image(4), image(1)]);
+    expect(groupes).toHaveLength(1);
+    expect(groupes[0].taches.map(sigleFichier)).toEqual(['S4', 'S1']);
+  });
+  test('une miniature déjà choisie n’a pas de rang à afficher', () => {
+    expect(sigleFichier({ group: 'mini', kind: 'image', label: 'Miniature TikTok' })).toBe('Miniature');
+  });
 });

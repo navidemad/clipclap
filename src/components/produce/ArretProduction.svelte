@@ -17,7 +17,10 @@ let {
 </script>
 
 <!-- L’effet de chaque arrêt se lit avant de cliquer : une vidéo déjà envoyée est payée. -->
-<p class="min-w-80 flex-1 text-xs text-fg-muted">{#if production.pausing}<span id="pauseHint">ClipClap attend les résultats des demandes envoyées.</span>{:else}<b>Arrêter après {apres}</b> : ce qui est déjà envoyé arrive, la suite ne part pas.{/if}{' '}<b>Arrêter tout de suite</b> : ClipClap n’attend plus. {video ? 'Une vidéo déjà envoyée reste payée' : 'Une demande déjà envoyée reste comptée'}, tu pourras la récupérer ensuite.</p>
+<div class="grid min-w-80 flex-1 gap-1 text-xs text-fg-muted">
+  <p>{#if production.pausing}<span id="pauseHint">ClipClap attend les résultats des demandes envoyées.</span>{:else}<b>Arrêter après {apres}</b> : ce qui est déjà envoyé arrive, la suite ne part pas.{/if}</p>
+  <p><b>Arrêter tout de suite</b> : ClipClap n’attend plus. {video ? 'Une vidéo déjà envoyée reste payée' : 'Une demande déjà envoyée reste comptée'}, tu pourras la récupérer ensuite.</p>
+</div>
 <Button size="sm"
   disabled={production.pausing} aria-describedby={production.pausing ? 'pauseHint' : undefined}
   title={production.pausing ? 'Arrêt déjà demandé' : 'Garde les résultats des demandes déjà envoyées et arrête la suite'}
