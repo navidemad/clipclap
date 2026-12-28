@@ -562,7 +562,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       .first()
       .waitFor();
     await generer.click();
-    await page.getByRole('button', { name: 'Générer 3 images et la miniature', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Passer aux images', exact: true }).waitFor();
     const fin = await cles();
     assert.ok(fin.length > 1 && fin.every((k) => k.startsWith(projet + ':')));
     const journal = readFileSync(join(donnees, 'envois.log'), 'utf8').trim().split('\n');
@@ -611,6 +611,8 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
     await bouton('Arrêter après ces images').click();
     await page.getByText('Arrêt après ces images…', { exact: true }).waitFor();
     writeFileSync(signal, 'ok');
+    // Les planches reçues restent à l’écran : le créateur ouvre lui-même l’étape suivante.
+    await bouton('Passer aux images').click();
     await bouton('Générer 3 images et la miniature').click();
     assert.equal(await duo.getAttribute('aria-checked'), 'false');
     assert.equal(await page.evaluate(async () => (await window.studio.projets.cles('media')).length), 2);

@@ -7,7 +7,7 @@ import Lot from '../src/components/produce/Lot.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import SceneAnimation from '../src/components/produce/SceneAnimation.svelte';
 import { activity, toastState } from '../src/lib/feedback.svelte';
-import { stepOf } from '../src/lib/filmSteps';
+import { imagesCommencees, stepOf } from '../src/lib/filmSteps';
 import { mp4Cree } from '../src/lib/finRendu.svelte';
 import { production } from '../src/lib/production.svelte';
 import { settings } from '../src/lib/settings.svelte';
@@ -886,6 +886,99 @@ test('une vidéo signalée ouvre un encart qui ne disparaît pas sous les yeux u
     await unmount(app);
     production.state = { jobs: {} };
   }
+});
+
+// Le créateur juge ses planches avant d’en tirer toutes ses images : l’app ne doit pas les lui retirer des yeux dès la dernière reçue.
+test('les planches prêtes restent à l’écran jusqu’au clic qui ouvre les images', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {} };
+  production.ready = { 'char:MAELLE': true };
+  production.buildJobs();
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const lancer = vi.spyOn(production, 'runStep').mockResolvedValue();
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    await tick();
+    production.ready = { 'char:MAELLE': true, 'char:INES': true };
+    await tick();
+    expect(app.current()).toBe(stepOf('Planches'));
+    // Images est déjà ouvert dans les onglets : rien n’oblige à passer par le bouton.
+    expect(app.reached()).toBe(stepOf('Images'));
+    // Une planche se juge face à ce que le personnage devait être.
+    expect(target.querySelector('#job-char\\:MAELLE').textContent).toContain('Framboise');
+    const principales = [...target.querySelectorAll('button.bg-drama')].filter((b) => !b.closest('dialog'));
+    expect(principales.map((b) => b.textContent.trim())).toEqual(['Passer aux images']);
+    // Régler la miniature entre-temps ne ramène pas de force ailleurs.
+    app.goToStep(stepOf('Miniature'));
+    await tick();
+    expect(app.current()).toBe(stepOf('Miniature'));
+    app.goToStep(stepOf('Planches'));
+    await tick();
+    [...target.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('Retour aux images') || b.textContent.includes('Passer aux images'))
+      .click();
+    await tick();
+    expect(app.current()).toBe(stepOf('Images'));
+    expect(lancer).not.toHaveBeenCalled();
+    // Une image lancée puis annulée laisse le créateur où il travaille.
+    production.state.jobs = { 'img:1': { st: 'run' } };
+    await tick();
+    production.state.jobs = {};
+    await tick();
+    expect(app.current()).toBe(stepOf('Images'));
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// « Prête » en haut et « À refaire » en bas de la même carte : le créateur ne savait plus quoi croire.
+test('l’avis de la relecture remplace « Prête » sur la planche, sauf pendant une nouvelle génération', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.ready = { 'char:MAELLE': true, 'char:INES': true };
+  production.urls = { 'char:MAELLE': '/media/m', 'char:INES': '/media/i' };
+  production.state = {
+    jobs: {},
+    avis: { 'char:MAELLE': { source: '/media/m', verdict: 'refaire', raison: 'Peau abîmée.', correction: 'Une framboise lisse.' } },
+  };
+  production.buildJobs();
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  const etiquettes = (id) => [...target.querySelectorAll(`#job-char\\:${id} .badge`)].map((b) => b.textContent.trim());
+  try {
+    await tick();
+    expect(etiquettes('MAELLE')).toEqual(['À refaire']);
+    expect(etiquettes('INES')).toEqual(['Prête']);
+    expect(target.querySelector('#job-char\\:MAELLE').textContent).toContain('Peau abîmée.');
+    production.state.jobs['char:MAELLE'] = { st: 'run' };
+    await tick();
+    // L’avis porte sur l’image encore affichée : il reste lisible, sans cacher que la suivante arrive.
+    expect(etiquettes('MAELLE')).toEqual(['ChatGPT génère', 'À refaire']);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.urls = {};
+    production.state = { jobs: {} };
+  }
+});
+
+test('un film rouvert s’ouvre sur ses planches tant qu’aucune image n’est commencée, puis sur ses images', () => {
+  const jobs = [
+    { id: 'char:A', group: 'char', out: 'char:A' },
+    { id: 'img:1', group: 'scene', out: 'scene:1' },
+    { id: 'mini', group: 'mini', out: 'mini' },
+  ];
+  expect(imagesCommencees(jobs, { 'char:A': true }, { 'char:A': { st: 'done' } })).toBe(false);
+  expect(imagesCommencees(jobs, { 'char:A': true, 'scene:1': true }, {})).toBe(true);
+  // Un échec se règle à l’étape Images : l’app doit y mener.
+  expect(imagesCommencees(jobs, { 'char:A': true }, { 'img:1': { st: 'err' } })).toBe(true);
 });
 
 // Les planches ne sont plus sous le film : Visuels est le seul endroit où en refaire une.

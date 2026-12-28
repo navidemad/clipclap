@@ -43,9 +43,10 @@ let pick = $state('parfum humanoïde');
     <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Qwen3-ASR 1.7B', stage: 'Chargement du modèle Qwen3-ASR', since: demoStart }} detail="42 Mo lus" />
     <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'Demande envoyée à Happy Wan', habituel: 240000, limite: 900000, references: 2, since: demoStart }} />
     <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
+    <MediaProgress ligne live={{ id: 'char:1', title: 'Planche 1 sur 4 · Maëlle', stage: 'Demande envoyée à ChatGPT', habituel: 60000, limite: 900000, since: demoStart }} />
     {@render motif('Temps restant')}
     <TempsRestant recus={0} departs={[demoStart]} aVenir={8} video />
-    <TempsRestant recus={4} departs={[demoStart]} aVenir={4} mesure={240000} video />
+    <TempsRestant recus={4} departs={[demoStart]} aVenir={4} mesure={240000} video depuis={demoStart} />
   </section>
 
   <section class="{card} grid content-start gap-4" aria-labelledby="kMore">

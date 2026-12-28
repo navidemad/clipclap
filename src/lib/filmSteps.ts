@@ -56,6 +56,13 @@ export interface Onglet {
   separe?: boolean;
 }
 
+/** Nom de l’étape lue d’une seule page : Source, Histoire, ou les visuels une fois validés. Sans nom, elle garde ses onglets. */
+export function pageDuFilm(selected: number, { studio, validees }: { studio: boolean; validees: boolean }) {
+  if (studio) return validees ? 'Miniature' : undefined;
+  if (selected < stepOf('Planches')) return selected === stepOf('Source') ? 'Source du film' : 'Histoire du film';
+  return validees && selected <= stepOf('Miniature') ? 'Tous les visuels' : undefined;
+}
+
 /** Parties de l’étape ouverte dans un film. `page` : l’étape se relit sur une seule page, qui porte ce nom. */
 export function ongletsDuFilm(
   current: number,
@@ -124,6 +131,13 @@ export function productionStage(clips: boolean, sheets: boolean, images: boolean
   // La validation des images se fait dans l’étape Images, en galerie : elle n’ouvre pas d’étape à part.
   return stepOf(images && approved ? 'Vidéos' : 'Images');
 }
+
+/** Une image du film ou une miniature est reçue, demandée ou en échec : l’étape Images a commencé, les planches ne retiennent plus personne. */
+export const imagesCommencees = (
+  jobs: readonly { id: string; group: string; out: string }[],
+  ready: Record<string, unknown>,
+  suivi: Record<string, { st?: string } | undefined>,
+) => jobs.some((j) => j.group !== 'char' && (!!ready[j.out] || !!suivi[j.id]?.st));
 
 /** Bouton qui ramène au travail en cours. Il ne lance rien, il change d’étape : il nomme donc l’endroit où il mène.
  * `step` vient de `productionStage` ; `aValider` : les images attendent leur accord. */

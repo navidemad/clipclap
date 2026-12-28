@@ -99,11 +99,14 @@
   /** Production à mi-chemin : planches et scène 1 prêtes, vidéo 2 non reçue à temps, image 3 en échec, vidéo 3 qui l'attend */
   async function seedProduction({ importer = true } = {}) {
     if (importer) await importFixture('conforme');
-    const charCards = [...document.querySelector('#tChars').closest('section').querySelectorAll('article > button')];
+    const charCards = [...document.querySelector('#tChars').closest('section').querySelectorAll('article [id^="thumb-"]')];
     drop(charCards[0], await image('Planche|Maëlle', '#c2335a', '#5b1029'));
     await wait(400);
     drop(charCards[1], await image('Planche|Inès', '#8fbf3a', '#2f5410'));
     await wait(400);
+    // Les planches prêtes attendent un clic avant les images.
+    button('Passer aux images')?.click();
+    await wait(300);
     const scene = (n) => [...document.querySelectorAll('[aria-label="Scènes"] button')][n - 1];
     const thumbs = () => document.querySelector('#tScene').closest('section').querySelectorAll('button[id^="thumb-"]');
     scene(1).click();
