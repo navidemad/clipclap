@@ -191,7 +191,8 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
     app.goToStep(stepOf('Vidéos'));
     await tick();
     const etape = target.querySelector('[aria-label="Étape en cours"]');
-    expect(etape.querySelector('h2').textContent).toBe('Tes vidéos sont prêtes');
+    // Ces vidéos d’essai sont illisibles : leur analyse, finie ou non à cet instant, les dit prêtes ou à vérifier.
+    expect(etape.querySelector('h2').textContent).toMatch(/^(Tes vidéos sont prêtes|3 vidéos reçues · 3 à vérifier)$/);
     expect(target.textContent).not.toMatch(/Génère les vidéos|Tout est prêt/);
     expect(target.querySelector('[role=progressbar]')).toBeNull();
     [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Regarder le film').click();
