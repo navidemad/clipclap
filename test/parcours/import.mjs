@@ -11,6 +11,15 @@ const film = await readFile('test/fixtures/conforme.md', 'utf8');
 const allerEcran = (page, nom) =>
   page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
 
+/** Attend qu’une condition lue dans la page soit vraie. `page.waitForFunction` rend la main sur une condition async, même fausse. */
+async function attendre(page, condition) {
+  const fin = Date.now() + (process.env.CI ? 16000 : 7500);
+  while (!(await page.evaluate(condition))) {
+    assert.ok(Date.now() < fin, `Condition jamais remplie : ${condition}`);
+    await page.waitForTimeout(50);
+  }
+}
+
 /** Recharge la page comme au lancement suivant : l’app la laisse d’abord finir ses écritures, un rechargement seul les coupe. */
 async function relancer(page, app) {
   const win = await app.browserWindow(page);
@@ -1684,7 +1693,7 @@ test('les anciens réglages retirés s’effacent au premier choix et le moteur 
   await page.getByText('Téléchargements/Travail', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Vidéos', exact: true }).click();
   await page.getByRole('button', { name: 'Happy Wan' }).click();
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.moteurVideo === 'wan');
+  await attendre(page, async () => (await window.studio.stockage.lire('settings')).settings?.moteurVideo === 'wan');
   const gardes = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
   assert.equal(gardes.folder, 'Travail');
   for (const cle of ['botRefs', 'continuity', 'botTimeout', 'imgTimeout']) assert.ok(!(cle in gardes), cle);
@@ -2083,7 +2092,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await studio.getByLabel('Moment à illustrer').fill('Léa tend la clé.');
   // Partir tout de suite, avant la fin du délai d’écriture : quitter la page garde le travail.
   await ouvrirProjets(page);
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const [id] = await window.studio.projets.cles('pkgs');
     return JSON.stringify(await window.studio.projets.lire('state', id)).includes('Léa tend la clé.');
   });
@@ -2226,7 +2235,7 @@ test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, a
     await choix.getByRole('button', { name: nom }).click();
     assert.match(await page.locator('[aria-labelledby=tWriters]').innerText(), new RegExp(`${nom} adapte la vidéo`));
   }
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings.writer === 'claude');
+  await attendre(page, async () => (await window.studio.stockage.lire('settings')).settings.writer === 'claude');
   const saved = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
   assert.ok(!('adaptationWriter' in saved));
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
@@ -2296,7 +2305,8 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
     { agent: 'codex-write', check: true, writing: { model: '' } },
     { agent: 'codex-write', check: true, writing: { model: 'b' } },
   ]);
-  await page.waitForFunction(
+  await attendre(
+    page,
     async () => (await window.studio.stockage.lire('settings')).settings.writingChoices['changeWriter:chatgpt']?.effort === 'medium',
   );
   await page.reload();
@@ -2356,7 +2366,7 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   assert.equal(await page.getByRole('switch').count(), 0);
   await page.getByRole('button', { name: 'Récupérer', exact: true }).click();
   await page.locator('#cTr').waitFor();
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('musiques')).musiques?.imports.length === 1);
+  await attendre(page, async () => (await window.studio.stockage.lire('musiques')).musiques?.imports.length === 1);
   assert.deepEqual(await page.evaluate(() => window.requests), [
     { agent: 'tiktok', url, essai: 0 },
     { agent: 'tiktok', url, essai: 1 },
