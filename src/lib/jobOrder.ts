@@ -27,3 +27,16 @@ export function imagesIndependantes(lot: { out: string; refs: string[] }[]) {
   // Dans un ordre topologique, deux voisines sans lien direct peuvent avancer ensemble.
   return !pending.size && queue.some((j, i) => i > 0 && !j.refs.includes(queue[i - 1].out));
 }
+
+// Les raccords remontent toujours à une scène antérieure du montage. En parcourant le lot
+// à rebours, chaque parent hérite uniquement de la branche la plus longue encore à tourner.
+// Les durées demandées servent d’estimation. À égalité, conserver l’ordre du film.
+export function prioriserWan<T extends { n?: number; duration?: number }>(lot: T[], raccord: (scene: T) => number | undefined) {
+  const secondes = new Map<number | undefined, number>();
+  const poids = (j: T) => (j.duration ?? 0) + (secondes.get(j.n) ?? 0);
+  for (const j of lot.toReversed()) {
+    const parent = raccord(j);
+    if (parent != null) secondes.set(parent, Math.max(secondes.get(parent) ?? 0, poids(j)));
+  }
+  return lot.toSorted((a, b) => poids(b) - poids(a));
+}

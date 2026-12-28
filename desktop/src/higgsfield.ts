@@ -9,6 +9,7 @@ import type {
   MoteurHiggsfield,
   PrixMagi,
   SuiviMagi,
+  SuiviWan,
 } from '../../src/lib/platform/contrat.ts';
 import { coutsReels, identifier, lireReleve, type Releve, type TentativeVideo, type TraceDemande } from './couts.ts';
 import type { Stockage } from './stockage.ts';
@@ -283,6 +284,13 @@ export class Higgsfield {
         message: 'Demande Higgsfield inconnue sur cet ordinateur. Cherche la vidéo dans la console Higgsfield.',
         code: 'panne',
       };
+    const suiviWan = demande.modele === 'wan' ? { lectures: 0 } : undefined;
+    const resultat = await this.attendreVideo(id, demande, delai, suiviWan);
+    return suiviWan ? { ...resultat, suiviWan } : resultat;
+  }
+
+  private async attendreVideo(id: string, demande: TraceDemande, delai: unknown, mesures?: SuiviWan): Promise<SuiviMagi> {
+    const debut = performance.now();
     this.attentes.get(id)?.abort();
     const arret = new AbortController();
     this.attentes.set(id, arret);
@@ -293,11 +301,23 @@ export class Higgsfield {
       const cle = await this.lireCle();
       for (;;) {
         try {
+          if (mesures) mesures.lectures++;
           const r = (await this.appeler(cle, demande.suivi, 'GET')) as { status?: unknown; video?: { url?: unknown } };
           panne = undefined;
-          if (r.status === 'completed') await this.finir(id, 'prete');
-          else if (r.status === 'nsfw' || r.status === 'failed' || r.status === 'canceled') await this.finir(id, 'nulle');
-          if (r.status === 'completed') return { etat: 'prete', video: await this.telecharger(r.video?.url, arret.signal) };
+          if (mesures) {
+            const ms = Math.round(performance.now() - debut);
+            if (r.status === 'queued') mesures.fileObserveeMs ??= ms;
+            if (r.status === 'in_progress') mesures.traitementObserveMs ??= ms;
+            if (r.status === 'completed') mesures.finObserveeMs ??= ms;
+          }
+          if (r.status === 'completed') {
+            await this.finir(id, 'prete');
+            const transfert = performance.now();
+            const video = await this.telecharger(r.video?.url, arret.signal);
+            if (mesures) mesures.telechargementMs = Math.round(performance.now() - transfert);
+            return { etat: 'prete', video };
+          }
+          if (r.status === 'nsfw' || r.status === 'failed' || r.status === 'canceled') await this.finir(id, 'nulle');
           if (r.status === 'nsfw')
             return {
               etat: 'echec',

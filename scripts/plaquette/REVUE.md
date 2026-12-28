@@ -15,6 +15,7 @@ Les vignettes montrent le haut des pages longues. Le défilement interne de cert
    À P01 et P02, que ferais-tu pour reprendre la vidéo sans relancer inutilement sa génération ?
    Compare P09 et P12. Quelles conditions concernent uniquement la nouvelle génération ?
    À P10, que perds-tu en confirmant ? À P11, repères-tu la scène en échec dans un film de douze scènes ?
+   À P16, retrouves-tu chaque personnage et chaque scène malgré les titres longs et les noms proches ?
 2. **UI** — Vérifie la hiérarchie, les actions principales, la lisibilité des états
    sans la couleur et la cohérence avec le Kit D04.
 3. **DX** — Pour les constats prioritaires, retrouve les composants via `manifest.json`.

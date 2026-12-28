@@ -1,5 +1,5 @@
 import type { JobFile } from './acpMedia';
-import type { CodeErreur, DefinitionWan, MoteurHiggsfield, Pont } from './platform/contrat';
+import type { CodeErreur, DefinitionWan, MoteurHiggsfield, Pont, SuiviWan } from './platform/contrat';
 import { cause } from './platform/electron';
 
 type Command =
@@ -15,10 +15,13 @@ type Command =
       modele?: MoteurHiggsfield;
       definition?: DefinitionWan;
     };
-type Reponse =
+type Mesures = { acceptationMs?: number; suiviWan?: SuiviWan };
+type Reponse = (
   | { ok: true; results: { blob: Blob }[]; usd?: number }
   /** `submitted: false` : rien à récupérer ni à payer, la scène peut repartir avec une nouvelle confirmation. */
-  | { ok: false; submitted: boolean; error: string; code: CodeErreur };
+  | { ok: false; submitted: boolean; error: string; code: CodeErreur }
+) &
+  Mesures;
 
 /** Même contrat que `grok` et `codex`, par le pont Higgsfield réservé au contexte de production. */
 export async function magi(
@@ -28,6 +31,7 @@ export async function magi(
   service: Pont['higgsfield'] = window.studio?.higgsfield,
 ): Promise<Reponse> {
   const id = command.requestId;
+  const mesures: Mesures = {};
   // Une récupération porte sur une demande déjà payée : aucune erreur de lecture ne doit la faire oublier.
   let submitted = command.cmd === 'collect';
   const arreter = () => void service?.lacher?.(id);
@@ -42,6 +46,7 @@ export async function magi(
       // À partir d'ici un silence du pont peut cacher une vidéo facturée.
       submitted = true;
       signal.addEventListener('abort', arreter);
+      const debut = performance.now();
       const envoi = await service.creer({
         id,
         modele,
@@ -52,19 +57,21 @@ export async function magi(
         prix,
       });
       if (envoi.etat !== 'acceptee') return { ok: false, submitted: envoi.etat === 'incertaine', error: envoi.message, code: envoi.code };
+      if (modele === 'wan') mesures.acceptationMs = Math.round(performance.now() - debut);
       usd = envoi.usd;
       progress?.('sent');
     }
     if (signal.aborted) throw new Error('Arrêté');
     signal.addEventListener('abort', arreter);
     const suivi = await service.suivre(id, command.cmd === 'run' ? command.timeout : 5000);
+    if (suivi.suiviWan) mesures.suiviWan = suivi.suiviWan;
     if (suivi.etat === 'attente' && command.cmd === 'run')
-      return { ok: false, submitted, error: `Délai dépassé sans résultat (${command.timeout / 60000} min)`, code: 'delai' };
-    if (suivi.etat !== 'prete') return { ok: false, submitted: suivi.etat !== 'echec', error: suivi.message, code: suivi.code };
+      return { ...mesures, ok: false, submitted, error: `Délai dépassé sans résultat (${command.timeout / 60000} min)`, code: 'delai' };
+    if (suivi.etat !== 'prete') return { ...mesures, ok: false, submitted: suivi.etat !== 'echec', error: suivi.message, code: suivi.code };
     progress?.('receiving');
-    return { ok: true, results: [{ blob: new Blob([suivi.video as Uint8Array<ArrayBuffer>], { type: 'video/mp4' }) }], usd };
+    return { ...mesures, ok: true, results: [{ blob: new Blob([suivi.video as Uint8Array<ArrayBuffer>], { type: 'video/mp4' }) }], usd };
   } catch (e) {
-    return { ok: false, submitted, error: cause(e).message, code: 'panne' };
+    return { ...mesures, ok: false, submitted, error: cause(e).message, code: 'panne' };
   } finally {
     signal.removeEventListener('abort', arreter);
   }

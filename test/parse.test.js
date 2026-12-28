@@ -33,6 +33,37 @@ describe('package conforme au gabarit du metaprompt', () => {
   });
 });
 
+describe('nom affiché d’un personnage', () => {
+  // Le scénario écrit les noms en capitales. Le créateur les relit partout : planche, scène, sous-titres.
+  test.each([
+    ['MARIE-ANTOINETTE DE LA ROCHEFOUCAULD', 'Marie-Antoinette de La Rochefoucauld'],
+    ['LE ROI DES FRAISES', 'Le Roi des Fraises'],
+    ['TONTON DU MARCHÉ', 'Tonton du Marché'],
+    ['JEANNE D’ARC', 'Jeanne d’Arc'],
+    ["JEANNE D'ARC", "Jeanne d'Arc"],
+  ])('%s garde sa particule en minuscules', (brut, attendu) => {
+    expect(parse.cap(brut)).toBe(attendu);
+  });
+  test.each([
+    ['DÉDÉ', 'Dédé'],
+    ['DUDULE DESNOS', 'Dudule Desnos'],
+    ['DE FUNÈS', 'De Funès'],
+    ['D’ARTAGNAN', 'D’Artagnan'],
+    ['L’ONCLE JO', 'L’Oncle Jo'],
+  ])('%s garde ses majuscules : ce n’est pas une particule au milieu du nom', (brut, attendu) => {
+    expect(parse.cap(brut)).toBe(attendu);
+  });
+});
+
+test('le scénario « pire cas » de l’aperçu reste un vrai scénario complet', () => {
+  // S’il cessait d’être lisible, l’aperçu ne montrerait plus rien et l’on croirait que l’interface tient.
+  const p = parseMd(fixture('pire-cas'));
+  expect(packageComplete(p)).toBe(true);
+  expect(p.chars.map((c) => parse.cap(c.name))).toEqual(['Marie-Antoinette de La Rochefoucauld', 'Jo', 'Marie-Antoine']);
+  expect(p.scenes).toHaveLength(12);
+  expect(p.scenes.every((s) => s.img && s.vid)).toBe(true);
+});
+
 test('sans le titre de section, le premier personnage garde ses lignes écrites avant sa planche', () => {
   // La fiche n'est reconnue qu'à sa planche : la voix et l'étiquette, écrites au-dessus, se perdaient pour le
   // premier personnage. La vidéo ne savait plus qui parle ni avec quelle voix
