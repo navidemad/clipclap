@@ -91,7 +91,11 @@ test("les sous-titres incrustés restent hors des zones que l'application recouv
   expect(lineBottom).toBeGreaterThanOrEqual(Z.bottom);
   // La ligne est à la hauteur de la colonne d'icônes : elle doit passer à sa gauche
   const lineFromTop = [100 - lineTop, 100 - lineBottom];
-  if (lineFromTop[1] > Z.rightFrom && lineFromTop[0] < Z.rightTo) expect(pctW(S.marginR)).toBeGreaterThanOrEqual(Z.right);
+  const voisines = Z.colonne.filter(({ de, a }) => lineFromTop[1] > de && lineFromTop[0] < a);
+  expect(voisines).not.toEqual([]);
+  for (const { largeur } of voisines) expect(pctW(S.marginR)).toBeGreaterThanOrEqual(largeur);
+  // Le téléphone rogne les côtés de la vidéo : aucune lettre ne doit s'y trouver
+  expect(pctW(S.marginL)).toBeGreaterThanOrEqual(Z.bords);
   // Marges égales : la réplique reste centrée dans le cadre
   expect(S.marginL).toBe(S.marginR);
   // Taille lisible sur un téléphone, sans couvrir l'image (3 à 4 % de la hauteur)
