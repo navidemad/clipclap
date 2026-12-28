@@ -4,26 +4,23 @@ import { allerEnTete, allerScene } from '@/lib/enTete';
 import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { arriveeFilm, publierALaFin } from '@/lib/finRendu.svelte';
-import { repliques } from '@/lib/parse';
+import { plansFilm } from '@/lib/plansFilm';
 import { type Job, production } from '@/lib/production.svelte';
 import { renderStatus } from '@/lib/renderStatus.svelte';
 import { allerProbleme, allerTache } from '@/lib/reperes';
 import { settings } from '@/lib/settings.svelte';
-import { stateOf } from '@/lib/states';
 import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
-import ConfirmationMagi from './ConfirmationMagi.svelte';
 import ImageGallery from './ImageGallery.svelte';
 import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
-import MontageView from './MontageView.svelte';
 import StudioFilm from './miniatures/StudioFilm.svelte';
 import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
 import BarreValidation from './produce/BarreValidation.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import EcranAnimation from './produce/EcranAnimation.svelte';
-import ExportFilm from './produce/ExportFilm.svelte';
+import EcranMontage from './produce/EcranMontage.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import LectureFilm from './produce/LectureFilm.svelte';
@@ -31,14 +28,12 @@ import LeFilm from './produce/LeFilm.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletPlanches from './produce/OngletPlanches.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
-import PublicationFilm from './produce/PublicationFilm.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VisuelsFilm from './produce/VisuelsFilm.svelte';
 import VueImages from './produce/VueImages.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import Button from './ui/Button.svelte';
-import Verifications from './Verifications.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
@@ -84,14 +79,6 @@ $effect(() => {
   if (P && !P.scenes.some((s) => s.n === sel)) sel = P.scenes[0]?.n ?? 1;
 });
 const scene = $derived(timeline.find((s) => s.n === sel));
-const jobOf = (id: string) => J.find((j) => j.id === id);
-// État d'une tâche dans la frise : symbole et mot, jamais la couleur seule (src/lib/states.ts)
-const pill = (id: string) => {
-  const j = jobOf(id);
-  const s = j ? production.st(j) : undefined;
-  const status = j && production.suivi(j) ? 'run' : s?.st;
-  return stateOf(!!j, !!j && !!production.ready[j.out], status, s?.pendingResult, s?.collectionFailed);
-};
 let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready[job.out]));
 // Les planches se relisent avant la première image : elles restent ouvertes jusque-là. À partir d’Animation, elles vivent dans Visuels.
 let sheetsOpen = $derived(!J.some((job) => job.group !== 'char' && production.ready[job.out]));
@@ -124,7 +111,7 @@ const refaire = $derived(
     : (n: number) => production.runOne(`vid:${n}`),
 );
 function onscene(n: number) {
-  const job = jobOf(`vid:${n}`);
+  const job = J.find((j) => j.id === `vid:${n}`);
   if (job) show(job);
 }
 // Source et Histoire se lisent chacune sur une seule page : leurs onglets ne servent qu’à l’écriture, dans Créer.
@@ -150,19 +137,7 @@ publierALaFin(statusOfFilm, surExport, () => goToStep(publication));
 const review = clipReview(statusOfFilm);
 const reviewed = $derived(review.clips);
 const alerts = $derived(reviewed.find((c) => c.n === sel)?.report?.warnings ?? []);
-const shots = $derived(
-  timeline.map((sc, i) => ({
-    warning: !!reviewed[i]?.report?.warnings.length,
-    n: sc.n,
-    title: sc.title,
-    dur: sc.dur,
-    img: pill(`img:${sc.n}`),
-    vid: pill(`vid:${sc.n}`),
-    image: production.ready[`scene:${sc.n}`] ? production.urls[`scene:${sc.n}`] : undefined,
-    clip: production.ready[`video:${sc.n}`] ? production.urls[`video:${sc.n}`] : undefined,
-    line: repliques(sc.vid).join(' '),
-  })),
-);
+const shots = $derived(plansFilm(timeline, reviewed, production));
 // Une ligne par cause, partagée avec le badge du bandeau
 const problems = $derived(production.problemes);
 filmTitle(() => ({ title: P?.title ?? '', problem: !!problems.length, running: production.running }));
@@ -188,10 +163,6 @@ function show(j: Job) {
     <ProduceStatus bind:this={statut} head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
     {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
-  {#snippet verifier()}
-    {#key P?.id}<Verifications verification={review.verification} visual={review.visual} dialogues={review.dialogues} clips={reviewed} onretry={refaire} {onscene} scene={aRevoir} />{/key}
-    <ConfirmationMagi /><!-- Le montage n’a pas d’en-tête d’étape : le prix d’une vidéo à refaire se confirme ici. -->
-  {/snippet}
   {#if studio}
     <StudioFilm id={P.id} late={!!late} onglets={onglets()} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
       retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : 'Reprendre la production'} />
@@ -204,12 +175,9 @@ function show(j: Job) {
     <ImageGallery {onview}><VueImages bind:galerie attente={approval}/></ImageGallery>
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
-  {:else if selected === montage}
-    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} verification={review.verification} {aRevoir} />
-  {:else if selected === publication && rendu?.film}
-    {#key P.id}<PublicationFilm {rendu} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
-  {:else if selected >= output}
-    {#key P.id}<ExportFilm {rendu} clips={reviewed} verification={review.verification} bind:selected={sel} onmontage={()=>goToStep(montage)} onscene={revoir} onpublier={()=>goToStep(publication)} />{/key}
+  {:else if selected >= montage}
+    <EcranMontage id={P.id} onglet={selected} {rendu} {shots} {review} bind:selected={sel} {aRevoir}
+      onstep={goToStep} {onscene} onretry={refaire} onrevoir={revoir} onminiature={miniatures} />
   {:else if selected === stepOf('Vidéos')}
     {@render status()}
     {#key P.id}<EcranAnimation {absent} {shots} clips={reviewed} bind:selected={sel} rythme={animation && d1} {outLabel} filmReady={!!rendu?.film}
