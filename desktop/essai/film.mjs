@@ -96,10 +96,16 @@ try {
   }
   assert.ok(page, 'La fenêtre doit pouvoir rouvrir le film après la panne');
   await ouvrirFilm(page, 'La Robe Volée');
-  await page
-    .getByRole('region', { name: 'Avancement' })
-    .getByRole('button', { name: /^Récupérer l’image/ })
-    .click();
+  // La première planche doit revenir sans clic. Le lot et la vérification du compte restent à la main.
+  await page.getByText('Prête', { exact: true }).first().waitFor();
+  assert.deepEqual(
+    commandes()
+      .filter((c) => c.phase === 'envoi')
+      .map((c) => c.id),
+    [premier],
+  );
+  const verifier = bouton('Vérifier ChatGPT');
+  if (await verifier.isVisible()) await verifier.click();
   await bouton('Générer les planches').click();
   await bouton('Générer 3 images et la miniature').click();
   await bouton('Confirmer les 4 générations').click();
