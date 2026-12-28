@@ -283,3 +283,38 @@ test('corriger la proposition soi-même l’enregistre sans IA, et les deux vers
   expect(draft.d.turns[1].text).toContain('Léa');
   expect(demander).not.toHaveBeenCalled();
 });
+
+const suite = {
+  ecran: 'source',
+  idea: 'Tino ouvre la porte',
+  bible: { nom: 'Les Pressés', episode: 2, personnages: 'TINO · Citron, garagiste' },
+};
+const remplir = async (libelle, valeur) => {
+  const champ = [...target.querySelectorAll('label')].find((l) => l.textContent.trim() === libelle).querySelector('input, textarea');
+  champ.value = valeur;
+  champ.dispatchEvent(new Event('input', { bubbles: true }));
+  await tick();
+};
+
+test('un nouveau personnage s’ajoute à la suite, et un nom de la série bloque la demande en disant pourquoi', async () => {
+  await ouvrir(suite);
+  bouton('Ajouter un personnage').click();
+  await tick();
+  await tick();
+  expect(document.activeElement.id).toBe('nouveau-0');
+  await remplir('Nom', 'Tino');
+  expect(bouton('Continuer').disabled).toBe(true);
+  expect(bouton('Continuer').title).toContain('Tino est déjà dans la série');
+  await remplir('Nom', 'Bruno');
+  await remplir('Rôle dans l’épisode', 'Le nouveau patron');
+  expect(bouton('Continuer').disabled).toBe(false);
+  expect(draft.d.nouveaux).toEqual([{ nom: 'Bruno', role: 'Le nouveau patron', type: '' }]);
+  bouton('Retirer').click();
+  await tick();
+  expect(draft.d.nouveaux).toBeUndefined();
+});
+
+test('un premier film ne propose pas de nouveau personnage : ils le sont tous', async () => {
+  await ouvrir({ ecran: 'source', idea: 'Le pari' });
+  expect(bouton('Ajouter un personnage')).toBeUndefined();
+});

@@ -8,6 +8,7 @@ import { catalogue } from './musiques';
 import { nombreDeMots, tempsDeParole } from './recommandation';
 import { ambiances } from './regie';
 import { ENTETE_RETOURS, type RetourTikTok } from './retoursTikTok';
+import { nouveauxDecrits } from './serie';
 import { FILM_SCRIPT } from './sourceFilm';
 
 /* La création est une suite d’écrans courts, une décision par écran. Le bandeau garde ses étapes :
@@ -299,6 +300,12 @@ export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
       detail: detailStyle(d) ?? (!style && !d.ctype.trim() ? 'Choix par défaut' : undefined),
       image: style?.image,
     },
+    ...(d.bible ? nouveauxDecrits(d.nouveaux) : []).map((n) => ({
+      ecran: 'source' as const,
+      nom: 'Nouveau personnage',
+      valeur: n.nom || 'Nom choisi par l’IA',
+      detail: [n.type, n.role].filter(Boolean).join(' · ') || undefined,
+    })),
     {
       ecran: 'ambiance',
       nom: 'Ambiance',

@@ -5,6 +5,7 @@ import { card, field, sectionHead } from '../ui';
 import Switch from '../ui/Switch.svelte';
 import BibleSerie from './BibleSerie.svelte';
 import FaconDeFaire from './FaconDeFaire.svelte';
+import NouveauxPersonnages from './NouveauxPersonnages.svelte';
 import RetoursTikTok from './RetoursTikTok.svelte';
 
 // L’idée de départ, ou la suite d’une série avec sa bible et ses références.
@@ -21,19 +22,22 @@ const exemples = [
 </script>
 
 <div class="grid items-start gap-cartes {D.bible ? 'grid-cols-[minmax(0,1fr)_var(--panneau-large)]' : 'max-w-[1040px] grid-cols-1'}">
+  <div class="grid gap-cartes">
   <section class="{card} grid gap-bloc">
     <label for="sourcePanel" class="text-lg font-semibold">{D.bible ? 'Ce qui arrive dans cet épisode' : 'Ton idée de film'}</label>
     <textarea id="sourcePanel" class={field} rows="6" readonly={verrou} bind:value={draft.d.idea}
       placeholder="Une patineuse cache à sa sœur qu’elle a vendu leurs patins pour payer le loyer." onchange={save}></textarea>
   </section>
+  {#if D.bible}<NouveauxPersonnages locked={verrou} onchange={() => void save()} />{/if}
+  </div>
   {#if D.bible}
     <section class="{card} grid gap-bloc" aria-label="Suite de la série">
       <BibleSerie bible={D.bible} locked={verrou} />
       {#if D.visuels?.length}
-        <Switch label="Reprendre les images de l’épisode précédent" description="L’IA reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom et l’affiche de la série sont reprises dans le film." disabled={verrou} bind:checked={draft.d.useFrames} onchange={() => void save()} />
+        <Switch label="Reprendre les images de la série" description="L’IA reçoit les références qui tiennent dans la demande. La dernière planche validée de chaque personnage et l’affiche sont reprises dans le film." disabled={verrou} bind:checked={draft.d.useFrames} onchange={() => void save()} />
         <div class="flex flex-wrap gap-2">
           {#each D.visuels as v (v)}
-            <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.affiche !== undefined ? 'Affiche de la série' : (v.nom ?? 'Dernier plan')}</figcaption></figure>
+            <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.affiche !== undefined ? 'Affiche de la série' : (v.nom ?? 'Dernier plan')}{#if v.absent}<span class="block text-fg-muted">Hors du dernier épisode</span>{/if}</figcaption></figure>
           {/each}
         </div>
       {/if}
