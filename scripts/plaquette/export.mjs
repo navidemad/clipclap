@@ -103,7 +103,8 @@ async function capturer() {
     }
     if (['A03', 'A04', 'D04'].includes(id)) {
       const edits = page.getByRole('button', { name: /^Modifier · / });
-      assert.equal(await edits.count(), 7, id);
+      // Le Kit montre aussi « Ce qui est dit », que ces deux brouillons n’ont pas.
+      assert.equal(await edits.count(), id === 'D04' ? 8 : 7, id);
       if (id !== 'D04') {
         assert.ok(await page.locator('#turns h3').count());
         assert.equal(await page.locator('#turns h4').count(), 0);
