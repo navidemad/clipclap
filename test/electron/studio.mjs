@@ -462,8 +462,12 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     // La branche 6 → 7 reste plus longue que 4 → 5. Les deux gardent le raccord de 3.
     assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [6, 4, 8, 9]);
     const file = page.getByRole('region', { name: 'Détail de la file de production' });
+    // L’erreur de la scène 4 n’a pas encore été lue : le bouton le rappelle.
+    await page.getByRole('button', { name: /^Détails/ }).click();
     for (const n of [4, 6, 8, 9]) await file.getByText(`Scène ${n} sur 9 · Vidéo`, { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Arrêter après ces vidéos' }).waitFor();
+    await page.getByRole('button', { name: 'Arrêter…' }).click();
+    await page.getByRole('menuitem', { name: /^Arrêter après ces vidéos/ }).waitFor();
+    await page.keyboard.press('Escape');
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: `${process.env.STUDIO_CAPTURES}-suivis.png`, animations: 'disabled' });
     faux.etapes = ['completed'];
     await page.getByRole('button', { name: 'Passer à l’export' }).waitFor({ timeout: 90000 });

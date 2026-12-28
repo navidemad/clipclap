@@ -8,7 +8,7 @@ import Square from '@lucide/svelte/icons/square';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import { type ComponentProps, tick } from 'svelte';
 import { coutFilm, dureeMesuree } from '@/lib/bilan';
-import { activity, type Entry, markRead } from '@/lib/feedback.svelte';
+import { activity, clock, type Entry, markRead } from '@/lib/feedback.svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel, type problemGroups, recoveryLabel, verdict } from '@/lib/refs';
@@ -24,13 +24,13 @@ import Notice from '../ui/Notice.svelte';
 import ArretProduction from './ArretProduction.svelte';
 import FichiersLot from './FichiersLot.svelte';
 import JournalFilm from './JournalFilm.svelte';
+import LigneProduction from './LigneProduction.svelte';
 import ProblemList from './ProblemList.svelte';
-import TempsRestant from './TempsRestant.svelte';
 
 // File de production : collée en bas de Produire à toutes les étapes, montage compris (DESIGN.md, « File de production »).
 // Produire est en colonne (`App`) : `mt-auto` la cale aussi en bas de la fenêtre sous un film court.
-// Elle porte ce qui tourne, la demande à récupérer, les causes à régler, puis les étapes récentes et le coût du film ;
-// l’en-tête d’étape garde la prochaine action. Au repos, elle tient sur une ligne et s’ouvre sur place.
+// Elle porte ce qui tourne, la demande à récupérer, les causes à régler, puis les étapes récentes et le coût du film.
+// Tant que rien n’attend le créateur, elle tient sur une ligne et ses détails s’ouvrent par-dessus l’écran.
 let {
   rendu,
   late,
@@ -39,8 +39,7 @@ let {
   onview,
   onshow,
 }: {
-  /** Encore donné par ProduceView, qui montre déjà ce titre dans le bandeau. */
-  title?: string;
+  title?: string; // Déjà montré par le bandeau.
   rendu?: EtatMontage;
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
@@ -71,7 +70,7 @@ const suite = $derived.by(() => {
   };
 });
 const running = $derived(production.running || !!rendu?.etape || !!production.progress.montage);
-/** Des demandes tournent, hors montage : l’en-tête de la file le dit et le corps donne les deux arrêts. */
+/** Des demandes tournent, hors montage : la ligne de la file les suit et porte les deux arrêts. */
 const enProduction = $derived(production.running && !rendu?.etape && !production.progress.montage);
 const groupe = $derived(production.brouillon ? 'ces tâches' : active[0]?.id.startsWith('vid:') ? 'ces vidéos' : 'ces images');
 const video = $derived(!!active[0]?.id.startsWith('vid:'));
@@ -80,9 +79,17 @@ const visible = $derived(running || !!late || problems.length > 0 || active.leng
 const entries = $derived(activity.entries.filter((e) => e.filmId === production.pkg?.id));
 // La cause s’annonce avant le geste : « Production à l’arrêt : 1 tâche attend ton intervention. »
 const bilan = $derived(problems.length > 0 || (production.running && !active.length));
-// Sans choix, elle s’ouvre dès qu’il y a quelque chose à suivre. Un clic décide, et le badge du bandeau la rouvre.
+const calme = $derived(enProduction && !late && !problems.length);
+// Sans choix, elle s’ouvre dès qu’il y a quelque chose à régler. Un clic décide, et le badge du bandeau la rouvre.
 let choix = $state<boolean>();
-const ouverte = $derived(choix ?? visible);
+// Les détails se demandent lot par lot : les masquer ne doit pas garder fermée une file où une tâche échoue ensuite.
+let detailsDe = $state<number>();
+const cleLot = $derived(production.lot?.since ?? 0);
+const ouverte = $derived(calme ? detailsDe === cleLot : (choix ?? visible));
+function poser(ouvrir: boolean) {
+  if (calme) detailsDe = ouvrir ? cleLot : undefined;
+  else choix = ouvrir;
+}
 // Une scène corrigée depuis ne reste pas en rouge : le bilan qui la signalait n’a plus rien à dire.
 const toutRegle = $derived(!problems.length && !late && !production.running);
 const enErreur = (e: Entry) => !!e.error && !(e.bilan && toutRegle);
@@ -92,10 +99,11 @@ const RECENTES = 8;
 let signalees = $state.raw<Entry[]>([]);
 const etapes = $derived(entries.filter((e, i) => i < RECENTES || nonLues.includes(e) || signalees.includes(e)));
 function basculer() {
-  choix = !ouverte;
-  signalees = choix ? nonLues : [];
+  const ouvrir = !ouverte;
+  poser(ouvrir);
+  signalees = ouvrir ? nonLues : [];
   markRead(entries);
-  if (choix) void production.releverCouts();
+  if (ouvrir) void production.releverCouts();
 }
 let discard = $state<DiscardDialog>();
 let confirmation = $state<GenerationDialog>();
@@ -120,7 +128,7 @@ $effect(() => {
 });
 /** Ouvre la file et place le focus sur le premier remède. */
 export async function ouvrir() {
-  choix = true;
+  poser(true);
   await tick();
   corps?.scrollTo({ top: 0 });
   corps?.querySelector<HTMLElement>('[id^="recover-"], [aria-label="À régler"] button, button')?.focus();
@@ -130,23 +138,23 @@ export async function ouvrir() {
 {#if production.pkg}
 <section aria-label="Avancement" bind:offsetHeight={hauteur} class="sticky bottom-0 z-20 -mx-page mt-auto grid gap-2 border-t border-border-strong bg-surface px-page py-2">
   <div class="flex flex-wrap items-center gap-3">
-    <h2 class="text-sm font-semibold">File de production</h2>
+    <h2 class={enProduction ? 'sr-only' : 'text-sm font-semibold'}>File de production</h2>
     <p role="status" aria-live="polite" class={bilan ? 'text-sm font-semibold' : 'sr-only'}>{#if bilan}{verdict(production.running, [], problems.length)}{/if}</p>
     {#if !visible}<span class="text-sm text-fg-muted">Aucune tâche en cours</span>
+    {:else if enProduction}
+      <LigneProduction {active} {video} {apres} {suite} />
     {:else if !ouverte && active[0]}<span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{active[0].title} · {active[0].stage}</span>{/if}
-    {#if ouverte && enProduction}
-      <span class="flex items-center gap-2 text-sm font-semibold text-info"><span class="size-2 rounded-full bg-info"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
-      <span class="text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
-    {/if}
-    <span class="grow"></span>
+    <span class="ml-auto"></span>
     {#if cout}<span class="text-sm text-fg-muted tabular-nums">Coût du film · {cout}</span>{/if}
+    {#if enProduction}<ArretProduction {apres} {video} />{/if}
     <Button size="sm" aria-expanded={ouverte} aria-controls="fileCorps" onclick={basculer}>
-      {#if ouverte}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronUp size={16} aria-hidden="true" />{/if}{ouverte ? 'Replier la file' : 'Déplier la file'}
+      {#if ouverte}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronUp size={16} aria-hidden="true" />{/if}{calme ? (ouverte ? 'Masquer les détails' : 'Détails') : ouverte ? 'Replier la file' : 'Déplier la file'}
       {#if nonLues.length}<span class="text-danger">· {nonLues.length} erreur{nonLues.length > 1 ? 's' : ''} non lue{nonLues.length > 1 ? 's' : ''}</span>{/if}
     </Button>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <section bind:this={corps} id="fileCorps" hidden={!ouverte} tabindex="0" aria-label="Détail de la file de production" class="grid max-h-[30vh] gap-2 overflow-y-auto pb-1">
+  <section bind:this={corps} id="fileCorps" hidden={!ouverte} tabindex="0" aria-label="Détail de la file de production"
+    class="grid max-h-[30vh] gap-2 overflow-y-auto {calme ? 'absolute inset-x-0 bottom-full border-t border-border-strong bg-surface px-page py-3' : 'pb-1'}">
   {#if visible}
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
@@ -155,8 +163,7 @@ export async function ouvrir() {
     {:else if production.progress.montage}
       <p class="text-sm text-fg-muted">Garde ClipClap ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
     {:else if production.running}
-      {#if production.brouillon}<span class="text-sm font-semibold" role="status">Claude écrit la consigne vidéo de la scène {production.brouillon}</span>{/if}
-      <ArretProduction {apres} {video} />
+      <p class="text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</p>
     {:else if late}
       {const task = $derived(late)}
       {const state = $derived(production.st(task))}
@@ -229,7 +236,7 @@ export async function ouvrir() {
   {#if lot}
     <div class="flex flex-wrap items-center gap-x-cartes gap-y-2">
       <FichiersLot ids={lot.ids} />
-      {#if suite}<TempsRestant {...suite} depuis={lot.ids.length > 1 ? lot.since : undefined} />{/if}
+      {#if lot.ids.length > 1}<span class="text-xs text-fg-muted tabular-nums">Lot commencé à {clock(lot.since)}</span>{/if}
     </div>
   {/if}
   <ProblemList {problems} suite={reprise} late={production.running ? undefined : late} {onshow} />

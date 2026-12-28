@@ -46,7 +46,7 @@ let {
   head: { title: string; sub?: string };
   /** Les images attendent leur accord : la barre du bas porte l’action, l’en-tête et les compteurs se taisent. */
   validation?: boolean;
-  /** Étape Animation, vidéos encore à faire. */
+  /** Étape Animation, vidéos encore à faire. La file suit la production : le titre lui laisse alors sa hauteur. */
   animation?: boolean;
   onmontage?: () => void;
   rendu?: EtatMontage;
@@ -70,6 +70,7 @@ const heading = $derived(
         ? 'Suivi de la production'
         : head.title,
 );
+const discret = $derived(animation && production.running && !late && !problems.length);
 const J = $derived(production.jobs);
 const montage = window.studio?.montage;
 const active = $derived(Object.values(production.progress));
@@ -186,14 +187,14 @@ const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : n
 </script>
 
 {#if P}
-<section aria-label="Étape en cours" class="grid gap-bloc">
+<section aria-label="Étape en cours" class={discret ? 'contents' : 'grid gap-bloc'}>
   {#snippet rappel()}
     {#if production.state.copyMissing}
       <span class="font-semibold text-warning">Copie à terminer</span>
       <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
     {/if}
   {/snippet}
-  <StepHead {rappel} title={heading} sub={aide} subId={aide && aide === lot ? 'stepRetry' : undefined}>{#if libre && !validation && !enBas}{@render primary()}{/if}</StepHead>
+  <StepHead {rappel} {discret} title={heading} sub={aide} subId={aide && aide === lot ? 'stepRetry' : undefined}>{#if libre && !validation && !enBas}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}

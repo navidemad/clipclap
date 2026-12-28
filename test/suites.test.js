@@ -32,6 +32,9 @@ test('l’avertissement nomme tout ce que le film perd et compte les génératio
   expect(retire).toContain('les images des scènes 1 et 2, les vidéos des scènes 1 et 2 et la miniature');
   expect(ensuite).toContain('5 générations de plus');
   expect(ensuite).toContain('recréer le MP4');
+  // Sous l’image, une ligne suffit : la phrase longue attend la confirmation.
+  expect(suites('scene:1', jobs, tout).resume).toBe('L’image de la scène 2 et les vidéos des scènes 1 et 2 en dépendent.');
+  expect(suites('scene:3', jobs, tout).resume).toBe('La vidéo de la scène 3 en dépend.');
 });
 
 test('seul ce qui existe déjà est annoncé, et rien ne s’affiche quand rien ne dépend de l’image', () => {

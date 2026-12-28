@@ -46,7 +46,7 @@ let pick = $state('parfum humanoïde');
     <MediaProgress ligne live={{ id: 'char:1', title: 'Planche 1 sur 4 · Maëlle', stage: 'Demande envoyée à ChatGPT', habituel: 60000, limite: 900000, since: demoStart }} />
     {@render motif('Temps restant')}
     <TempsRestant recus={0} departs={[demoStart]} aVenir={8} video />
-    <TempsRestant recus={4} departs={[demoStart]} aVenir={4} mesure={240000} video depuis={demoStart} />
+    <TempsRestant recus={4} departs={[demoStart]} aVenir={4} mesure={240000} video />
   </section>
 
   <section class="{card} grid content-start gap-4" aria-labelledby="kMore">

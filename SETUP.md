@@ -114,7 +114,7 @@ L’IA choisie reçoit les échanges précédents et les images cochées. Si tu 
 
 Tu peux ouvrir un autre film pendant que ClipClap crée les images ou les vidéos du premier. ClipClap traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône de ClipClap près de l’horloge sur Windows, même si les notifications sont désactivées.
 
-Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter ClipClap**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
+Pour faire une pause, clique sur **Arrêter…**, puis choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter ClipClap**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
 
 </details>
 

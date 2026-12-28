@@ -59,15 +59,20 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await progress.getByRole('button', { name: /5 Montage/ }).click();
   await play.waitFor();
   await page.getByRole('button', { name: /terminée 4 Animation/ }).press('Enter');
-  // Toutes les actions de la scène sont des boutons : rien ne se cache dans un menu à cette étape.
-  await page.locator('#detail').getByRole('button', { name: 'Comparer une variante' }).waitFor();
-  assert.equal(await page.locator('#detail [aria-haspopup=menu]').count(), 0);
+  // Les actions de la vidéo sont des boutons. Celles de l’image, déjà validée, tiennent dans son menu.
+  await page.locator('#detail').getByRole('button', { name: 'Refaire la vidéo' }).first().waitFor();
+  assert.equal(await page.locator('#detail [aria-haspopup=menu]').count(), 1);
   const top = await page.locator('header.sticky').first().boundingBox();
   const detail = await page.locator('#detail').boundingBox();
   assert.ok(
     detail.y >= top.y + top.height && detail.y + detail.height <= (await page.evaluate(() => innerHeight)),
     'la scène reste entièrement visible sous le bandeau',
   );
+  // On vient juger des vidéos : le lecteur prend presque toute la hauteur, sans passer sous la file.
+  const lecteur = await page.locator('#detail video[id^=thumb-vid]').boundingBox();
+  const file = await page.getByRole('region', { name: 'Avancement' }).boundingBox();
+  assert.ok(lecteur.height > detail.height * 0.75 || lecteur.width > detail.width * 0.4, 'la vidéo est le plus grand élément de l’écran');
+  assert.ok(lecteur.y + lecteur.height <= file.y, 'la file ne recouvre pas les commandes du lecteur');
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
   await page.locator('#nextStep').click();
