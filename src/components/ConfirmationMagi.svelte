@@ -1,7 +1,8 @@
 <script lang="ts">
 import CreditCard from '@lucide/svelte/icons/credit-card';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import { prixDollars } from '@/lib/bilan';
+import { untrack } from 'svelte';
+import { prixDollars, tarifValide } from '@/lib/bilan';
 import { cause } from '@/lib/platform/electron';
 import type { PrixConfirmes } from '@/lib/platform/travaux';
 import { production } from '@/lib/production.svelte';
@@ -28,14 +29,34 @@ const risques = {
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
 let erreur = $state('');
+let alertes = $state<string[]>([]);
+let relu = $state(false);
+let controle = 0;
+const autorise = $derived(!!prix && (!alertes.length || relu));
 const total = $derived(prix ? Object.values(prix.usd).reduce((t, usd) => t + usd, 0) : 0);
+
+// Un prompt corrigé pendant le contrôle annule le devis et toute case déjà cochée.
+const version = $derived(
+  demande?.taches.map(({ n = 0 }) => {
+    const prompt = production.state.magi?.[n];
+    return [prompt?.texte, prompt?.source, production.urls[`scene:${n}`]];
+  }),
+);
 
 async function chiffrer() {
   const pour = demande;
   if (!pour) return;
+  const contenu = version;
+  const tour = ++controle;
+  const actuel = () => tour === controle && production.aConfirmer === pour && contenu === version;
   prix = undefined;
   erreur = '';
+  relu = false;
+  alertes = [];
   try {
+    const avis = await untrack(() => production.verifierAvantPrix(pour.taches));
+    if (!actuel()) return;
+    alertes = avis;
     const service = window.studio?.higgsfield;
     if (!service) throw new Error('Les vidéos Higgsfield sont disponibles dans l’application de bureau ClipClap.');
     // Une estimation par durée suffit : le prix ne dépend que des secondes.
@@ -43,27 +64,34 @@ async function chiffrer() {
     for (const { duration = 0 } of pour.taches)
       if (!parDuree.has(duration)) {
         const p = await service.estimer(duration, pour.moteur, pour.definition);
+        if (!actuel()) return;
         if ('code' in p) throw new Error(p.message);
+        if (!tarifValide(p.usd) || !(p.usd > 0)) throw new Error('Prix illisible. Redemande le prix.');
         parDuree.set(duration, p.usd);
       }
-    if (production.aConfirmer === pour)
+    if (actuel())
       prix = {
         moteur: pour.moteur,
         definition: pour.definition,
         usd: Object.fromEntries(pour.taches.map((j) => [j.id, parDuree.get(j.duration ?? 0) ?? 0])),
       };
   } catch (e) {
-    if (production.aConfirmer === pour) erreur = cause(e).message;
+    if (actuel()) erreur = cause(e).message;
   }
 }
 $effect(() => {
   if (!demande) return;
   dialog?.showModal();
   void chiffrer();
+  return () => {
+    controle++;
+  };
 });
 function confirmer() {
+  if (!autorise) return;
   const lancer = demande?.lancer;
   const accepte = $state.snapshot(prix);
+  prix = undefined;
   dialog?.close();
   if (accepte) void lancer?.(accepte);
 }
@@ -107,12 +135,26 @@ function confirmer() {
           </p>
         </div>
       {/if}
+      {#if alertes.length}
+        <div class="grid gap-2 rounded-control bg-input p-3">
+          <p class="font-semibold text-warning">À vérifier avant de payer · {alertes.length} {alertes.length > 1 ? 'points' : 'point'}</p>
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier des alertes du lot) -->
+          <ul aria-label="Points à vérifier avant de payer" tabindex="0" class="grid max-h-60 gap-1 overflow-y-auto text-sm wrap-anywhere">
+            {#each alertes as alerte (alerte)}<li>{alerte}</li>{/each}
+          </ul>
+          <p class="text-fg-muted">Pour corriger, annule et ouvre la scène. Ce contrôle est gratuit et ne modifie rien.</p>
+          <label class="flex min-h-8 items-center gap-2">
+            <input type="checkbox" class="size-5 shrink-0 accent-link" bind:checked={relu} />
+            J’ai vérifié ces points et je garde mes choix
+          </label>
+        </div>
+      {/if}
       {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
     </div>
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
       {#if erreur}<Button variant="primary" onclick={chiffrer}><RefreshCw size={16} aria-hidden="true" />Redemander le prix</Button>
-      {:else}<Button variant="primary" disabled={!prix} title={prix ? undefined : 'Attends le prix'} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
+      {:else}<Button variant="primary" disabled={!autorise} title={!prix ? 'Attends le prix' : !autorise ? 'Vérifie les points signalés' : undefined} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
     </div>
   </div>
 </Dialog>
