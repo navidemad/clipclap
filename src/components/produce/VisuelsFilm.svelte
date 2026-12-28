@@ -1,4 +1,5 @@
 <script lang="ts">
+import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import { type Job, production } from '@/lib/production.svelte';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { rangees, visuelOuvert } from '@/lib/visuels';
@@ -67,7 +68,7 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
   <div class="grid min-w-0 gap-cartes">
     <StepHead path="Visuels" title={production.imagesReady ? 'Tes visuels sont prêts' : 'Tes visuels'} sub="Choisis une image pour la refaire, la corriger ou reprendre une ancienne prise.">
       {#if !fini}<StoryboardDialog size="md" />{/if}
-      <Button onclick={onretour}>{fini ? 'Retour au montage' : 'Retour aux vidéos'}</Button>
+      <Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{fini ? 'Retour au montage' : 'Retour aux vidéos'}</Button>
     </StepHead>
     <!-- Côte à côte : la miniature reste visible sans défiler, même sous une longue liste d’images. -->
     <div class="flex items-start gap-sections">

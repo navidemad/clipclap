@@ -25,6 +25,29 @@ test('même avec 40 scènes, Tab rejoint la scène choisie puis sort du film, le
   }
 });
 
+// Remarque d’un créateur : l’alerte posée sous une vignette décalait son texte, et les répliques étaient coupées à trois lignes.
+test('l’alerte reste sur l’image et la réplique se lit en entier sous chaque scène', async () => {
+  const target = document.createElement('div');
+  const line = 'Une réplique bien plus longue que trois lignes. '.repeat(6).trim();
+  const scene = { dur: 6, img: 'ready', vid: 'ready', image: '/x', line };
+  const shots = [
+    { ...scene, n: 1, warning: true },
+    { ...scene, n: 2 },
+  ];
+  const app = mount(FilmStrip, { target, props: { shots, selected: 1 } });
+  try {
+    await tick();
+    const [signalee, saine] = target.querySelectorAll('[aria-label="Scènes"] button');
+    expect(signalee.querySelector('img').parentElement.textContent).toContain('À regarder');
+    expect(signalee.children).toHaveLength(saine.children.length);
+    const texte = signalee.lastElementChild;
+    expect(texte.textContent).toBe(line);
+    expect(texte.className).not.toMatch(/line-clamp|truncate/);
+  } finally {
+    await unmount(app);
+  }
+});
+
 // Un mot ajouté au lancement agrandit le badge et pousse son voisin : la vignette bouge à chaque scène produite.
 test('une génération en cours garde le libellé du badge, seules l’icône et la couleur changent', async () => {
   const target = document.createElement('div');

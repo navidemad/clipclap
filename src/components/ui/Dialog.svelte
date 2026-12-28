@@ -4,7 +4,7 @@ import type { HTMLDialogAttributes } from 'svelte/elements';
 import { dialogFocus } from '../dialogFocus';
 import Button from './Button.svelte';
 
-// Cinq largeurs pour neuf usages : le nom dit l’usage, la valeur vient de la même liste (DESIGN.md, section 5).
+// Six largeurs pour dix usages : le nom dit l’usage, la valeur vient de la même liste (DESIGN.md, section 5).
 const widths = {
   compact: 'max-w-[440px]',
   short: 'max-w-[560px]',
@@ -15,6 +15,8 @@ const widths = {
   wide: 'max-w-[880px]',
   gallery: 'max-w-[880px]',
   comparison: 'max-w-[1040px]',
+  // Cinq vignettes côte à côte, ou deux textes à comparer.
+  atelier: 'max-w-[min(1400px,94vw)]',
   // La fenêtre épouse son image : pas de bandes vides autour d’une planche étroite.
   image: 'max-w-[90vw] min-w-[420px] w-min',
 };

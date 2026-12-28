@@ -190,6 +190,8 @@ import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectCard from './ProjectCard.svelte';
 import AlerteScene from './produce/AlerteScene.svelte';
+import AttenteIA from './produce/AttenteIA.svelte';
+import ComparerTexte from './produce/ComparerTexte.svelte';
 import EnvoiTelephone from './produce/EnvoiTelephone.svelte';
 import Essai from './produce/Essai.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
@@ -483,6 +485,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
     <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
       clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
+    {@render motif('Retouche par l’IA')}
+    <p class={hint}>L’IA ne remplace jamais un texte : le créateur compare, puis accepte ou garde le sien.</p>
+    <AttenteIA titre="Claude prépare une proposition" depuis={Date.now()} onarreter={()=>toast('Exemple du kit, rien à arrêter')} />
+    <ComparerTexte auteur="Claude" changements="Inès pose le marteau avant de parler."
+      avant="CLIP: INÈS raises a hammer above the crate and speaks." apres="CLIP: INÈS puts the hammer down on the crate and speaks." />
     {@render motif('Essai d’une scène')}
     <ul class="grid grid-cols-3 gap-controle">
       <Essai essai={{n:1,titre:'La robe volée',duree:6,apprend:['si les voix te plaisent','si le début donne envie de rester'],conseille:true}} job={{ id: 'vid:1', group: 'scene', n: 1, lane: 'grok', kind: 'video', label: 'Vidéo, scène 1', prompt: '', refs: [], out: 'video:1', file: '' }} prix={0.6} onselect={()=>{}} />

@@ -1,4 +1,7 @@
 <script lang="ts">
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import Eye from '@lucide/svelte/icons/eye';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { desktop } from '@/lib/bureau.svelte';
 import { codeTache } from '@/lib/erreurs';
 import { type Job, production } from '@/lib/production.svelte';
@@ -9,7 +12,18 @@ import Button from '../ui/Button.svelte';
 import ModifierScene from './ModifierScene.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
-let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
+// `suite` : à l’étape Animation, relancer le reste du film se propose ici, une fois la cause lue, et nulle part ailleurs.
+let {
+  problems,
+  late,
+  suite,
+  onshow,
+}: {
+  late?: Job;
+  problems: ReturnType<typeof problemGroups<Job>>;
+  suite?: { label: string; detail: string; run: () => void };
+  onshow: (job: Job) => void;
+} = $props();
 </script>
 
 
@@ -48,7 +62,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
           {#if fix?.action === 'connect'}
             {const checking = $derived(Object.values(production.conn).includes('checking'))}
             <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(site); if (production.conn[site]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
-              {checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
+              <RefreshCw size={14} aria-hidden="true" />{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
             </Button>
           {/if}
           {#if fix}
@@ -59,12 +73,18 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
               id={fix.action === 'collect' ? `recover-${j.id}` : undefined} size="sm" class="shrink-0"
               disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : fix.action==="retry"?`retryCost-${j.id}`:undefined} aria-label={retryScene ? undefined : `${label} · ${j.label}`}
               title={fix.action === 'collect' && production.running ? 'Une production est en cours : attends la fin, ou clique sur Arrêter' : fix.label}
-              onclick={() => applyRemedy(j, fix)}>{label}</Button>
+              onclick={() => applyRemedy(j, fix)}>{#if fix.action === 'retry'}<RefreshCw size={16} aria-hidden="true" />{/if}{label}</Button>
           {/if}
-          <Button variant="ghost" size="sm" class="shrink-0" aria-label="{j.n ? 'Voir la scène' : 'Voir'} · {j.label}" onclick={() => onshow(j)}>{j.n ? 'Voir la scène' : 'Voir'}</Button>
+          <Button variant="ghost" size="sm" class="shrink-0" aria-label="{j.n ? 'Voir la scène' : 'Voir'} · {j.label}" onclick={() => onshow(j)}><Eye size={16} aria-hidden="true" />{j.n ? 'Voir la scène' : 'Voir'}</Button>
           </div>
         </li>
       {/each}
     </ul>
+    {#if suite}
+      <div class="mt-3 flex flex-wrap items-center gap-bloc border-t border-border-strong pt-3">
+        <p id="stepRetry" class="min-w-0 flex-1 text-sm text-fg-muted">{suite.detail}</p>
+        <Button id="nextStep" variant="primary" aria-haspopup="dialog" aria-describedby="stepRetry" onclick={suite.run}><Clapperboard size={16} aria-hidden="true" />{suite.label}</Button>
+      </div>
+    {/if}
   </details>
 {/if}

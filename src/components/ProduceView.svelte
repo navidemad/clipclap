@@ -159,6 +159,7 @@ const shots = $derived(
 const problems = $derived(production.problemes);
 filmTitle(() => ({ title: P?.title ?? '', problem: !!problems.length, running: production.running }));
 let file = $state<FileProduction>();
+let statut = $state<ProduceStatus>();
 export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
@@ -182,7 +183,7 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    <ProduceStatus bind:this={statut} head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
     {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
@@ -245,7 +246,7 @@ function show(j: Job) {
     {/if}
   {/if}
   {#if aValider}<BarreValidation {galerie} />{/if}
-  <FileProduction bind:this={file} {title} {rendu} {late} {problems} {onview} onshow={show} />
+  <FileProduction bind:this={file} {title} {rendu} {late} {problems} suite={statut?.suite()} {onview} onshow={show} />
 {/if}
 
 <TikTokPreview

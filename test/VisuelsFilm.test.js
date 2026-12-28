@@ -88,7 +88,7 @@ test('à côté d’un grand visuel, chaque action est un bouton visible et aucu
   const textes = [...fiche().querySelectorAll('button')].filter((b) => !b.closest('dialog')).map((b) => b.textContent.trim());
   for (const action of [
     'Refaire',
-    'Corriger la consigne',
+    'Corriger avec l’IA',
     'Télécharger',
     'Comparer une variante',
     'Copier la consigne',
@@ -117,7 +117,7 @@ test('images à valider : l’accord est en bas, une seule fois, et le menu d’
     .map((b) => b.getAttribute('aria-label'));
   expect(visibles).toEqual(['Agrandir : Image de départ, scène 1', 'Plus d’actions · Image de départ, scène 1']);
   const menu = premiere.querySelector('[role=menu]').textContent;
-  for (const action of ['Télécharger', 'Corriger la consigne', 'Remplacer par un fichier', 'Compte pour une génération de plus'])
+  for (const action of ['Télécharger', 'Corriger avec l’IA', 'Remplacer par un fichier', 'Compte pour une génération de plus'])
     expect(menu).toContain(action);
   const accord = vi.spyOn(production, 'approveImages').mockResolvedValue();
   bouton('Valider ces 4 images').click();

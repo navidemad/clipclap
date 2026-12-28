@@ -1,5 +1,7 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import Eye from '@lucide/svelte/icons/eye';
+import Play from '@lucide/svelte/icons/play';
 import { type Essai as Choix, essais } from '@/lib/essais';
 import { type Job, production } from '@/lib/production.svelte';
 import { settings } from '@/lib/settings.svelte';
@@ -80,8 +82,8 @@ $effect(() => {
 
 {#if essaiVoix && clip}
   <div class="flex flex-wrap items-center gap-3">
-    <Button onclick={() => clip && onview(clip, true)}>Écouter la scène {essaiVoix.n}</Button>
-    <Button variant="ghost" onclick={() => essaiVoix && onshow(essaiVoix)}>Voir la scène pour la refaire</Button>
+    <Button onclick={() => clip && onview(clip, true)}><Play size={16} aria-hidden="true" />Écouter la scène {essaiVoix.n}</Button>
+    <Button variant="ghost" onclick={() => essaiVoix && onshow(essaiVoix)}><Eye size={16} aria-hidden="true" />Voir la scène pour la refaire</Button>
     <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
   </div>
 {/if}

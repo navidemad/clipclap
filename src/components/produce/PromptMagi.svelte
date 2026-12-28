@@ -1,5 +1,10 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import Copy from '@lucide/svelte/icons/copy';
+import Save from '@lucide/svelte/icons/save';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import Square from '@lucide/svelte/icons/square';
+import Undo2 from '@lucide/svelte/icons/undo-2';
 import { untrack } from 'svelte';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
@@ -69,7 +74,7 @@ async function copier() {
 }
 </script>
 
-<details class="group rounded-md bg-app p-2" bind:open={ouvert}>
+<details class="group rounded-md bg-app p-3" bind:open={ouvert}>
   <summary class={voletTitre}>
     <h3 class="font-semibold">Prompt Higgsfield</h3>
     <span class="grow text-xs text-fg-muted">{enCours ? 'Écriture en cours' : !prompt ? 'À écrire' : aJour ? '✓ Prêt' : '! À réécrire'}</span>
@@ -79,7 +84,7 @@ async function copier() {
     {#if enCours}
       <Notice tone="info" title="{ia} écrit le prompt">
         <p>Il regarde les images de la scène {n}{enCours.total > 1 ? ` (${enCours.fait + 1} sur ${enCours.total})` : ''}. Aucune vidéo n’est demandée.</p>
-        {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}>Arrêter</Button>{/snippet}
+        {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}><Square size={14} aria-hidden="true" />Arrêter</Button>{/snippet}
         {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(enCours.depuis, now)}</p>{/snippet}
       </Notice>
     {:else}
@@ -98,16 +103,16 @@ async function copier() {
       {/if}
       <div class="flex flex-wrap items-center gap-2">
         {#if change}
-          <Button size="sm" onclick={enregistrer}>Enregistrer mes retouches</Button>
-          <Button size="sm" variant="ghost" onclick={() => { retouche = undefined; refus = ''; }}>Annuler mes retouches</Button>
+          <Button size="sm" onclick={enregistrer}><Save size={16} aria-hidden="true" />Enregistrer mes retouches</Button>
+          <Button size="sm" variant="ghost" onclick={() => { retouche = undefined; refus = ''; }}><Undo2 size={14} aria-hidden="true" />Annuler mes retouches</Button>
           <span class={hint}>La prochaine vidéo de cette scène suivra ton texte.</span>
         {:else if confirmer}
-          <Button size="sm" variant="danger" onclick={ecrire}>Remplacer mon texte</Button>
-          <Button size="sm" variant="ghost" onclick={garder}>Garder mon texte</Button>
+          <Button size="sm" variant="danger" onclick={ecrire}><Sparkles size={14} aria-hidden="true" />Remplacer mon texte</Button>
+          <Button size="sm" variant="ghost" onclick={garder}><Undo2 size={14} aria-hidden="true" />Garder mon texte</Button>
         {:else}
-          {#if prompt}<Button size="sm" onclick={copier}>Copier pour l’utiliser ailleurs</Button>{/if}
+          {#if prompt}<Button size="sm" onclick={copier}><Copy size={16} aria-hidden="true" />Copier pour l’utiliser ailleurs</Button>{/if}
           <Button size="sm" aria-describedby="{uid}-ecrire" disabled={!!attente || !!ecriture} title={attente || (ecriture ? 'Attends la fin de l’écriture en cours.' : undefined)}
-            onclick={() => { if (prompt?.modifie) confirmer = true; else void ecrire(); }}>{prompt ? `Réécrire avec ${ia}` : 'Écrire le prompt'}</Button>
+            onclick={() => { if (prompt?.modifie) confirmer = true; else void ecrire(); }}><Sparkles size={16} aria-hidden="true" />{prompt ? `Réécrire avec ${ia}` : 'Écrire le prompt'}</Button>
           <span id="{uid}-ecrire" class={hint}>{attente && !prompt ? attente : `${ia} regarde les images de la scène et propose un ${prompt ? 'nouveau ' : ''}texte, avec ton abonnement. Aucune vidéo n’est demandée.`}</span>
         {/if}
       </div>

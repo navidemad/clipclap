@@ -1,4 +1,6 @@
 <script lang="ts">
+import CreditCard from '@lucide/svelte/icons/credit-card';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { prixDollars } from '@/lib/bilan';
 import { cause } from '@/lib/platform/electron';
 import type { PrixConfirmes } from '@/lib/platform/travaux';
@@ -16,12 +18,12 @@ const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
 const nombre = $derived(demande?.taches.length ?? 0);
 const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches) : 1);
 const choix = [1, 2, 3] as const;
-// Ce qu’on gagne, puis ce qu’on risque. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
+// Ce qu’on risque, en une ligne. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
 // qui déçoit, autant de vidéos que le nombre choisi sont déjà parties.
 const risques = {
-  1: 'Une par une : c’est le plus long, mais si une scène te déçoit et que tu arrêtes, une seule autre vidéo est déjà partie et payée.',
-  2: 'Deux ensemble au plus : c’est plus rapide, mais si une scène te déçoit et que tu arrêtes, deux autres vidéos peuvent déjà être parties et payées.',
-  3: 'Trois ensemble au plus : c’est le plus rapide, mais si une scène te déçoit et que tu arrêtes, trois autres vidéos peuvent déjà être parties et payées.',
+  1: 'Le plus long. Si une scène te déçoit, une seule autre vidéo est déjà payée.',
+  2: 'Plus rapide. Si une scène te déçoit, deux autres vidéos peuvent déjà être payées.',
+  3: 'Le plus rapide. Si une scène te déçoit, trois autres vidéos peuvent déjà être payées.',
 } as const;
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
@@ -72,14 +74,20 @@ function confirmer() {
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
       <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s{demande?.moteur === 'wan' ? ` · ${demande.definition}` : ''}</p>
+      <!-- Le bouton porte déjà le montant : seul un lecteur d’écran a besoin de l’entendre arriver. -->
+      <p aria-live="polite" class="sr-only">{prix ? prixDollars(total) : erreur ? '' : 'Calcul du prix…'}</p>
       {#if nombre > 1}
-        <p aria-live="polite" class="text-lg font-semibold tabular-nums">{prix ? prixDollars(total) : erreur ? 'Prix indisponible' : 'Calcul du prix…'}</p>
-        <p>Higgsfield débitera ton compte de ce montant au plus : une promotion en cours n’est pas déduite ici. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, ClipClap s’arrête.</p>
-        <p>Les images de ces scènes, les planches et le prompt partiront chez Higgsfield.</p>
         {#if !refaites}<p>Pour relire les prompts avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de chaque scène.</p>{/if}
+        <details class="text-xs text-fg-muted">
+          <summary class="w-fit cursor-pointer text-link">Ce qui est facturé et envoyé</summary>
+          <ul class="mt-1 grid list-disc gap-1 pl-5">
+            <li>Le montant est un maximum : une promotion en cours n’est pas déduite.</li>
+            <li>Une vidéo en échec ou refusée n’est pas facturée.</li>
+            <li>Si le prix augmente avant l’envoi, ClipClap s’arrête.</li>
+            <li>Les images de ces scènes, les planches et les prompts partent chez Higgsfield.</li>
+          </ul>
+        </details>
       {:else}
-        <!-- Le bouton porte déjà le montant : seul un lecteur d’écran a besoin de l’entendre arriver. -->
-        <p aria-live="polite" class="sr-only">{prix ? prixDollars(total) : erreur ? '' : 'Calcul du prix…'}</p>
         <p class="text-fg-muted">L’image, les planches et le prompt partent chez Higgsfield.</p>
       {/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
@@ -103,8 +111,8 @@ function confirmer() {
     </div>
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
-      {#if erreur}<Button variant="primary" onclick={chiffrer}>Redemander le prix</Button>
-      {:else}<Button variant="primary" disabled={!prix} title={prix ? undefined : 'Attends le prix'} onclick={confirmer}>{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
+      {#if erreur}<Button variant="primary" onclick={chiffrer}><RefreshCw size={16} aria-hidden="true" />Redemander le prix</Button>
+      {:else}<Button variant="primary" disabled={!prix} title={prix ? undefined : 'Attends le prix'} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
     </div>
   </div>
 </Dialog>
