@@ -1,19 +1,16 @@
 <script lang="ts">
-import type { ComponentProps } from 'svelte';
 import { filmPret, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { styleSousTitres } from '@/lib/mix';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
-import { qualitySummary } from '@/lib/quality';
+import { qualitySummary, type Reviewed } from '@/lib/quality';
 import FilmPlayer from '../FilmPlayer.svelte';
 import FilmSummary from '../FilmSummary.svelte';
 import MusicLibrary from '../MusicLibrary.svelte';
-import type QualityReview from '../QualityReview.svelte';
 import StepHead from '../StepHead.svelte';
 import { card, hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
-import Switch from '../ui/Switch.svelte';
 import Deliverables from './Deliverables.svelte';
 import FilmExporte from './FilmExporte.svelte';
 import MontageManuel from './MontageManuel.svelte';
@@ -31,7 +28,7 @@ let {
   onprofil,
 }: {
   rendu?: EtatMontage;
-  clips: ComponentProps<typeof QualityReview>['clips'];
+  clips: Reviewed[];
   outLabel: string;
   selected: number;
   onmontage: () => void;
@@ -44,7 +41,6 @@ const film = $derived(rendu?.film);
 // Après un échec, l’ancien film reste lisible, mais le recréer passe avant l’envoi.
 const pret = $derived(!!film && !rendu?.erreur && !enCours);
 const { pending, flagged, total } = $derived(qualitySummary(clips));
-let habillage = $state(true);
 </script>
 
 {#snippet creer(principal: boolean)}
@@ -54,7 +50,6 @@ let habillage = $state(true);
 
 <section class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(260px,calc((100dvh-390px)*9/16),520px)]" aria-label="Export du film">
   <StepHead path={stepPath(etape)} title={enCours ? 'Suivi du montage' : pret ? filmPret.title : stepTitles[etape]} sub={pret ? filmPret.sub : enCours ? 'Le rendu continue même si tu quittes cet écran.' : undefined}>
-    <Switch label="Habillage TikTok" bind:checked={habillage} />
     <Button onclick={onmontage}>Retour au montage</Button>
     {#if !enCours}{@render creer(!pret)}{/if}
   </StepHead>
@@ -66,8 +61,8 @@ let habillage = $state(true);
   <MontagePanel {rendu} d3 />
   <div class="grid grid-cols-[var(--lecteur)_minmax(0,1fr)] items-start gap-sections">
     <section class="sticky top-sous-bandeau" aria-label={film ? 'Dernier montage' : 'Lecture du film'}>
-      {#if film}{#key film.jeton}<FilmExporte {film} {habillage} />{/key}
-      {:else}<FilmPlayer inline duree={false} {habillage} bind:selected />{/if}
+      {#if film}{#key film.jeton}<FilmExporte {film} habillage />{/key}
+      {:else}<FilmPlayer inline duree={false} bind:selected />{/if}
     </section>
     <div class="grid min-w-0 grid-cols-1 gap-cartes">
       {#if film}<PublierTikTok principal={pret} {onprofil} />

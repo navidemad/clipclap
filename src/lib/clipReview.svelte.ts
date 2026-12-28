@@ -4,6 +4,7 @@ import { production } from './production.svelte';
 import type { Reviewed } from './quality';
 import { Quality } from './quality.svelte';
 import { avisVideo, estGardee } from './relecture';
+import { renderStatus } from './renderStatus.svelte';
 import { Verification } from './verification.svelte';
 import { texteAlerte, visualTakes } from './visual';
 import { VisualReview } from './visual.svelte';
@@ -40,7 +41,16 @@ export function clipReview() {
     })),
   );
   $effect(() => quality.watch(clips));
-  $effect(() => dialogues.watch(clips));
+  // Une vidéo déjà écoutée ne se réécoute pas après un redémarrage.
+  $effect(() => {
+    const { avis } = production.state;
+    const connus = clips.flatMap(({ n, url }) => {
+      const connu = avis?.[`dialogue:${n}`];
+      if (!url || !connu?.ecoute || connu.source !== url) return [];
+      return [[url, { speech: $state.snapshot(connu.ecoute), accepted: estGardee(avis, `video:${n}`, url) }] as const];
+    });
+    dialogues.watch(clips, Object.fromEntries(connus));
+  });
   const reviewed = $derived(
     clips.map((c): Reviewed => {
       const report = c.url ? quality.reports[c.url] : undefined;
@@ -58,9 +68,18 @@ export function clipReview() {
       return { ...c, findings, dialogue, report: { ...report, warnings: alertes } };
     }),
   );
-  const verification = new Verification(visual, () => reviewed);
+  // Un avis enregistré pendant le rendu ferait échouer le MP4 : le montage relit le film avant de livrer.
+  const rendu = renderStatus();
+  const verification = new Verification(
+    visual,
+    () => reviewed,
+    () => !!rendu()?.etape || !!production.progress.montage,
+  );
+  $effect(() => {
+    if (verification.bloquee) untrack(() => verification.couper());
+  });
   $effect(() => () => {
-    verification.arreter();
+    verification.couper();
     visual.stop();
     dialogues.stop();
   });

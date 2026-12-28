@@ -13,7 +13,7 @@ export interface Sources {
   coupes?: (Bornes | undefined)[];
   mix: Mix;
   srt: string;
-  /** Mêmes répliques, mot par mot ou avec des scènes déplacées. Absent si le SRT suffit. */
+  /** Mêmes répliques, mot par mot : c’est ce fichier que FFmpeg incruste. Sans lui, le SRT part en piste séparée et le film le dit. */
   ass?: string;
 }
 type Outils = { ffmpeg: string; ffprobe: string; police: string };
@@ -108,7 +108,6 @@ export async function rendre<T>(
 ) {
   signal.throwIfAborted();
   const { clips, coupes = [], srt, ass = '' } = sources;
-  const mix = { ...sources.mix, mots: !!ass, positions: undefined };
   if (!clips.length || clips.length > 500 || typeof srt !== 'string' || srt.length > 1_000_000)
     throw new Error('Vérifie les scènes et les sous-titres du film.');
   const mesures: { taille: number; duree: number }[] = [];
@@ -165,19 +164,24 @@ export async function rendre<T>(
     const filtres = await ff('-filters');
     if (!codecs.includes(' libx264 ') || !codecs.includes(' aac '))
       throw new Error('Les outils de montage sont incomplets. Réinstalle-les.');
-    const sousTitres: SousTitres = !srt.trim() ? 'aucun' : !sansIncrustation && filtres.includes(' subtitles ') ? 'incrustes' : 'separes';
+    // Une demande d’une ancienne version peut n’avoir que le SRT : une piste séparée, annoncée comme telle, plutôt qu’un film muet de texte.
+    const sousTitres: SousTitres = !srt.trim()
+      ? 'aucun'
+      : ass.trim() && !sansIncrustation && filtres.includes(' subtitles ')
+        ? 'incrustes'
+        : 'separes';
     const incruster = sousTitres === 'incrustes';
     if (incruster) {
       // libass charge tout le dossier de polices : il ne contient que la nôtre.
       await mkdir(join(travail, 'polices'));
       await copyFile(outils.police, join(travail, POLICE.fichier));
-      if (ass) await writeFile(join(travail, 'sous-titres.ass'), ass);
+      await writeFile(join(travail, 'sous-titres.ass'), ass);
     }
-    if (sousTitres === 'separes' || (incruster && !ass)) await writeFile(join(travail, 'sous-titres.srt'), '\uFEFF' + srt);
+    if (sousTitres === 'separes') await writeFile(join(travail, 'sous-titres.srt'), '\uFEFF' + srt);
     // Fin de la préparation puis de l’assemblage, en pourcentage du temps de rendu.
     const [prepare, assemble] = incruster ? [88, 94] : [81, 89];
     let images = 0;
-    const plan = planMontage(mix);
+    const plan = planMontage(sources.mix);
     for (const [i, chemin] of clips.entries()) {
       const preparer = (part: number) =>
         annoncer(`Préparation de la scène ${i + 1} sur ${clips.length}`, (prepare * (i + part)) / clips.length);

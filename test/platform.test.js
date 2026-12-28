@@ -155,19 +155,17 @@ test('les trois sorties doivent passer par le contrôle vidéo et audio avant le
   }
 });
 
-test('le style choisi arrive dans les deux scripts, et l’ancienne musique d’un film n’y entre jamais', () => {
+test('un ancien réglage ne change plus les scripts, et l’ancienne musique d’un film n’y entre jamais', () => {
   // La musique s’ajoute dans TikTok. Un MP4 qui en contient une expose le créateur à une réclamation de droits.
-  const options = { ...defaultMix, mots: false, font: 13, marginV: 100, outline: 2, yellow: true };
-  const ancien = { ...options, music: 'wav', volume: 20, duck: true, fade: true };
+  // La couleur et l’affichage viennent du fichier ASS : jaune ou phrases entières ne ramènent pas le SRT dans l’image.
+  const ancien = { ...defaultMix, mots: false, yellow: true, music: 'wav', volume: 20, duck: true, fade: true };
   const scripts = montage(['01-scene.mp4'], true, ancien);
   for (const script of Object.values(scripts)) {
-    expect(script).toContain('FontSize=16.29');
-    expect(script).toContain('MarginV=100');
-    expect(script).toContain('PrimaryColour=&H0000FFFF');
+    expect(script).not.toMatch(/subtitles=|force_style/);
     expect(script).toContain('-map 0:v:0 -map 1:a:0 -c:v copy');
     expect(script).not.toMatch(/musique|amix|sidechain/);
   }
-  expect(scripts).toEqual(montage(['01-scene.mp4'], true, options));
+  expect(scripts).toEqual(montage(['01-scene.mp4']));
 });
 
 test('les scripts vérifient le contenu des deux intermédiaires avant de les reprendre', () => {

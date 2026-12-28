@@ -7,7 +7,6 @@ import Lot from '../src/components/produce/Lot.svelte';
 import MontageManuel from '../src/components/produce/MontageManuel.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import SceneAnimation from '../src/components/produce/SceneAnimation.svelte';
-import QualityReview from '../src/components/QualityReview.svelte';
 import { activity } from '../src/lib/feedback.svelte';
 import { stepOf } from '../src/lib/filmSteps';
 import { production } from '../src/lib/production.svelte';
@@ -345,32 +344,6 @@ test('la première alerte ne doit pas faire passer une analyse en cours pour le 
   }
 });
 
-test('une alerte de montage mène au contrôle sans lancer le montage', async () => {
-  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
-  production.state = { jobs: {} };
-  production.buildJobs();
-  production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
-  const prepare = vi.spyOn(production, 'exportMontage').mockResolvedValue();
-  const target = document.createElement('div');
-  const app = mount(QualityReview, {
-    target,
-    props: { clips: [{ n: 1, title: 'Essai', url: 'clip', report: { warnings: ['Durée'] } }], onscene: vi.fn() },
-  });
-  try {
-    await tick();
-    const button = target.querySelector('[aria-haspopup="dialog"]');
-    expect(target.textContent).toContain('1 vidéo à vérifier');
-    expect(button.textContent).toContain('Contrôle qualité');
-    button.click();
-    expect(target.querySelector('dialog[open]')).toBeTruthy();
-    expect(prepare).not.toHaveBeenCalled();
-  } finally {
-    await unmount(app);
-    vi.restoreAllMocks();
-    production.ready = {};
-  }
-});
-
 test('le titre de la première section dit si un geste est attendu, s’il faut patienter ou si la suite peut partir', async () => {
   // Sans cadre autour de la section, son titre est le premier repère en revenant sur le film.
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
@@ -579,7 +552,7 @@ test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers
     expect(detail.querySelector('[role=menu]')).toBeNull();
     const actions = [...detail.querySelectorAll('button')].map((b) => b.textContent.trim());
     for (const action of ['Comparer une variante', 'Copier la consigne', 'Remplacer par un fichier']) expect(actions).toContain(action);
-    expect(target.textContent).not.toMatch(/Raccords du scénario|Rythme des dialogues|Musique et sous-titres|Planches des personnages/);
+    expect(target.textContent).not.toMatch(/Raccords du scénario|Rythme des dialogues|Sous-titres et coupe|Planches des personnages/);
     expect(target.querySelector('#tFiles, #tChars, [aria-label="Vidéos signalées"]')).toBeNull();
     production.state.copyMissing = true;
     await tick();

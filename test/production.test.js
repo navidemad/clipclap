@@ -323,7 +323,7 @@ test('le montage réécrit tous les clips du film, dont le WebM, avant les scrip
 test('un ancien film avec musique s’ouvre, se règle et s’exporte sans elle, et garde son fichier jusqu’à sa suppression', async () => {
   const id = p.pkg.id;
   const piste = p.full('music');
-  const ancien = { font: 12, marginV: 85, outline: 1, yellow: true, music: 'mp3', volume: 15, duck: true, fade: true };
+  const ancien = { font: 9, marginV: 85, outline: 1, yellow: true, mots: false, music: 'mp3', volume: 15, duck: true, fade: true };
   records.set(`state${id}`, { jobs: {}, mix: ancien, musicTitle: 'piste.mp3' });
   records.set(`media${piste}`, new Blob(['piste']));
   for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
@@ -333,9 +333,14 @@ test('un ancien film avec musique s’ouvre, se règle et s’exporte sans elle,
     await p.open(id);
     await p.exportMontage();
     expect(p.montageError).toBe('');
+    // Ouvrir et exporter ne réécrivent pas l’ancien réglage : seul un enregistrement le remplace.
+    expect(records.get(`state${id}`).mix).toEqual(ancien);
+    const ass = await out.mock.calls.find(([name]) => name === 'sous-titres.ass')[1].text();
+    expect(ass).toMatch(/^Dialogue: .*,Mots,/m);
+    expect(ass).not.toContain('&H0000FFFF');
     expect(out.mock.calls.map(([name]) => name).filter((name) => /musique/.test(name))).toEqual([]);
-    expect(await p.setMix({ ...p.mix, yellow: false })).toBe(true);
-    expect(records.get(`state${id}`).mix).toEqual({ font: 12, marginV: 85, outline: 1, yellow: false, mots: true, couper: true });
+    expect(await p.setMix(p.mix)).toBe(true);
+    expect(records.get(`state${id}`).mix).toEqual({ font: 10, marginV: 85, outline: 1, couper: true });
     expect(records.get(`state${id}`)).not.toHaveProperty('musicTitle');
     // Effacer un fichier du créateur sans qu’il l’ait demandé serait irréversible.
     expect(records.has(`media${piste}`)).toBe(true);
@@ -1200,35 +1205,6 @@ test('arrêter Grok ferme le port et conserve la demande en vol sans lancer la s
   expect(p.state.jobs['vid:1']).toMatchObject({ st: 'err', pendingResult: true, request: { id: grok.mock.calls[0][0].requestId } });
 });
 
-test('le calage collectif préserve une correction manuelle et continue après un dialogue différent', async () => {
-  const speech = await import('../src/lib/speech');
-  const heard = vi
-    .spyOn(speech, 'recognize')
-    .mockResolvedValueOnce({ chunks: [{ text: 'Désolé', timestamp: [1, 3] }] })
-    .mockResolvedValueOnce({ chunks: [{ text: 'C’était toi depuis le début', timestamp: [1, 4] }] });
-  try {
-    for (const n of [1, 2, 3]) {
-      p.ready['video:' + n] = true;
-      records.set('media' + p.full('video:' + n), new Blob(['clip']));
-    }
-    const manual = [{ start: 1, end: 2 }];
-    p.state.timings = { 'video:1': manual };
-    p.state.exported = 1;
-    const message = await p.alignFilm(new AbortController().signal, () => {});
-    expect(heard).toHaveBeenCalledTimes(2);
-    expect(message).toContain('2');
-    const before = p.manualTiming;
-    await p.setTiming(2, [{ start: 1, end: 0 }]);
-    expect(p.manualTiming).toBe(before);
-    expect(p.state.timings).toEqual({ 'video:1': manual, 'video:3': [{ start: 1, end: 4 }] });
-    await p.setTiming(2, manual);
-    expect(p.manualTiming).toBeGreaterThan(before);
-    expect(p.state.exported).toBeUndefined();
-  } finally {
-    heard.mockRestore();
-  }
-});
-
 test('le film créé sans calage reçoit les sous-titres estimés sur les voix, et une vidéo illisible ne bloque pas le montage', async () => {
   const speech = await import('../src/lib/speech');
   const pcm = new Float32Array(16000 * 6).fill(0.1, 16000 * 2, 16000 * 3);
@@ -1252,23 +1228,21 @@ test('le film créé sans calage reçoit les sous-titres estimés sur les voix, 
     const lectures = lu.mock.calls.length;
     await p.creerFilm();
     expect(lu).toHaveBeenCalledTimes(lectures);
-    p.state.mix = { ...p.mix, mots: false };
-    await p.creerFilm();
-    expect(lancer.mock.calls.at(-1)[0].ass).toBeUndefined();
-    // Une scène déplacée doit l’être aussi en phrases entières, et elle seule.
+    // Une scène déplacée l’est seule.
     p.state.mixAt = 5;
     p.state.exported = 1;
     expect(await p.setPosition(2, 120)).toBe(true);
-    await p.creerFilm();
-    const marges = [...lancer.mock.calls.at(-1)[0].ass.matchAll(/,Phrases,,0,0,(\d+),,/g)].map((m) => m[1]);
-    expect(marges.filter((m) => m === '120')).toHaveLength(1);
-    expect(marges.filter((m) => m !== '120').every((m) => m === '0')).toBe(true);
+    const marges = async () => {
+      await p.creerFilm();
+      const lignes = lancer.mock.calls.at(-1)[0].ass.matchAll(/,Mots,,0,0,(\d+),,/g);
+      return new Set([...lignes].map((m) => m[1]));
+    };
+    expect(await marges()).toEqual(new Set(['0', String(Math.round((120 * 1280) / 288))]));
     // Les fichiers déjà exportés ne correspondent plus, mais ce réglage d’une scène ne devient pas le style des prochains films.
     expect(records.get(`state${p.pkg.id}`)).not.toHaveProperty('exported');
     expect(records.get(`state${p.pkg.id}`)).toMatchObject({ mixAt: 5, mix: { positions: { 2: 120 } } });
     await p.setPosition(2);
-    await p.creerFilm();
-    expect(lancer.mock.calls.at(-1)[0].ass).toBeUndefined();
+    expect(await marges()).toEqual(new Set(['0']));
     // Une durée illisible n'est pas inventée dans le film.
     expect(p.state.clipSeconds).toBeUndefined();
   } finally {
@@ -1741,10 +1715,10 @@ test('un réglage de miniature ou de sous-titres fait pendant les relectures qui
   const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
   await pendantRelecture(async () => expect(await p.setThumbnail(options)).toBe(true));
   expect(p.thumbnail.title).toBe(options.title);
-  await pendantRelecture(async () => expect(await p.setMix({ ...p.mix, yellow: !p.mix.yellow })).toBe(true));
+  await pendantRelecture(async () => expect(await p.setMix({ ...p.mix, outline: 1 })).toBe(true));
   const { thumbnail, mix } = records.get('state' + p.pkg.id);
   expect(thumbnail.title).toBe(options.title);
-  expect(mix.yellow).toBe(p.mix.yellow);
+  expect(mix.outline).toBe(1);
 });
 
 // Mettre en file derrière une action de l’utilisateur ferait partir deux fois la même génération.
@@ -1982,7 +1956,7 @@ test('les références ajoutées à la main ne coûtent rien quand seul Grok est
 
 describe('un nouveau film reprend les sous-titres du dernier film réglé', () => {
   // Sans cette reprise, un créateur qui garde le même style le refait à chaque film.
-  const style = { font: 14, marginV: 100, outline: 1, yellow: true, mots: false };
+  const style = { font: 14, marginV: 100, outline: 1 };
   const cles = (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length));
   beforeEach(async () => {
     const { keys } = await import('../src/lib/db');
@@ -2007,7 +1981,7 @@ describe('un nouveau film reprend les sous-titres du dernier film réglé', () =
     // Une couleur choisie pour Maëlle ne doit pas colorer un autre personnage du même nom.
     expect(p.mix.couleurs).toBeUndefined();
     vi.advanceTimersByTime(1000);
-    await p.setMix({ ...p.mix, font: 9 });
+    await p.setMix({ ...p.mix, font: 10 });
     await p.open(ancien);
     expect(p.mix).toMatchObject({ ...style, couleurs: { MAELLE: '#ff0000' } });
     // Le dernier choix compte, même fait sur un film plus ancien.
@@ -2016,7 +1990,7 @@ describe('un nouveau film reprend les sous-titres du dernier film réglé', () =
     await nouveau();
     expect(p.mix.font).toBe(12);
     await p.open(suivant);
-    expect(p.mix.font).toBe(9);
+    expect(p.mix.font).toBe(10);
   });
 
   test('une adaptation, même reçue pendant une production, part aussi du dernier style', async () => {

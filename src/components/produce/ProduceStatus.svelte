@@ -1,10 +1,10 @@
 <script lang="ts">
-import { type ComponentProps, onDestroy } from 'svelte';
+import { onDestroy } from 'svelte';
 import { nomScenes } from '@/lib/controles';
 import { imagesIndependantes } from '@/lib/jobOrder';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
-import { qualitySummary } from '@/lib/quality';
+import { qualitySummary, type Reviewed } from '@/lib/quality';
 import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict, videoBatchLabel } from '@/lib/refs';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
@@ -13,7 +13,6 @@ import AccountGuide from '../AccountGuide.svelte';
 import ConfirmationMagi from '../ConfirmationMagi.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
-import QualityReview from '../QualityReview.svelte';
 import StepHead from '../StepHead.svelte';
 import { lienIcone } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -48,7 +47,7 @@ let {
   /** Demande partie sans résultat reçu : la retrouver passe avant toute nouvelle génération */
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
-  reviewed: ComponentProps<typeof QualityReview>['clips'];
+  reviewed: Reviewed[];
   onview: (src: string, video: boolean, imageKey?: string) => void;
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;

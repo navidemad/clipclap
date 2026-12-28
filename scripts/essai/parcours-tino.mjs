@@ -103,30 +103,12 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   await photo('M01', 'Montage', 'MontageView');
   await volet('Sous-titres ·', 'M02', 'Calage des sous-titres', 'SubtitleEditor');
-  await photo('M11', 'Vérifier avec l’IA', 'Verifications', { cible: page.getByRole('region', { name: 'À vérifier' }) });
-  await volet('Régler moi-même', 'M12', 'Régler moi-même', 'Verifications', page.getByRole('region', { name: 'À vérifier' }));
-  await clic(/^Contrôle qualité/);
-  for (const [id, onglet] of [
-    ['M03', 'Scènes'],
-    ['M04', 'Visuel'],
-    ['M05', 'Raccords'],
-    ['M06', 'Dialogues'],
-  ]) {
-    await bouton(onglet, dialogue).click();
-    await photo(id, `Contrôle · ${onglet}`, 'QualityReview');
-  }
-  await fermer();
+  const verifier = page.getByRole('region', { name: 'À vérifier' });
+  await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 60000 });
+  await photo('M11', 'Vérifié par l’IA', 'Verifications', { cible: verifier });
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
-  await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
-  // Le film se lit déjà dans l’habillage de TikTok (M01) : ici, le cadre seul.
-  await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
-  await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
-  await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
-  await clic('Miniature sur ton profil');
-  await photo('M10', 'Miniature dans le profil', 'miniatures/Plateau');
-  await clic('Retour au montage');
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
   await clic('Comparer une variante');

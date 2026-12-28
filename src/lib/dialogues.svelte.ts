@@ -18,19 +18,30 @@ export function compareDialogue(expected: string, heard: string): Dialogue {
   return { heard, warning: match ? undefined : 'Dialogue différent du texte prévu. Réécoute la scène.' };
 }
 
+function entendu(expected: string, speech: Recognition, accepted?: boolean): Dialogue {
+  const result = { ...compareDialogue(expected, speech.text), speech, expected };
+  return accepted ? { ...result, warning: undefined, accepted } : result;
+}
+
 export class Dialogues {
   results = $state.raw<Record<string, Dialogue>>({});
   progress = $state('');
   private controller?: AbortController;
   private ecoutees: Clip[] = [];
 
-  /** Un autre fichier reçu ne coupe pas l’écoute en cours. Une prise écoutée qui change ou disparaît l’arrête. */
-  watch(clips: Clip[]) {
+  /** `connus` : écoutes enregistrées avec le film, par adresse de fichier. Un texte corrigé se compare à la même écoute.
+      Un autre fichier reçu ne coupe pas l’écoute en cours. Une prise écoutée qui change ou disparaît l’arrête. */
+  watch(clips: Clip[], connus: Record<string, { speech: Recognition; accepted?: boolean }> = {}) {
     if (this.ecoutees.some((e) => !clips.some((c) => c.url === e.url && c.line === e.line))) this.stop();
     const previous = untrack(() => this.results);
     const keep: Record<string, Dialogue> = {};
-    for (const { url, line } of clips)
-      if (url && previous[url] && (!previous[url].expected || previous[url].expected === line)) keep[url] = previous[url];
+    for (const { url, line } of clips) {
+      if (!url) continue;
+      const avant = previous[url];
+      const connu = connus[url] ?? (avant?.speech && { speech: avant.speech });
+      if (avant && (!avant.expected || avant.expected === line)) keep[url] = avant;
+      else if (connu && line) keep[url] = entendu(line, connu.speech, connu.accepted);
+    }
     this.results = keep;
   }
 
@@ -47,13 +58,15 @@ export class Dialogues {
     this.progress = '';
   }
 
-  async check(clips: Clip[]) {
+  /** `garder` : enregistre une écoute réussie avec le film. */
+  async check(clips: Clip[], garder?: (clip: Clip & { url: string }, speech: Recognition) => Promise<unknown>) {
     if (this.controller) return;
     this.controller = new AbortController();
     const { signal } = this.controller;
     this.ecoutees = clips.filter(({ url, line }) => url && line);
     try {
-      for (const { url, n, line } of this.ecoutees) {
+      for (const clip of this.ecoutees) {
+        const { url, n, line } = clip;
         if (!url) continue;
         const progress = (message: string) => {
           if (!signal.aborted) this.progress = `Scène ${n} · ${message}`;
@@ -64,12 +77,15 @@ export class Dialogues {
           const blob = await (await fetch(url, { signal })).blob();
           signal.throwIfAborted();
           const response = await recognize(blob, progress, { signal, timestamps: true });
-          result = { ...compareDialogue(line, response.text), speech: response, expected: line };
+          result = entendu(line, response);
         } catch {
           result = { warning: 'Écoute impossible. Vérifie le son et la connexion au premier téléchargement, puis réessaie.' };
         }
         if (signal.aborted) return;
         this.results = { ...this.results, [url]: result };
+        // Un enregistrement refusé laisse le résultat à l’écran : l’écoute continue.
+        if (result.speech) await garder?.({ ...clip, url }, result.speech).catch(() => {});
+        if (signal.aborted) return;
       }
     } finally {
       if (!signal.aborted) this.stop();

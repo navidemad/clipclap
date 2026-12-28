@@ -1,9 +1,10 @@
 <script lang="ts">
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import CircleStop from '@lucide/svelte/icons/circle-stop';
+import RotateCw from '@lucide/svelte/icons/rotate-cw';
+import { untrack } from 'svelte';
 import {
   annonceVerification,
   bilanVerification,
-  controleSousTitres,
   parUrgence,
   propositionCalage,
   propositionImage,
@@ -20,16 +21,12 @@ import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
 import type { Verification } from '@/lib/verification.svelte';
 import type { VisualReview } from '@/lib/visual.svelte';
-import CalageFilm from './CalageFilm.svelte';
 import EtatControle from './EtatControle.svelte';
 import PropositionControle from './produce/PropositionControle.svelte';
-import QualityReview from './QualityReview.svelte';
-import { hint, sectionHead, voletTitre } from './ui';
+import { hint, sectionHead } from './ui';
 import Button from './ui/Button.svelte';
-import Notice from './ui/Notice.svelte';
 
-// « À vérifier » : un seul bouton fait passer tous les contrôles à l’IA, puis une liste courte de propositions à accepter ou non.
-// Les contrôles détaillés attendent, repliés, dans « Régler moi-même ».
+// « À vérifier » : l’IA contrôle le film toute seule, puis une liste courte de propositions à accepter ou non.
 let {
   clips,
   verification,
@@ -37,6 +34,7 @@ let {
   dialogues,
   onscene,
   onretry,
+  auto = true,
 }: {
   clips: Reviewed[];
   verification: Verification;
@@ -44,14 +42,14 @@ let {
   dialogues: Dialogues;
   onscene: (n: number) => void;
   onretry?: (n: number) => void;
+  /** Faux avant le montage : seulement ce qui est déjà signalé, sans rien envoyer. */
+  auto?: boolean;
 } = $props();
 const id = $props.id();
 const PREMIERES = 3;
 let toutes = $state(false);
 const avis = $derived(production.state.avis);
 const parlantes = $derived(production.timeline.filter((s) => repliques(s.vid).length));
-const sousTitres = $derived(controleSousTitres(parlantes.map((s) => ({ n: s.n, calage: production.calage(s) }))));
-const calables = $derived(parlantes.some((s) => production.ready[`video:${s.n}`] && !s.timing));
 const calages = $derived(
   scenesDecalees(
     parlantes.flatMap(({ n }) => {
@@ -62,28 +60,54 @@ const calages = $derived(
   ),
 );
 const images = $derived(production.jobs.filter((j) => j.kind === 'image' && j.group !== 'char'));
-const propositions = $derived(
-  parUrgence(
+// L’analyse locale répond avant l’IA : une vidéo encore à contrôler attend, pour ne pas montrer une proposition qui changerait.
+const analyse = $derived(clips.some((c) => c.url && !c.report));
+const pretes = $derived.by(() => {
+  if (!auto) return clips;
+  if (analyse || verification.attendue) return [];
+  const attendues = new Set(verification.attendues);
+  return clips.filter((c) => !c.url || !attendues.has(c.url));
+});
+// Une carte garde sa place : les suivantes s’ajoutent en dessous, jamais au-dessus d’un bouton visé.
+const rangs = new Map<string, number>();
+const propositions = $derived.by(() => {
+  const trouvees = parUrgence(
     [
-      ...propositionsVideos(clips),
+      ...propositionsVideos(pretes),
       ...images.map((j) => propositionImage(j, production.avisDe(j))),
-      production.pkg ? propositionCalage(calages) : undefined,
+      production.pkg && verification.etape !== 'dialogues' ? propositionCalage(calages) : undefined,
     ].filter((p) => !!p),
-  ),
-);
+  );
+  for (const { cle } of trouvees) if (!rangs.has(cle)) rangs.set(cle, rangs.size);
+  return trouvees.toSorted((a, b) => (rangs.get(a.cle) ?? 0) - (rangs.get(b.cle) ?? 0));
+});
 const visibles = $derived(toutes ? propositions : propositions.slice(0, PREMIERES));
 const reste = $derived(verification.reste);
 const enCours = $derived(!!verification.etape);
-const bilan = $derived(bilanVerification(propositions.length, enCours || clips.some((c) => c.url && !c.report), reste));
-const bons = $derived(resumeVerification(clips, images.filter((j) => production.avisDe(j)?.verdict === 'garder').length));
+const soucis = $derived(auto && !enCours ? (verification.erreurs.length ? verification.erreurs : verification.comptes) : []);
 const aFaire = $derived(reste.videos + reste.images + reste.dialogues > 0);
-const reprise = $derived(verification.arretee || verification.erreurs.length > 0);
+// Tout a été tenté et il manque encore un résultat : seul un clic redemande.
+const reprise = $derived(
+  auto && aFaire && !enCours && !analyse && verification.libre && !verification.attendue
+    ? verification.arretee
+      ? 'Reprendre la vérification'
+      : 'Réessayer'
+    : '',
+);
+const bilan = $derived.by(() => {
+  if (!auto || !reprise) return bilanVerification(propositions.length, auto && (enCours || analyse || verification.attendue), reste);
+  return { ton: 'attention' as const, texte: verification.arretee ? 'Vérification arrêtée' : 'Vérification incomplète' };
+});
+const bons = $derived(resumeVerification(clips, images.filter((j) => production.avisDe(j)?.verdict === 'garder').length));
 const avancement = $derived.by(() => {
-  if (verification.etape === 'dialogues') return `Dialogues, sur ton ordinateur · ${dialogues.progress}`;
+  if (verification.etape === 'dialogues') return `Dialogues · ${dialogues.progress}`;
   const relues = production.relectureImages;
   if (verification.etape === 'images') return `Images${relues ? ` · ${relues.fait} sur ${relues.total}` : ''}`;
   const { length } = clips.filter((c) => c.url);
   return `Vidéos · scène ${visual.current ?? '…'} · ${length - reste.videos} sur ${length}`;
+});
+$effect(() => {
+  if (auto && verification.attendue) untrack(() => void verification.lancer(true));
 });
 let now = $state(Date.now());
 $effect(() => {
@@ -95,32 +119,26 @@ $effect(() => {
 </script>
 
 <section class="grid min-w-0 gap-bloc" aria-labelledby={id}>
-  <div class={sectionHead}>
-    <h2 {id} class="grow text-lg font-semibold">À vérifier</h2>
-    {#if bilan}<EtatControle controle={bilan} />{/if}
-  </div>
-  {#if enCours}
-    <Notice tone="info" title="L’IA vérifie ton film">
-      <p>{avancement}</p>
-      {#snippet aside()}<Button size="sm" onclick={() => verification.arreter()}>Arrêter</Button>{/snippet}
-      {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(verification.depuis, now)}</p>{/snippet}
-    </Notice>
-  {:else}
-    {#if verification.erreurs.length}
-      <Notice tone="warning" title="Vérification incomplète">
-        {#each verification.erreurs as erreur (erreur)}<p>{erreur}</p>{/each}
-        <p>Ce qui est déjà vérifié est gardé. Reprends, ou vérifie toi-même plus bas.</p>
-      </Notice>
-    {/if}
-    {#if aFaire}
-      <div class="grid justify-items-start gap-2">
-        <Button aria-describedby="{id}-ia" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined}
-          onclick={() => verification.lancer()}>{reprise ? 'Reprendre la vérification' : 'Demander à l’IA de vérifier'}</Button>
-        <p id="{id}-ia" class={hint}>{annonceVerification(reste, writerName(storyWriter()))} Rien ne change sans ton accord.</p>
+  <div class="grid gap-2">
+    <div class={sectionHead}>
+      <h2 {id} class="grow text-lg font-semibold">À vérifier</h2>
+      {#if bilan}<EtatControle controle={bilan} />{/if}
+      {#if enCours && auto}<Button size="sm" onclick={() => verification.arreter()}><CircleStop size={16} aria-hidden="true" />Arrêter</Button>
+      {:else if reprise}<Button size="sm" onclick={() => verification.lancer()}><RotateCw size={16} aria-hidden="true" />{reprise}</Button>{/if}
+    </div>
+    <!-- Hauteur gardée : la fin de la vérification ne fait pas bouger les propositions. -->
+    {#if auto}
+      <div class="grid min-h-10 content-start gap-1 text-sm">
+        {#if enCours}
+          <p class="tabular-nums">{avancement} · {elapsed(verification.depuis, now)}</p>
+          <p class={hint}>{annonceVerification(reste, writerName(storyWriter()))}</p>
+        {:else}
+          {#each soucis as souci (souci)}<p role="alert" class="text-warning">! {souci}</p>{/each}
+          {#if bons}<p class={hint}>{bons}</p>{/if}
+        {/if}
       </div>
     {/if}
-  {/if}
-  {#if bons}<EtatControle controle={{ ton: 'ok', texte: bons }} />{/if}
+  </div>
   {#if propositions.length}
     <ul aria-label="Propositions" class="grid">
       {#each visibles as proposition (proposition.cle)}
@@ -132,18 +150,4 @@ $effect(() => {
         {toutes ? 'Voir moins' : propositions.length === PREMIERES + 1 ? 'Voir l’autre proposition' : `Voir les ${propositions.length - PREMIERES} autres`}</Button>
     {/if}
   {/if}
-  <details class="group rounded-md bg-surface p-3">
-    <summary class={voletTitre}>
-      <span class="grow font-semibold">Régler moi-même</span>
-      <span class="text-xs text-fg-muted">Dialogues, vidéos, raccords, sous-titres</span>
-      <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
-    </summary>
-    <div class="mt-2 grid">
-      <QualityReview {clips} {visual} {dialogues} {onscene} {onretry} />
-      <CalageFilm pending={calables} controle={sousTitres} />
-      {#if parlantes.length}
-        <p class="{hint} pt-2">Pour le calage et la vérification des dialogues, ClipClap écoute le français sur ton ordinateur. La première écoute télécharge le modèle.</p>
-      {/if}
-    </div>
-  </details>
 </section>

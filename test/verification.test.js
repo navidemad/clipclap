@@ -17,11 +17,14 @@ vi.mock('../src/lib/db', () => ({
 import AlerteRythme from '../src/components/produce/AlerteRythme.svelte';
 import ModifierScene from '../src/components/produce/ModifierScene.svelte';
 import PropositionControle from '../src/components/produce/PropositionControle.svelte';
+import Verifications from '../src/components/Verifications.svelte';
 import { propositionsVideos } from '../src/lib/controles';
+import { corrigerPrompt } from '../src/lib/correction';
+import { Dialogues } from '../src/lib/dialogues.svelte';
 import { production as p } from '../src/lib/production.svelte';
-import { avisGarde, avisValides, avisVideo, estGardee } from '../src/lib/relecture';
+import { avisArret, avisEcoute, avisGarde, avisValides, avisVideo, estGardee } from '../src/lib/relecture';
 import { settings } from '../src/lib/settings.svelte';
-import { Verification } from '../src/lib/verification.svelte';
+import { cumuler, Verification } from '../src/lib/verification.svelte';
 import { fixture } from './load';
 
 HTMLDialogElement.prototype.showModal ??= () => {};
@@ -45,73 +48,188 @@ const clip = (n, reste = {}) => ({
 beforeEach(async () => {
   records.clear();
   await p.importText(fixture('conforme'));
+  p.conn.gpt = p.conn.claude = 'ok';
 });
 afterEach(async () => {
   if (app) await unmount(app);
   app = undefined;
   vi.restoreAllMocks();
   p.running = false;
-});
-
-/** Contrôles simulés : `appels` garde l’ordre, `restantes` ce que chacun a encore à voir. */
-function controles({ videos = [1], images = [1], lignes = [clip(1)] } = {}) {
-  const appels = [];
-  const visual = {
-    error: '',
-    restantes: videos,
-    stop: vi.fn(),
-    passe: vi.fn(async () => {
-      appels.push('videos');
-      visual.restantes = [];
-    }),
-  };
-  vi.spyOn(p, 'imagesARelire').mockImplementation(() => images);
-  vi.spyOn(p, 'relireImages').mockImplementation(async (planches) => {
-    expect(planches).toBe(false);
-    appels.push('images');
-    images = [];
-  });
-  vi.spyOn(p.dialogues, 'check').mockImplementation(async (clips) => {
-    appels.push(`dialogues ${clips.map((c) => c.n)}`);
-    lignes = lignes.map((c) => ({ ...c, dialogue: { heard: 'Reviens !' } }));
-  });
-  return { appels, visual, verification: new Verification(visual, () => lignes) };
-}
-
-test('un seul clic enchaîne les contrôles, l’écoute locale d’abord, et un second ne redemande rien', async () => {
-  const { appels, verification } = controles();
-  expect(verification.reste).toEqual({ videos: 1, images: 1, dialogues: 1 });
-  await verification.lancer();
-  expect(appels).toEqual(['dialogues 1', 'images', 'videos']);
-  expect(verification.etape).toBeUndefined();
-  // Tout est connu : recliquer consommerait l’abonnement pour la même réponse.
-  await verification.lancer();
-  expect(appels).toHaveLength(3);
-});
-
-test('un compte en panne n’empêche pas les autres contrôles, et sa raison reste à l’écran', async () => {
-  const { appels, visual, verification } = controles();
-  visual.passe.mockImplementation(async () => {
-    visual.error = 'Scène 1 · Analyse interrompue.';
-  });
-  p.relireImages.mockImplementation(async () => {
-    p.erreurRelecture = { projet: p.pkg.id, texte: 'Limite atteinte.' };
-  });
-  await verification.lancer();
-  expect(appels).toEqual(['dialogues 1']);
-  expect(verification.erreurs).toEqual(['Limite atteinte.', 'Scène 1 · Analyse interrompue.']);
+  p.conn.gpt = p.conn.claude = 'unknown';
   p.erreurRelecture = undefined;
 });
 
-test('arrêter coupe l’envoi en cours et n’en commence aucun autre', async () => {
-  const { appels, verification } = controles();
-  const arret = vi.spyOn(p, 'arreterRelecture').mockImplementation(() => {});
-  p.relireImages.mockImplementation(async () => verification.arreter());
+/** Contrôles simulés : `appels` garde l’ordre, chaque étape retire ce qu’elle a vu. */
+function controles({ occupe } = {}) {
+  const appels = [];
+  // `production.state` est réactif : il porte ici les listes, qu’un test ne peut pas rendre réactives lui-même.
+  p.state.essai = { videos: [{ n: 1, url: '/media/1' }], images: [{ out: 'scene:1' }], clips: [clip(1)] };
+  p.urls['scene:1'] = '/image/1';
+  const visual = {
+    error: '',
+    results: {},
+    get restantes() {
+      return p.state.essai.videos;
+    },
+    stop: vi.fn(),
+    passe: vi.fn(async (urls) => {
+      appels.push(`videos ${urls}`);
+      p.state.essai.videos = [];
+    }),
+  };
+  vi.spyOn(p, 'imagesARelire').mockImplementation(() => p.state.essai.images);
+  vi.spyOn(p, 'relireImages').mockImplementation(async (planches, urls) => {
+    expect(planches).toBe(false);
+    appels.push(`images ${urls}`);
+    p.state.essai.images = [];
+  });
+  vi.spyOn(p.dialogues, 'check').mockImplementation(async (clips) => {
+    appels.push(`dialogues ${clips.map((c) => c.n)}`);
+    p.state.essai.clips = p.state.essai.clips.map((c) => ({ ...c, dialogue: { heard: 'Reviens !' } }));
+  });
+  const verification = new Verification(visual, () => p.state.essai.clips, occupe);
+  const ouvrirMontage = () =>
+    ouvrir(Verifications, {
+      verification,
+      visual,
+      dialogues: p.dialogues,
+      onscene: vi.fn(),
+      onretry: vi.fn(),
+      get clips() {
+        return p.state.essai.clips;
+      },
+    });
+  return { appels, visual, verification, ouvrirMontage };
+}
+const laisser = () => new Promise((ok) => setTimeout(ok, 20));
+const TOUT = ['dialogues 1', 'images /image/1', 'videos /media/1'];
+
+test('arriver au montage suffit : l’IA contrôle tout, l’écoute locale d’abord, et ne redemande rien ensuite', async () => {
+  const { appels, verification, ouvrirMontage } = controles();
+  const cible = ouvrirMontage();
+  await vi.waitFor(() => expect(appels).toEqual(TOUT));
+  await vi.waitFor(() => expect(cible.textContent).toContain('Rien à vérifier'));
+  expect(verification.etape).toBeUndefined();
+  // Aucun bouton pour lancer ni pour régler soi-même.
+  expect(cible.querySelectorAll('button')).toHaveLength(0);
   await verification.lancer();
+  await laisser();
+  expect(appels).toHaveLength(3);
+});
+
+test('rien ne part pendant une production, avant l’analyse locale ou chez un compte non relié', async () => {
+  const { appels, ouvrirMontage } = controles();
+  p.running = true;
+  p.conn.gpt = p.conn.claude = 'bad';
+  p.state.essai.clips = [clip(1, { report: undefined })];
+  const cible = ouvrirMontage();
+  await laisser();
+  expect(appels).toEqual([]);
+  p.running = false;
+  await laisser();
+  expect(appels).toEqual([]);
+  // Une vidéo sans piste sonore n’a rien à écouter.
+  p.state.essai.clips = [clip(1), clip(2, { report: { warnings: [], noAudioTrack: true } })];
+  // L’écoute reste sur l’ordinateur : elle n’a besoin d’aucun compte.
+  await vi.waitFor(() => expect(appels).toEqual(['dialogues 1']));
+  await vi.waitFor(() => expect(cible.querySelector('[role=alert]').textContent).toContain('Connecte-le dans Comptes'));
+  expect(bouton(cible, 'Réessayer')).toBeTruthy();
+  p.conn.gpt = p.conn.claude = 'ok';
+  await vi.waitFor(() => expect(appels).toEqual(TOUT));
+});
+
+test('une limite d’abonnement n’est jamais réessayée sans clic, même en revenant sur le film', async () => {
+  const { appels, visual, ouvrirMontage } = controles();
+  const refus = async () => {
+    visual.error = 'Scène 1 · Limite atteinte.';
+  };
+  visual.passe.mockImplementation(refus);
+  let cible = ouvrirMontage();
+  await vi.waitFor(() => expect(cible.textContent).toContain('Limite atteinte.'));
+  expect(cible.textContent).toContain('Vérification incomplète');
+  expect(appels).toEqual(TOUT.slice(0, 2));
+  await laisser();
+  await unmount(app);
+  cible = ouvrirMontage();
+  await laisser();
+  expect(visual.passe).toHaveBeenCalledOnce();
+  bouton(cible, 'Réessayer').click();
+  await vi.waitFor(() => expect(visual.passe).toHaveBeenCalledTimes(2));
+  // Une nouvelle vidéo reçue a droit à son contrôle, sans renvoyer celle qui a échoué.
+  p.state.essai.videos = [...p.state.essai.videos, { n: 2, url: '/media/2' }];
+  await vi.waitFor(() => expect(visual.passe).toHaveBeenLastCalledWith(['/media/2']));
+});
+
+test('« Arrêter » tient pour ce film après un redémarrage, et seul un clic reprend', async () => {
+  const { appels, verification, ouvrirMontage } = controles();
+  const arret = vi.spyOn(p, 'arreterRelecture').mockImplementation(() => {});
+  const relire = p.relireImages.getMockImplementation();
+  p.relireImages.mockImplementation(async () => verification.arreter());
+  const cible = ouvrirMontage();
+  await vi.waitFor(() => expect(cible.textContent).toContain('Vérification arrêtée'));
   expect(arret).toHaveBeenCalledOnce();
   expect(appels).toEqual(['dialogues 1']);
-  expect(verification.arretee).toBe(true);
-  expect(verification.etape).toBeUndefined();
+  await vi.waitFor(() => expect(records.get(`state${p.pkg.id}`).avis[avisArret.cle].gardee).toBe(true));
+  // Un nouvel objet n’a que ce qui est enregistré avec le film, comme après un redémarrage.
+  expect(new Verification(verification.visual, () => []).arretee).toBe(true);
+  p.relireImages.mockImplementation(relire);
+  bouton(cible, 'Reprendre la vérification').click();
+  await vi.waitFor(() => expect(appels).toEqual(TOUT));
+  await vi.waitFor(() => expect(records.get(`state${p.pkg.id}`).avis[avisArret.cle].gardee).toBeUndefined());
+});
+
+test('une production coupe la vérification sans la refuser : elle reprend ensuite ce qui manquait', async () => {
+  const { appels, verification } = controles();
+  vi.spyOn(p, 'arreterRelecture').mockImplementation(() => {});
+  const relire = p.relireImages.getMockImplementation();
+  p.relireImages.mockImplementation(async () => {
+    p.running = true;
+    verification.couper();
+  });
+  await verification.lancer(true);
+  expect(verification.arretee).toBe(false);
+  expect(verification.attendue).toBe(false);
+  p.running = false;
+  p.relireImages.mockImplementation(relire);
+  expect(verification.attendue).toBe(true);
+  await verification.lancer(true);
+  expect(appels).toEqual(TOUT);
+});
+
+test('pendant le rendu du MP4, aucun avis ne s’enregistre : le montage refuserait le film modifié', async () => {
+  let rendu = true;
+  const { appels, verification } = controles({ occupe: () => rendu });
+  await verification.lancer();
+  expect(appels).toEqual([]);
+  rendu = false;
+  await verification.lancer();
+  expect(appels).toEqual(TOUT);
+});
+
+test('une voix déjà écoutée revient avec le film : la réécouter à chaque ouverture ferait attendre pour rien', async () => {
+  const speech = { text: 'Reviens !', chunks: [{ text: 'Reviens !', timestamp: [0.2, 1] }], levels: [0.123456, 0] };
+  await p.noterAvis('dialogue:1', avisEcoute('/media/1', speech));
+  const { avis } = records.get(`state${p.pkg.id}`);
+  expect(avisValides(avis)).toBe(true);
+  expect(avis['dialogue:1'].ecoute.levels).toEqual([0.1235, 0]);
+  const dialogues = new Dialogues();
+  dialogues.watch([clip(1)], { '/media/1': { speech: avis['dialogue:1'].ecoute } });
+  expect(dialogues.results['/media/1']).toMatchObject({ heard: 'Reviens !', warning: undefined });
+  // Le texte prévu a changé : la même écoute suffit à le comparer.
+  dialogues.watch([clip(1, { line: 'Va-t’en !' })]);
+  expect(dialogues.results['/media/1'].warning).toContain('Dialogue différent');
+  for (const ecoute of [{}, { text: 1 }, { text: 'a', levels: ['x'] }, { text: 'a', chunks: [{ text: 'a' }] }])
+    expect(avisValides({ 'dialogue:1': { ...avis['dialogue:1'], ecoute } })).toBe(false);
+});
+
+test('une deuxième correction s’ajoute à la première : sans elle, le premier défaut reviendrait', () => {
+  const premiere = corrigerPrompt('Consigne.', 'Un seul badge.');
+  expect(cumuler('Consigne.', 'Un seul badge.')).toBe('Un seul badge.');
+  expect(cumuler(premiere, 'Deux mains.')).toBe('Un seul badge. Deux mains.');
+  // Le même défaut revient : renvoyer le même texte redonnerait la même vidéo.
+  expect(cumuler(premiere, 'Un seul badge.')).not.toBe('Un seul badge.');
+  const longue = corrigerPrompt('Consigne.', 'mot '.repeat(160));
+  expect(corrigerPrompt('Consigne.', cumuler(longue, 'Deux mains.'))).toContain('Deux mains.');
 });
 
 test('garder tel quel vaut pour cette prise seulement : une nouvelle vidéo redevient à vérifier', async () => {
@@ -129,7 +247,7 @@ test('garder tel quel vaut pour cette prise seulement : une nouvelle vidéo rede
     expect(avisValides({ 'video:1': { ...avis['video:1'], alertes: faux } })).toBe(false);
 });
 
-test('appliquer sur une vidéo demande d’abord un accord, et un prompt retouché à la main n’est jamais écrasé', async () => {
+test('refaire une vidéo demande d’abord un accord, et un prompt retouché à la main n’est jamais écrasé', async () => {
   p.ready['video:1'] = true;
   p.urls['video:1'] = '/media/1';
   const { verification } = controles();
@@ -139,7 +257,8 @@ test('appliquer sur une vidéo demande d’abord un accord, et un prompt retouch
   ]);
   const onretry = vi.fn();
   const cible = ouvrir(PropositionControle, { proposition, calages: [], verification, onscene: vi.fn(), onretry, clip: clip(1) });
-  bouton(cible, 'Appliquer').click();
+  expect(cible.textContent).toContain('Ce qui change');
+  bouton(cible, 'Refaire la vidéo').click();
   await tick();
   expect(appliquer).not.toHaveBeenCalled();
   expect(onretry).not.toHaveBeenCalled();

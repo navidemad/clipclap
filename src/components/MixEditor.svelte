@@ -16,15 +16,14 @@ import {
 import { groupeA, groupesMots } from '@/lib/motsSousTitres';
 import { norm, parlant, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
-import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { card, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
 import VignetteSousTitre from './VignetteSousTitre.svelte';
 
-// Musique et sous-titres du film, sans dialogue (DESIGN.md, « Musique et sous-titres ») : dans Produire, le panneau
+// Sous-titres et coupe du film, sans dialogue (DESIGN.md, « Sous-titres et coupe ») : dans Produire, le panneau
 // prend la colonne de l’inspecteur (`inspecteur`) avec son téléphone témoin ; au Montage (`montage`), le lecteur du film joue
-// ce rôle en grand et montre le réglage en cours (`draft`), sans la musique qui y a son bloc.
+// ce rôle en grand et montre le réglage en cours (`draft`).
 let {
   demo = false,
   montage = false,
@@ -41,7 +40,6 @@ let {
   onmontrer?: (temps: number) => void;
   onclose?: () => void;
 } = $props();
-const titre = $derived(montage ? 'Sous-titres et coupe' : 'Musique et sous-titres');
 const uid = $props.id();
 let panel = $state<HTMLElement>();
 const cues = $derived(subtitleCues(production.timeline));
@@ -66,7 +64,6 @@ const parlants = $derived.by(() => {
   return production.couleursAvec(draft).filter((c) => dits.has(c.cle));
 });
 const groupes = $derived.by(() => {
-  if (!draft.mots) return [];
   if (line.cue) {
     const { start, end } = line.cue;
     return production.groupes(production.timeline, draft).filter((g) => g.start >= start - 0.001 && g.end <= end + 0.001);
@@ -79,24 +76,10 @@ const exemple = (font: number) =>
   groupesMots([{ vid: `RÉPLIQUE 1 — EXEMPLE : "${EXEMPLE}"`, dur: 1 }], font, () => parlants[0]?.couleur ?? COULEUR_HORS_CHAMP)[0];
 const vignette = (reglage: Partial<Mix>) => {
   const mix = { ...draft, ...reglage };
-  const mots = mix.mots ? exemple(mix.font) : undefined;
+  const mots = exemple(mix.font);
   return { mix, mots, temps: mots?.mots.at(-1)?.start, texte: EXEMPLE, image: line.image };
 };
 const groupesVignettes = $derived([
-  {
-    nom: 'Affichage',
-    choix: [
-      [true, 'Mot par mot'],
-      [false, 'Phrase entière'],
-    ].map(([mots, nom]) => ({ nom, reglage: { mots } as Partial<Mix> })),
-  },
-  {
-    nom: 'Couleur',
-    choix: [
-      [false, 'Blanc'],
-      [true, 'Jaune'],
-    ].map(([yellow, nom]) => ({ nom, reglage: { yellow } as Partial<Mix> })),
-  },
   {
     nom: 'Taille',
     choix: choixMontres(fontChoices, taillesMontrees, draft.font).map(([font, nom]) => ({ nom, reglage: { font } as Partial<Mix> })),
@@ -151,11 +134,11 @@ async function save() {
   if (!error && !demo) await fermer();
 }
 </script>
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Échap annule, sauf dans la bibliothèque de musiques) -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Échap annule, sauf dans un dialogue ouvert) -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier dans l’inspecteur) -->
-<section bind:this={panel} aria-label={titre} tabindex="0" class="grid gap-bloc {inspecteur ? `${card} sticky top-sous-bandeau col-start-2 row-span-4 row-start-1 max-h-fenetre-libre overflow-y-auto` : ''}"
+<section bind:this={panel} aria-label="Sous-titres et coupe" tabindex="0" class="grid gap-bloc {inspecteur ? `${card} sticky top-sous-bandeau col-start-2 row-span-4 row-start-1 max-h-fenetre-libre overflow-y-auto` : ''}"
   onkeydown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('dialog')) { e.preventDefault(); fermer(); } }}>
-  <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">{titre}</h3>
+  <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">Sous-titres et coupe</h3>
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
     {#if !montage}
       <div class="justify-self-center"><PhonePreview width={280} mix={temoin} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
@@ -164,12 +147,6 @@ async function save() {
       </PhonePreview></div>
     {/if}
     <div class="grid min-w-0 gap-4 text-sm">
-      {#if !montage}
-        <fieldset disabled={busy} class="grid min-w-0 gap-2">
-          <legend class="mb-1 font-semibold">Musique TikTok</legend>
-          <MusicLibrary {demo}/>
-        </fieldset>
-      {/if}
       <div class="flex flex-wrap gap-x-sections gap-y-4">
         {#each groupesVignettes as { nom, choix, entier } (nom)}
           <fieldset disabled={busy} class="min-w-0">
@@ -183,7 +160,7 @@ async function save() {
         {/each}
       </div>
       {#if deplacees.length}<p class={hint}>Position réglée à part : {scenesNommees(deplacees)}. Pour la changer, ouvre « Sous-titres » dans la fiche de la scène.</p>{/if}
-      {#if draft.mots && parlants.length}
+      {#if parlants.length}
         <fieldset disabled={busy} class="grid gap-2">
           <legend class="mb-1 font-semibold">Mot prononcé</legend>
           <div class="flex flex-wrap gap-x-4 gap-y-2">

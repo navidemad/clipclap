@@ -14,12 +14,12 @@ import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
 import { imagesIndependantes, jobOrder, prioriserImages, prioriserWan } from './jobOrder';
 import { mediasEnParallele, type TourMedia } from './mediasEnParallele';
-import { checkedMix, defaultMix, enAss, type Mix, styleRepris } from './mix';
+import { checkedMix, defaultMix, type Mix, styleRepris, tailleRetenue } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import type { Prise } from './platform/projets';
-import { type Avis, lots, type Piece } from './relecture';
+import { type Avis, correctionImage, lots, type Piece } from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
 import { reprendreVisuels } from './visuelsSerie';
@@ -27,7 +27,7 @@ import { reprendreVisuels } from './visuelsSerie';
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
 import { type Conn, type Raison, verdict } from './accounts';
-import { buildAss, buildAssPhrases } from './ass';
+import { buildAss } from './ass';
 import { acousticTiming, dansPlans, envelope, passagesParles } from './audioCues';
 import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
@@ -493,11 +493,13 @@ class Production {
     };
     return groupesMots(scenes, mix.font, parNom);
   }
-  /** Sous-titres du film au format ASS, ou rien si le SRT suffit. */
+  /** Sous-titres incrustés dans le film. Vide seulement sans aucune réplique : une scène non écoutée garde des temps estimés. */
   private fichierAss(scenes: Scene[], mix: Mix) {
-    if (!enAss(mix)) return;
-    const numeros = scenes.map((s) => s.n);
-    return mix.mots ? buildAss(this.groupes(scenes, mix), mix, numeros) : buildAssPhrases(subtitleCues(scenes), mix, numeros);
+    return buildAss(
+      this.groupes(scenes, mix),
+      mix,
+      scenes.map((s) => s.n),
+    );
   }
   /** D’où viennent les temps des sous-titres d’une scène : la voix ou la main, une écoute en cours, sinon le nombre de mots. */
   calage({ n, timing, voix }: Pick<Scene, 'n' | 'timing' | 'voix'>) {
@@ -1120,9 +1122,11 @@ class Production {
     );
   }
   /** Quitter la page n’arrête pas la relecture. Les avis reçus restent si l’on arrête ou si un envoi échoue. */
-  async relireImages(planches: boolean) {
+  async relireImages(planches: boolean, seulement?: string[]) {
     const pkg = this.pkg;
-    const cles = this.imagesARelire(planches).map((j) => j.out);
+    const cles = this.imagesARelire(planches)
+      .map((j) => j.out)
+      .filter((cle) => !seulement || seulement.includes(this.urls[cle]));
     if (!pkg || this.relectureImages || this.running || !cles.length) return;
     const arret = new AbortController();
     this.arretRelecture = arret;
@@ -1188,7 +1192,8 @@ class Production {
   }
   /** Ajoute la correction de l’avis à la consigne, puis refait l’image. L’ancienne reste dans les prises. */
   async refaireSelonAvis(j: Job) {
-    const correction = this.avisDe(j)?.correction;
+    const avis = this.avisDe(j);
+    const correction = avis && correctionImage(avis);
     const pret = !correction || (await this.corrigerSelonAvis(j, correction));
     if (pret) return this.runOne(j.id);
     reportIssue('Consigne non corrigée, rien n’a été relancé. Réessaie, ou utilise « Refaire ».', this.pkg?.id);
@@ -2197,30 +2202,9 @@ class Production {
   }
 
   /* ---------- export montage ---------- */
-  async alignFilm(signal: AbortSignal, progress: (text: string) => void) {
-    return this.exclusive(async () => {
-      const pending = this.prises.filter((s) => this.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length);
-      const review: number[] = [];
-      let saved = 0;
-      for (const scene of pending) {
-        if (signal.aborted) break;
-        try {
-          const result = await this.timeScene(scene.n, { signal, progress: (text) => progress(`Scène ${scene.n} · ${text}`) });
-          if (result?.saved) saved++;
-          if (!result?.saved || result.approximate) review.push(scene.n);
-        } catch (e) {
-          if (signal.aborted) break;
-          this.logFilm(errText(e), true);
-          review.push(scene.n);
-        }
-      }
-      return `${signal.aborted ? 'Écoute arrêtée. ' : ''}Scènes calées · ${saved}.${review.length ? ' À écouter ou ajuster dans Sous-titres · scènes ' + review.join(', ') : ''}`;
-    });
-  }
   readonly dialogues = new Dialogues();
-  manualTiming = $state(0);
   async setTiming(n: number, choice: Timing[] | undefined | Listen) {
-    return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
+    return this.exclusive(() => this.timeScene(n, choice));
   }
   private calerSur(scene: Scene, ecoute: Recognition, accepte: boolean) {
     const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
@@ -2257,15 +2241,12 @@ class Production {
       choice.signal.throwIfAborted();
       const match = this.calerSur(scene, result, !!review?.accepted);
       if (!match)
-        return {
-          message:
-            'Repères de voix insuffisants. Même si les mots correspondent, il faut des pauses nettes. Temps conservés, ajuste-les ci-dessous.',
-        };
+        return 'Repères de voix insuffisants. Même si les mots correspondent, il faut des pauses nettes. Temps conservés, ajuste-les ci-dessous.';
       timing = match.times;
       approximate = match.approximate;
     } else timing = choice;
     if (timing && !fits(timing, subtitleLines(scene.vid, timing.length).length, scene.dur))
-      return { message: 'Vérifie l’ordre des temps. Laisse au moins un dixième de seconde par réplique, sans chevauchement.' };
+      return 'Vérifie l’ordre des temps. Laisse au moins un dixième de seconde par réplique, sans chevauchement.';
     const next = $state.snapshot(this.state);
     next.timings ??= {};
     if (timing) next.timings[key] = timing;
@@ -2275,17 +2256,13 @@ class Production {
     delete next.script;
     await put('state', this.pkg.id, next);
     this.state = next;
-    this.manualTiming++;
-    return {
-      saved: true,
-      approximate,
-      message: approximate
-        ? 'Calage approché. Réécoute la scène et ajuste les temps si besoin.'
-        : 'Temps enregistrés. Vérifie le résultat dans l’aperçu.',
-    };
+    return approximate
+      ? 'Calage approché. Réécoute la scène et ajuste les temps si besoin.'
+      : 'Temps enregistrés. Vérifie le résultat dans l’aperçu.';
   }
   get mix(): Mix {
-    return { ...defaultMix, ...this.state.mix };
+    const mix = { ...defaultMix, ...this.state.mix };
+    return { ...mix, font: tailleRetenue(mix.font) };
   }
   /** Position des sous-titres d’une seule scène. Sans `marge`, elle suit de nouveau le film. */
   async setPosition(n: number, marge?: number) {
@@ -2411,14 +2388,14 @@ class Production {
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {
-          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!srt.trim()) * (ass ? 2 : 1)} · ${name}`);
+          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!ass) * 2} · ${name}`);
           return this.writeOut(name, blob, target);
         };
         for (const clip of clips) await write(clip.name, clip.blob);
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
-        if (srt.trim()) {
-          if (ass) await dl(ass, 'sous-titres.ass');
+        if (ass) {
+          await dl(ass, 'sous-titres.ass');
           const police = await fetch(`/${POLICE.fichier}`);
           if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance ClipClap.');
           await write(POLICE.fichier, await police.blob());

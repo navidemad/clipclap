@@ -10,11 +10,14 @@ import { pathToFileURL } from 'node:url';
 
 import { rendre } from '../../desktop/src/moteur/rendu.ts';
 import { retirerAbandons } from '../../desktop/src/moteur/travail.ts';
-import { buildAss, buildAssPhrases } from '../../src/lib/ass.ts';
+import { buildAss } from '../../src/lib/ass.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
 import { POLICE } from '../../src/lib/planMontage.ts';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
+/** Un seul mot blanc à l’écran, le temps donné. */
+const assDe = (text, start, end) =>
+  buildAss([{ start, end, mots: [{ text, start, end }], couleur: '#ffffff', scene: 0, echelle: 1 }], defaultMix);
 function outilsDuLot() {
   const chemins = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8')).chemins;
   return { ffmpeg: join(lot, chemins.ffmpeg), ffprobe: join(lot, chemins.ffprobe), police: join('src/public', POLICE.fichier) };
@@ -51,14 +54,12 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
       copyFileSync(f, film);
       return mode;
     };
-    assert.equal(await rendre(dossier, outils, sources, controle.signal, (_, p) => etapes.push(p), livrer), 'incrustes');
+    // Une demande d’une ancienne version n’a que le SRT : le film sort avec sa piste, annoncée comme séparée, jamais sans texte ni en erreur.
+    assert.equal(await rendre(dossier, outils, sources, controle.signal, (_, p) => etapes.push(p), livrer), 'separes');
     assert.deepEqual(
       etapes,
       [...etapes].sort((a, b) => a - b),
     );
-    // La première scène rouge ne contient de blanc que si libass a dessiné le dialogue.
-    const image = ff('-ss', '0.3', '-i', film, '-frames:v', '1', '-vf', 'scale=360:640', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
-    assert.ok(image.some((v, i) => i % 3 === 0 && v > 180 && image[i + 1] > 180 && image[i + 2] > 180));
     // Mot par mot : la couleur du personnage n'apparaît que si le FFmpeg livré lit le fichier animé avec notre police.
     const vert = (t) => {
       const pixels = ff('-ss', String(t), '-i', film, '-frames:v', '1', '-vf', 'scale=360:640', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
@@ -75,6 +76,9 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     assert.equal(await rendre(dossier, outils, { ...sources, ass }, controle.signal, () => {}, livrer), 'incrustes');
     assert.ok(vert(0.3) > 1.5 * vert(0.7) && vert(0.7) > 50, `Mots colorés : ${vert(0.3)} puis ${vert(0.7)} pixels`);
     assert.equal(vert(0.9), 0);
+    // La première scène rouge ne contient de blanc que si libass a dessiné le dialogue.
+    const image = ff('-ss', '0.3', '-i', film, '-frames:v', '1', '-vf', 'scale=360:640', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
+    assert.ok(image.some((v, i) => i % 3 === 0 && v > 180 && image[i + 1] > 180 && image[i + 2] > 180));
     assert.ok(son(0.3) > 100 && son(1.3) < 5 && son(2.3) > 100);
     assert.ok(scene(0.95)[0] > 160 && scene(1.05)[1] > 70 && scene(2.05)[2] > 160);
     // Un ancien film pouvait intégrer une musique. Le son du MP4 vient maintenant des prises seules.
@@ -123,11 +127,7 @@ test('déplacer les sous-titres d’une scène les monte dans cette scène, sans
     const clip = join(dossier, 'noir.mp4');
     ff('-f', 'lavfi', '-i', 'color=black:s=720x1280:r=30', '-t', '1', '-c:v', 'libx264', clip);
     const film = join(dossier, 'film.mp4');
-    const texte = 'Bonjour toi, une phrase assez longue pour passer à la ligne';
-    const cues = [0, 1].map((scene) => ({ start: scene + 0.1, end: scene + 0.9, text: texte, scene }));
-    const srt = cues.map((c, i) => `${i + 1}\n00:00:0${i},100 --> 00:00:0${i},900\n${texte}\n\n`).join('');
-    const phrase = { ...defaultMix, mots: false };
-    const haute = { ...phrase, positions: { 5: 120 } };
+    const srt = '1\n00:00:00,100 --> 00:00:01,900\nBonjour\n';
     const image = async (mix, ass) => {
       await rendre(
         dossier,
@@ -143,12 +143,6 @@ test('déplacer les sous-titres d’une scène les monte dans cette scène, sans
     };
     // Première et dernière ligne claires de l’image
     const lignes = (gris) => [gris.findIndex((v) => v > 180), gris.findLastIndex((v) => v > 180)].map((i) => Math.floor(i / 720));
-    const avant = (await image(phrase)).map(lignes);
-    assert.ok(avant[0][1] - avant[0][0] > 70, 'la phrase doit tenir sur plusieurs lignes pour comparer aussi les retours');
-    const apres = (await image(haute, buildAssPhrases(cues, haute, [2, 5]))).map(lignes);
-    assert.deepEqual(apres[0], avant[0], 'la scène 2 garde sa place et ses lignes');
-    const ecart = ((120 - 70) * 1280) / 288;
-    for (const bord of [0, 1]) assert.ok(Math.abs(avant[1][bord] - apres[1][bord] - ecart) <= 2, `${avant[1]} puis ${apres[1]}`);
     const mots = [0, 1].map((scene) => ({
       start: scene + 0.1,
       end: scene + 0.9,
@@ -157,8 +151,12 @@ test('déplacer les sous-titres d’une scène les monte dans cette scène, sans
       scene,
       echelle: 1,
     }));
-    const [bas, haut] = (await image(defaultMix, buildAss(mots, { ...defaultMix, positions: { 5: 120 } }, [2, 5]))).map(lignes);
-    assert.ok(Math.abs(bas[1] - haut[1] - ecart) <= 2, `${bas} puis ${haut}`);
+    const avant = (await image(defaultMix, buildAss(mots, defaultMix, [2, 5]))).map(lignes);
+    const haute = { ...defaultMix, positions: { 5: 120 } };
+    const apres = (await image(haute, buildAss(mots, haute, [2, 5]))).map(lignes);
+    assert.deepEqual(apres[0], avant[0], 'la scène 2 garde sa place');
+    const ecart = ((120 - defaultMix.marginV) * 1280) / 288;
+    for (const bord of [0, 1]) assert.ok(Math.abs(avant[1][bord] - apres[1][bord] - ecart) <= 2, `${avant[1]} puis ${apres[1]}`);
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }
@@ -387,7 +385,13 @@ test('les sous-titres suivent les images réellement gardées, sans réencoder l
     // 73 images à 24 i/s donnent 91 images à 30 i/s. La deuxième scène en garde 61.
     // La phrase traverse le raccord à l’image 152, puis disparaît deux images plus tard.
     const srt = '1\n00:00:05,020 --> 00:00:05,120\nBONJOUR\n';
-    const sources = { clips: [plan, plan, plan], coupes: [undefined, { debut: 15, fin: 76 }, undefined], mix: defaultMix, srt };
+    const sources = {
+      clips: [plan, plan, plan],
+      coupes: [undefined, { debut: 15, fin: 76 }, undefined],
+      mix: defaultMix,
+      srt,
+      ass: assDe('BONJOUR', 5.02, 5.12),
+    };
     await rendre(
       dossier,
       outils,
@@ -434,7 +438,7 @@ test('la progression avance pendant l’incrustation, sans reculer ni annoncer l
     await rendre(
       dossier,
       outils,
-      { clips: [plan, plan], mix: defaultMix, srt: '1\n00:00:00,000 --> 00:00:09,000\nBonjour\n' },
+      { clips: [plan, plan], mix: defaultMix, srt: '1\n00:00:00,000 --> 00:00:09,000\nBonjour\n', ass: assDe('BONJOUR', 0, 9) },
       new AbortController().signal,
       (texte, p) => etapes.push([texte, p]),
       async (_, mode) => assert.equal(mode, 'incrustes'),

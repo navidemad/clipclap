@@ -82,28 +82,20 @@ async function exportFilm(dir, ancien = false) {
     }
     {
       // Contrôler les prises avant que le remplissage audio masque la scène muette.
-      await page.getByRole('region', { name: 'À vérifier' }).getByText('Régler moi-même', { exact: true }).click();
-      await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
-      const review = page.getByRole('dialog', { name: 'Contrôle qualité' });
-      await review.getByText('Analyse en cours…').first().waitFor({ state: 'hidden' });
-      const rows = await review.locator('article').allTextContents();
+      const zone = page.getByRole('region', { name: 'À vérifier' });
+      const fiche = (n) =>
+        zone
+          .getByRole('list', { name: 'Propositions' })
+          .getByRole('listitem')
+          .filter({ hasText: `Scène ${n} ·` });
+      await fiche(3).waitFor();
+      const rows = await Promise.all([1, 2, 3].map((n) => fiche(n).innerText()));
       assert.match(rows[0], /4 s au lieu de 6 s/);
       assert.match(rows[1], /Aucune piste sonore/);
       assert.doesNotMatch(rows[2], /sonore|Son /);
-      for (const row of rows) assert.match(row, /immobile/);
+      for (const row of rows) assert.match(row, /immobile[^]*Ce qui change · «/);
       assert.match(rows[2], /change d’un coup vers 5,0 s\./);
       for (const row of rows.slice(0, 2)) assert.doesNotMatch(row, /d’un coup/);
-      // Ne pas envoyer une scène sans piste au moteur de transcription.
-      await review.getByText('Dialogues', { exact: true }).click();
-      assert.match(await review.locator('article').nth(1).innerText(), /pas de piste sonore/);
-      assert.equal(await review.locator('audio').count(), 2);
-      assert.match(await review.getByText(/Vérifier les dialogues restants/).innerText(), /\(2\)/);
-      await review.getByText('Raccords', { exact: true }).click();
-      for (const label of ['Fin · Scène 1', 'Début · Scène 2', 'Fin · Scène 2', 'Début · Scène 3']) {
-        const button = review.getByRole('button', { name: label + ' Voir la scène', exact: true });
-        await button.locator('img').waitFor();
-      }
-      await review.locator('article button').last().click();
     }
     // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.
     await page.getByText('Sous-titres · calés sur la voix').click();
@@ -121,15 +113,6 @@ async function exportFilm(dir, ancien = false) {
     await page.getByRole('button', { name: 'Arrêter la boucle' }).click();
     await page.getByText('Enregistrer les temps', { exact: true }).click();
     await page.getByText('Sous-titres · temps enregistrés').waitFor();
-    let titre;
-    if (!ancien) {
-      // La suggestion doit survivre au changement d’écran sans devenir un fichier du montage.
-      const musique = page.getByRole('region', { name: 'Musique TikTok' });
-      assert.equal(await musique.getByRole('list', { name: 'Autres musiques proposées' }).getByRole('listitem').count(), 2);
-      titre = await musique.getByRole('group', { name: 'Musique proposée' }).getByRole('link').innerText();
-      await musique.getByRole('button', { name: 'Choisir cette musique' }).click();
-      await musique.getByRole('group', { name: 'Musique du film' }).waitFor();
-    }
     if (ancien) {
       // Un film réglé avant décembre 2026 : une musique très audible, enregistrée avec lui.
       await installerSeed(page);
@@ -137,7 +120,7 @@ async function exportFilm(dir, ancien = false) {
       await page.evaluate(async (wav) => {
         const [id] = await window.studio.projets.cles('pkgs');
         const etat = JSON.parse(await window.studio.projets.lire('state', id));
-        const mix = { font: 10, marginV: 70, outline: 2, yellow: false, music: 'wav', volume: 100, duck: false, fade: false };
+        const mix = { font: 10, marginV: 70, outline: 2, yellow: true, mots: false, music: 'wav', volume: 100, duck: false, fade: false };
         await window.seed('media', id + ':music', new File([Uint8Array.fromBase64(wav)], 'court.wav'));
         await window.seed('state', id, { ...etat, mix, musicTitle: 'court.wav' });
       }, wav);
@@ -147,11 +130,10 @@ async function exportFilm(dir, ancien = false) {
       await page.getByRole('button', { name: 'Modifier les sous-titres et la coupe' }).click();
       const editor = page.getByRole('region', { name: 'Sous-titres et coupe', exact: true }).filter({ has: page.locator('form') });
       const choix = (groupe, nom) => editor.getByRole('group', { name: groupe }).getByRole('radio', { name: nom });
-      await choix('Couleur', 'Jaune').press('Space');
       // Le lecteur du film sert de témoin : il s’ouvre sur la réplique la plus longue, dans le style en cours de réglage.
       const texte = page.getByRole('region', { name: 'Lecture du montage' }).locator('p[aria-live]');
       assert.equal(await texte.textContent(), "C'était toi. Depuis le début.");
-      assert.equal(await texte.locator('..').evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 0)');
+      assert.equal(await texte.locator('..').evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 255)');
       // Au clavier, les flèches passent d’une vignette à l’autre et Tab au réglage suivant.
       await choix('Taille', 'Standard').focus();
       await page.keyboard.press('ArrowRight');
@@ -167,13 +149,9 @@ async function exportFilm(dir, ancien = false) {
     const alerte = page.getByRole('group', { name: 'À corriger au montage' });
     assert.match(await alerte.innerText(), /voix non repérée dans la scène 2$/m);
     if (!ancien) {
-      // La musique choisie se retrouve au montage, où elle se change.
-      await page.getByRole('button', { name: 'Retour au montage' }).click();
-      const musique = page.getByRole('region', { name: 'Musique TikTok' });
-      await musique.getByText('Choisie pour ce film').waitFor();
-      assert.equal(await musique.getByRole('link', { name: titre, exact: true }).innerText(), titre);
-      assert.match(await musique.innerText(), /Temps fort · Scène/);
-      await action.click();
+      // La musique se choisit après le montage, pour TikTok : elle ne devient jamais un fichier du film.
+      await page.getByRole('button', { name: 'Choisir cette musique' }).click();
+      await page.getByRole('group', { name: 'Musique du film' }).waitFor();
     }
     const exporter = page.getByText('Exporter les fichiers pour un montage manuel', { exact: true });
     assert.equal(await exporter.isVisible(), false, 'la voie manuelle attend derrière sa ligne');
@@ -453,8 +431,9 @@ test('le son du MP4 vient des prises seules, même pour un ancien film avec musi
         { cwd, maxBuffer: 4000000 },
       );
       assert.ok(
-        rgb.some((r, i) => i % 3 === 0 && r > 190 && rgb[i + 1] > 190 && rgb[i + 2] < 60),
-        'Sous-titre jaune absent',
+        !rgb.some((r, i) => i % 3 === 0 && r > 190 && rgb[i + 1] > 190 && rgb[i + 2] < 60) &&
+          rgb.some((r, i) => i % 3 === 0 && r > 190 && rgb[i + 1] > 190 && rgb[i + 2] > 190),
+        'Un ancien réglage jaune doit sortir en blanc',
       );
     }
   } finally {
