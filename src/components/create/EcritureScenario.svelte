@@ -48,14 +48,16 @@ let boite = $state<HTMLDivElement>();
 let pose = { id: '', haut: 0 };
 const enBas = (el: HTMLElement) => el.scrollHeight - el.clientHeight - el.scrollTop <= 4;
 
+// Avant de réécrire la page : l’événement de défilement arrive à l’image suivante, souvent après le texte. Si l’IA change
+// de partie entre-temps, la position du créateur disparaît avec l’ancienne.
+$effect.pre(() => {
+  void live.text;
+  if (boite && !choisie && pose.id && boite.scrollTop < pose.haut - 4 && !enBas(boite)) garde = pose.id;
+});
 $effect(() => {
   void live.text;
   const { id } = ouverte;
   if (!boite || choisie) return;
-  if (pose.id === id && boite.scrollTop < pose.haut - 4) {
-    garde = id;
-    return;
-  }
   boite.scrollTop = boite.scrollHeight;
   pose = { id, haut: boite.scrollTop };
 });

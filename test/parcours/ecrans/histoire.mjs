@@ -63,11 +63,22 @@ test('remonter dans une scène la garde ouverte quand l’IA passe à la suivant
   await recevoir('Le bateau approche.\n');
   assert.ok(await suit());
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'Le panneau tient dans la fenêtre');
-  // Sans attendre l’événement de défilement : le texte arrive souvent avant lui.
-  await texte.evaluate((el) => (el.scrollTop = 0));
+  // L’événement de défilement n’arrive qu’à l’image suivante, et la suite du texte peut passer avant lui sur une machine chargée.
+  // Le retenir jusqu’à l’arrivée de la scène 2 rend cet ordre certain.
+  await texte.evaluate((el) => {
+    const retenir = (e) => e.stopImmediatePropagation();
+    window.addEventListener('scroll', retenir, true);
+    window.relacher = () => {
+      window.removeEventListener('scroll', retenir, true);
+      el.dispatchEvent(new Event('scroll'));
+    };
+    el.scrollTop = 100;
+  });
   await recevoir('```\n### Version normale : 6 s\n```\nIl attend.\n```\n## SCÈNE 2 — Le train — 6 secondes\n' + image);
+  await page.getByRole('button', { name: 'Scène 2, en cours d’écriture' }).waitFor();
+  await page.evaluate(() => window.relacher());
   await texte.getByRole('heading', { name: /^Le quai/ }).waitFor();
-  assert.equal(await texte.evaluate((el) => el.scrollTop), 0);
+  assert.equal(await texte.evaluate((el) => el.scrollTop), 100, 'Le créateur reste à la ligne qu’il relisait');
   await page.getByRole('button', { name: 'Revenir au passage en cours' }).click();
   await texte.getByRole('heading', { name: /^Le train/ }).waitFor();
   assert.ok(await suit());
