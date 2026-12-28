@@ -2,9 +2,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Window } from 'happy-dom';
-import { consigne, lancer as lancerAgent } from './agent.mjs';
+import { lancer as lancerAgent } from './agent.mjs';
 import { verifierPNG } from './gardes.mjs';
 import { promptImage } from './lecture.mjs';
+import { demandeImage } from './protocole.mjs';
 
 const lancer = (agent, prompt, options) => lancerAgent(agent, prompt, { ...options, adaptateur: [join(import.meta.dir, 'entree.mjs')] });
 
@@ -30,7 +31,7 @@ async function main([mode, planche, dossier, ...reste]) {
   const illustration = await lancer('codex', [
     {
       type: 'text',
-      text: consigne + description,
+      text: demandeImage(description),
     },
     { type: 'image', mimeType: 'image/png', data: reference.toString('base64') },
   ]);

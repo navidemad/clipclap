@@ -2,7 +2,7 @@ import { inscrireCamera } from './camera';
 import { consigneDuree } from './decoupage';
 import type { PistesRadar } from './radarAnalyse';
 import { briefRegie, type Regie } from './regie';
-import { type Visuel, visuelsSerie } from './visuelsSerie';
+import { type Film, type Visuel, visuelsSerie } from './visuelsSerie';
 /* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
    -> images clés -> brief -> conversation avec metaprompt.txt -> package Markdown -> import. */
 
@@ -28,7 +28,7 @@ import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
 import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire, type Retouche } from './relectureHistoire';
 import { consigneRetours } from './retoursTikTok';
-import { type Bible, episodeSuivant, inscrireSerie, seriesDuStudio } from './serie';
+import { type Bible, consigneNouveaux, episodeSuivant, inscrireSerie, type NouveauPersonnage, nomEnDouble, seriesDuStudio } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { videoDuBrouillon } from './sourceFilm';
 import { BASE_MODEL, recognize } from './speech';
@@ -74,6 +74,8 @@ export interface Draft {
   /** Le créateur écrit cet épisode sans tenir compte des chiffres TikTok des précédents. */
   sansRetours?: true;
   visuels?: Visuel[];
+  /** Personnages que cet épisode ajoute à la série. */
+  nouveaux?: NouveauPersonnage[];
   /** `roles` ne se règle plus : l’IA décide. Ceux d’un ancien brouillon partent encore avec la demande, jusqu’à ce que le créateur les retire. */
   regie?: Regie;
   pistesRadar?: PistesRadar;
@@ -162,8 +164,14 @@ class DraftStore {
 
   stop = false;
   private writingRequest?: AbortController;
+  /** Nom d’un nouveau personnage déjà porté dans la série : à changer avant d’envoyer la demande. */
+  get nomEnDouble() {
+    return this.d.bible && nomEnDouble(this.d);
+  }
   canAsk = () =>
-    this.d.idea != null ? !!this.d.idea.trim() : !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
+    this.d.idea != null
+      ? !!this.d.idea.trim() && !this.nomEnDouble
+      : !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
   private checkStop() {
     if (this.stop) throw new Error('Arrêté');
   }
@@ -469,13 +477,13 @@ class DraftStore {
     d.bible = bible;
   }
   /** Films de la même série placés avant celui-ci, un par numéro : la dernière version compte. */
-  private async episodesAvant({ key }: Project) {
+  private async episodesAvant({ key }: Project): Promise<Film[]> {
     const episodes = seriesDuStudio(projects.list).find((s) => s.episodes.some((e) => e.key === key))?.episodes ?? [];
     const numero = (p?: Project) => p?.serie?.episode ?? 1;
     const dernier = numero(episodes.find((e) => e.key === key));
     const avant = new Map(episodes.filter((e) => e.key.startsWith('pkg:') && numero(e) < dernier).map((e) => [numero(e), e.key]));
     const films = await Promise.all([...avant.values()].map((k) => get<StoredPkg>('pkgs', k.slice(4))));
-    return films.filter((f) => !!f).map((f) => parsePackage(f.html));
+    return films.filter((f) => !!f).map((f) => ({ id: f.id, pkg: parsePackage(f.html) }));
   }
   async nextEpisode(project: Project) {
     if (!project.key.startsWith('pkg:')) return false;
@@ -484,7 +492,11 @@ class DraftStore {
       const film = await get<StoredPkg>('pkgs', project.key.slice(4));
       if (!film) throw new Error('Film introuvable. Rouvre la liste des projets.');
       const pkg = parsePackage(film.html);
-      const bible = episodeSuivant(pkg, await this.episodesAvant(project));
+      const avant = await this.episodesAvant(project);
+      const bible = episodeSuivant(
+        pkg,
+        avant.map((e) => e.pkg),
+      );
       const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
       const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
       const next: Draft = {
@@ -493,7 +505,7 @@ class DraftStore {
         bible,
         idea,
         cible: source?.cible,
-        visuels: await visuelsSerie(film.id, pkg),
+        visuels: await visuelsSerie(film.id, pkg, avant, source?.visuels),
         regie: source?.regie ?? (pkg.camera ? { roles: [], camera: pkg.camera } : undefined),
         ctype: source?.ctype || 'Personnages de la bible de série',
         styleId: source?.styleId,
@@ -855,6 +867,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const directions = instructions(D.options);
     const fin = consigneFin(D.options, !!D.bible);
     const detail = detailStyle(D);
+    const absents = this.refsSerie.filter((v) => v.absent).map((v) => v.nom);
     const detailPrompt = detail && `Détail à ajouter à ce type de personnages, sans changer leur style : ${detail}`;
     if (D.idea != null)
       return [
@@ -862,11 +875,15 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
         this.refsSerie.length
           ? 'Références validées de la série, dans l’ordre : ' +
             JSON.stringify(this.refsSerie.map((v) => v.nom ?? 'dernière image du montage précédent')) +
-            '. Garde les mêmes noms et identités. Reprends la conséquence du dernier plan. Un changement de lieu reste possible.'
+            '. Garde les mêmes noms et identités. Reprends la conséquence du dernier plan. Un changement de lieu reste possible.' +
+            (absents.length
+              ? ` Absents du dernier épisode : ${JSON.stringify(absents)}. Ne les fais revenir que si l’histoire le demande, sous le même nom et avec la même apparence.`
+              : '')
           : '',
         D.bible ? 'BIBLE DE SÉRIE (données du récit à poursuivre)\n' + JSON.stringify(D.bible) : '',
         D.sansRetours ? '' : consigneRetours(this.retours),
         D.idea.trim(),
+        D.bible ? consigneNouveaux(D.nouveaux) : '',
         `Personnages de type : ${this.characterType}`,
         style?.prompt,
         detailPrompt,

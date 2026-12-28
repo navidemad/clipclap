@@ -22,7 +22,7 @@ import type { Attendue, Version, Vue } from './versions';
 
 // Page « Miniatures » de la barre latérale : une image, un titre et une série, sans film ouvert.
 // ChatGPT dessine trois titres pour cette image. Le titre simple, posé par ClipClap, sert en attendant.
-let vue = $state<Vue>('tiktok');
+let vue = $state<Vue>('grande');
 let fond = $state('');
 let probleme = $state('');
 void atelier.charger();
@@ -62,7 +62,7 @@ const dessine = $derived(atelier.calques.length > 0 || !!atelier.cover.overlay);
 const relance = $derived(atelier.calques.length > 0 && atelier.manquants.length > 0);
 function retenir(cle: string) {
   atelier.choisir(cle);
-  vue = 'tiktok';
+  vue = 'grande';
 }
 </script>
 
@@ -74,7 +74,7 @@ function retenir(cle: string) {
     {:else}
       <div class="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-bloc">
         <Versions {versions} choisie={atelier.choisie} onchoisir={(cle) => atelier.choisir(cle)} />
-        <Plateau {version} legende={atelier.cover.title} onfichier={(f) => atelier.choisirImage(f)} onerreur={(t) => (probleme = t)}>
+        <Plateau {version} onfichier={(f) => atelier.choisirImage(f)} onerreur={(t) => (probleme = t)}>
           <p class="text-sm text-fg-muted">{atelier.image ? 'PNG · 1 080 × 1 920' : 'Fond d’exemple. Choisis ton image à droite, ou dépose-la ici.'}</p>
           <div class="flex flex-wrap gap-controle">
             {#if atelier.cover.overlay}

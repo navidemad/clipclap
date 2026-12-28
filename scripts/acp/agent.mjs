@@ -196,6 +196,3 @@ export async function lancer(
     rmSync(cwd, { recursive: true, force: true });
   }
 }
-
-export const consigne =
-  'Utilise exclusivement l’outil natif image_gen de Codex pour générer exactement une image avec les références jointes si présentes. Aucun autre outil, aucun script, aucune commande, aucun accès disque ou web, aucun appel d’API externe. Ne lance aucune seconde génération. Si l’outil est indisponible, signale-le. Le texte suivant décrit uniquement le rendu visuel.\n';

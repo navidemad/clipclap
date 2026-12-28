@@ -1125,6 +1125,79 @@ test('une suite garde la planche validée et le dernier photogramme même après
   capture.mockRestore();
 });
 
+// Un personnage qui saute un épisode reviendrait avec un autre visage, et sa planche déjà payée serait à refaire.
+test('un personnage absent d’un épisode retrouve sa planche au suivant, sauf si son apparence a changé depuis', async () => {
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  const image = (texte) => new Blob([texte], { type: 'image/png' });
+  const planches = () =>
+    (draft.d.visuels ?? []).filter((v) => v.nom).map((v) => [v.nom.toUpperCase(), atob(v.data.split(',')[1]), !!v.absent]);
+  try {
+    const un = p.pkg.id;
+    records.set('state' + un, { jobs: {}, imagesApproved: true });
+    records.set('media' + un + ':char:MAELLE', image('M1'));
+    records.set('media' + un + ':char:INES', image('I1'));
+    const deux = await p.importText(film.replace(/In[èe]s/g, 'Zoé').replace(/IN[ÈE]S/g, 'ZOÉ'));
+    records.set('state' + deux, { jobs: {}, imagesApproved: true });
+    records.set('media' + deux + ':char:MAELLE', image('M2'));
+    await loadProjects();
+    expect(await p.relier(['pkg:' + un, 'pkg:' + deux], 'La saga')).toBe(true);
+    const suite = () => draft.nextEpisode(projects.list.find((x) => x.key === 'pkg:' + deux));
+    await suite();
+    expect(planches()).toEqual([
+      ['MAËLLE', 'M2', false],
+      ['INÈS', 'I1', true],
+    ]);
+    expect(draft.firstMessage()).toMatch(/Absents du dernier épisode : \["In[èe]s"\]/i);
+    await draft.startAdaptation();
+    acp.mockResolvedValueOnce({ data: film, cut: false });
+    expect(await draft.generate()).toBe(true);
+    expect(await records.get('media' + p.pkg.id + ':char:INES').text()).toBe('I1');
+
+    // Images de l’épisode 2 pas encore validées : la dernière planche validée reste celle de l’épisode 1.
+    records.set('state' + deux, { jobs: {} });
+    await suite();
+    expect(planches()).toContainEqual(['MAËLLE', 'M1', false]);
+    // Fiche modifiée dans l’épisode 2 : l’ancienne planche montrerait l’apparence abandonnée.
+    records.set('state' + deux, { jobs: {}, imagesApproved: true, stale: { 'char:MAELLE': true } });
+    await suite();
+    expect(planches().map(([nom]) => nom)).toEqual(['INÈS']);
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
+test('la planche d’un absent survit à la suppression de l’épisode qui la portait', async () => {
+  const un = p.pkg.id;
+  records.set('state' + un, { jobs: {}, imagesApproved: true });
+  records.set('media' + un + ':char:INES', new Blob(['I1'], { type: 'image/png' }));
+  await draft.nextEpisode({ key: 'pkg:' + un, title: 'La robe' });
+  await draft.startAdaptation();
+  acp.mockResolvedValueOnce({ data: film.replace(/In[èe]s/g, 'Zoé').replace(/IN[ÈE]S/g, 'ZOÉ'), cut: false });
+  expect(await draft.generate()).toBe(true);
+  for (const cle of [...records.keys()]) if (cle.includes(un)) records.delete(cle);
+  await draft.nextEpisode({ key: 'pkg:' + p.pkg.id, title: 'La robe' });
+  expect(draft.d.visuels).toMatchObject([{ absent: true }]);
+});
+
+// Sans demande à part, l’IA donnait au nouveau venu le type des autres, ou l’oubliait.
+test('un nouveau personnage part avec la demande de l’épisode, un nom déjà pris la bloque', async () => {
+  await draft.nextEpisode({ key: 'pkg:' + p.pkg.id, title: 'La robe' });
+  draft.d.nouveaux = [{ nom: '', role: '  ', type: '' }];
+  expect(draft.firstMessage()).not.toContain('NOUVEAUX PERSONNAGES');
+  draft.d.nouveaux = [{ nom: 'Bruno', role: 'Le nouveau patron', type: 'Humain' }];
+  await draft.startAdaptation();
+  expect(acp.mock.calls.at(-1)[1].text).toContain('{"nom":"Bruno","role":"Le nouveau patron","type":"Humain"}');
+  // Les planches se retrouvent par le nom : il prendrait le visage de Maëlle.
+  draft.d.nouveaux = [{ nom: 'maelle', role: '', type: '' }];
+  expect(draft.nomEnDouble).toBe('maelle');
+  expect(draft.canAsk()).toBe(false);
+  draft.d.nouveaux = [
+    { nom: 'Bruno', role: '', type: '' },
+    { nom: 'BRUNO', role: '', type: '' },
+  ];
+  expect(draft.canAsk()).toBe(false);
+});
+
 // Le créateur ne recopie rien : ce que l’épisode publié apprend part avec la demande du suivant, sauf s’il l’écarte.
 test('la suite reçoit les chiffres TikTok de l’épisode publié, et s’écrit quand même sans eux', async () => {
   const cle = 'pkg:' + p.pkg.id;
