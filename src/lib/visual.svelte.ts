@@ -2,16 +2,15 @@ import { type Alerte, reviewTake, type Take } from './visual';
 
 type Prise = Take & { gardee?: boolean };
 
-// Consentement limité à la production ouverte. Une seule demande à la fois, sans relance sur échec.
+// Une seule demande à la fois, une seule par prise. Une panne arrête la passe : rien ne repart sans la suivante.
 export class VisualReview {
-  enabled = $state(false);
   current = $state<number>();
   error = $state('');
   results = $state.raw<Record<string, Alerte[]>>({});
   private film?: string;
   private takes = $state.raw<Prise[]>([]);
   private controller?: AbortController;
-  private finir?: () => void;
+  private enCours?: { seulement?: string[]; finir: () => void };
   /** `garder` : enregistre un résultat avec le film. Une prise déjà lue ne se redemande pas après un redémarrage. */
   constructor(private garder?: (take: Take, alertes: Alerte[]) => Promise<unknown>) {}
 
@@ -28,41 +27,26 @@ export class VisualReview {
       this.results = {};
     }
     const keys = new Set(takes.map((t) => t.key));
-    // Une correction du scénario ou d’une référence ne doit pas refacturer la même vidéo.
-    if (
-      this.enabled &&
-      this.takes.some(
-        (t) => (this.results[t.key] || this.current === t.n) && !keys.has(t.key) && takes.some((u) => u.n === t.n && u.url === t.url),
-      )
-    ) {
-      this.stop();
-      this.error = 'Les références ont changé. Active à nouveau le contrôle pour comparer les prises.';
-    }
+    // Une correction du scénario ou d’une référence ne fait pas redemander la même vidéo : son résultat la suit.
+    const suivis = takes.flatMap((t) => {
+      const avant = this.takes.find((u) => u.n === t.n && u.url === t.url);
+      const connu = connus[t.key] ?? (avant && this.results[avant.key]);
+      return connu ? [[t.key, connu] as const] : [];
+    });
     if (this.current != null && this.takes.some((t) => t.n === this.current && !keys.has(t.key))) this.cancel();
     this.takes = takes;
     const gardes = Object.entries(this.results).filter(([key]) => keys.has(key));
-    const enregistres = takes.flatMap((t) => (connus[t.key] ? [[t.key, connus[t.key]] as const] : []));
-    this.results = Object.fromEntries([...enregistres, ...gardes]);
+    this.results = Object.fromEntries([...suivis, ...gardes]);
     void this.next();
   }
-  start() {
+  /** Une passe sur les vidéos déjà reçues. `seulement` : les fichiers à regarder, sans reprendre ceux qui ont échoué avant. */
+  async passe(seulement?: string[]) {
+    this.stop();
     this.error = '';
-    this.enabled = true;
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.enCours = { seulement, finir: resolve };
     void this.next();
-  }
-  /** Une passe sur les vidéos déjà reçues. Le contrôle automatique garde l’état choisi avant elle, sauf après une panne. */
-  async passe() {
-    const automatique = this.enabled;
-    const fini = new Promise<void>((ok) => {
-      this.finir = ok;
-    });
-    this.start();
-    await fini;
-    if (!automatique) this.stop();
-  }
-  private terminer() {
-    this.finir?.();
-    this.finir = undefined;
+    await promise;
   }
   private cancel() {
     this.controller?.abort();
@@ -70,41 +54,28 @@ export class VisualReview {
     this.current = undefined;
   }
   stop() {
-    this.enabled = false;
     this.cancel();
-    this.terminer();
-  }
-  /** Une demande de plus, seulement sur clic. L'alerte reste affichée, avec l'avis de la relecture. */
-  async preciser(n: number, alerte: Alerte) {
-    const take = this.takes.find((t) => t.n === n && this.results[t.key]?.includes(alerte));
-    if (!take || this.controller || alerte.avis) return;
-    this.error = '';
-    await this.demander(take, async (signal) => {
-      const [vue] = await reviewTake(take, signal, alerte);
-      const relue: Alerte = vue ? { ...alerte, ...vue, avis: 'confirmee' } : { ...alerte, avis: 'ecartee' };
-      return this.results[take.key].map((a) => (a === alerte ? relue : a));
-    });
+    this.enCours?.finir();
+    this.enCours = undefined;
   }
   private async next() {
-    if (!this.enabled || this.controller) return;
-    const [take] = this.restantes;
-    if (!take) return this.terminer();
-    await this.demander(take, (signal) => reviewTake(take, signal));
-  }
-  private async demander(take: Take, lire: (signal: AbortSignal) => Promise<Alerte[]>) {
+    if (!this.enCours || this.controller) return;
+    const { seulement } = this.enCours;
+    const take = this.restantes.find((t) => !seulement || seulement.includes(t.url));
+    if (!take) return this.stop();
     this.current = take.n;
     const controller = new AbortController();
     this.controller = controller;
     try {
-      const findings = await lire(controller.signal);
+      const findings = await reviewTake(take, controller.signal);
       if (controller.signal.aborted) return;
       this.results = { ...this.results, [take.key]: findings };
       // Un enregistrement refusé laisse le résultat à l’écran : le contrôle continue.
       await this.garder?.(take, findings).catch(() => {});
       if (controller.signal.aborted) return;
-    } catch {
+    } catch (e) {
       if (controller.signal.aborted) return;
-      this.error = `Scène ${take.n} · Analyse interrompue. Vérifie la vidéo et ton quota Codex avant de reprendre.`;
+      this.error = `Scène ${take.n} · ${(e as Error)?.message || 'Vérification interrompue. Réessaie dans un instant.'}`;
       this.stop();
       return;
     }

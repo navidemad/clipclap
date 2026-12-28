@@ -16,6 +16,23 @@ test('la ponctuation de Whisper peut varier mais une menace écourtée ou une qu
   expect(compareDialogue('Arrête maintenant', 'Arrête').warning).toBeTruthy();
   expect(compareDialogue('Arrête', '…').warning).toContain('Aucune parole');
 });
+test('l’orthographe de Whisper sur une vraie prise juste ne propose pas de la refaire, un vrai changement si', () => {
+  // Entendu par Whisper Base dans test/fixtures/garage-de-tino/videos/scene-1.mp4, où la voix dit bien le texte.
+  const prevu = "T'es viré, Tino ! Tu répares trop bien, mes clients ne reviennent plus !";
+  const verdict = (dit) => !!compareDialogue(prevu, dit).warning;
+  expect(verdict("T'éviraient, Tino! Tu répères trop bien, mais client ne revienne plus!")).toBe(false);
+  // Un bout de réplique oublié ou un mot changé reste à écouter.
+  expect(verdict('Tino ! Tu répares trop bien, mes clients ne reviennent plus !')).toBe(true);
+  expect(verdict('T’es viré, Tino ! Tu répares trop mal, mes clients ne reviennent plus !')).toBe(true);
+  expect(verdict('Bonjour à tous les meilleurs étudiants.')).toBe(true);
+  // Une quantité fausse change l’histoire, même dans une longue réplique.
+  expect(
+    compareDialogue(
+      'Trois jours, zéro client. Le premier qui s’arrête, je le garde.',
+      'Trois jours, dix clients. Le premier qui s’arrête, je le garde.',
+    ).warning,
+  ).toBeTruthy();
+});
 const clip = { n: 1, line: 'Arrête', url: 'blob:1' };
 test('une piste illisible ne bloque pas la suite et les scènes sans répliques ne sollicitent jamais Whisper', async () => {
   vi.stubGlobal(

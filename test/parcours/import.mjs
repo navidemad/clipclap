@@ -574,7 +574,8 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).click();
-  await page.getByText('Lire le film', { exact: true }).click();
+  const lecteur = page.locator('dialog[open]');
+  await lecteur.getByRole('button', { name: 'Lire le film' }).click();
   await page.locator('dialog[open] video').dispatchEvent('ended');
   await page.getByText('Travailler sur la scène 2').waitFor();
   const distinct = await page.evaluate(() => new Set(window.played).size);
@@ -582,10 +583,9 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
     window.rejectPrevious(new Error('interrompu'));
     await new Promise(requestAnimationFrame);
   });
-  assert.equal(await page.getByText('Pause', { exact: true }).isVisible(), true);
   assert.equal(distinct, 2);
-  await page.getByText('Pause', { exact: true }).click();
-  await page.getByText('Scène précédente', { exact: true }).click();
+  await lecteur.getByRole('button', { name: 'Pause' }).click();
+  await lecteur.getByRole('list', { name: 'Scènes du film' }).getByRole('button').first().click();
   assert.equal(await page.evaluate(() => window.played.length), 2);
 });
 
@@ -1091,6 +1091,16 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
   await importFilm(page, film.replace('La Robe Volée', title));
   await seedImages(page);
+  // Les deux IA ne trouvent rien : seules les mesures de l’app signalent des vidéos trop courtes et sans son.
+  await page.evaluate(() => {
+    window.simuler = ({ text }, reply) => {
+      const json = text.slice(text.lastIndexOf('\n{') + 1);
+      const relus = json.includes('"a_relire"') ? JSON.parse(json).a_relire : undefined;
+      const avis = relus?.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' }));
+      reply({ part: JSON.stringify(avis ? { avis } : { alertes: [] }) });
+      reply({ done: true });
+    };
+  });
   await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
@@ -1102,9 +1112,10 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
   const finish = page.getByRole('region', { name: 'À vérifier' });
-  // Un seul geste à l’écran : les contrôles détaillés attendent, repliés.
-  await finish.getByRole('button', { name: 'Demander à l’IA de vérifier' }).waitFor();
-  assert.equal(await finish.getByRole('button', { name: /^Contrôle qualité/ }).count(), 0);
+  // L’IA contrôle seule : aucun bouton pour la lancer, aucune fenêtre pour contrôler à sa place.
+  await finish.getByText('6 points à voir', { exact: true }).waitFor();
+  assert.equal(await finish.getByText(/Contrôle qualité|Régler moi-même|Demander à l’IA/).count(), 0);
+  assert.equal(await page.getByRole('switch', { name: 'Habillage TikTok' }).count(), 0);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   const player = page.getByRole('region', { name: 'Lecture du montage' });
   const play = player.getByRole('button', { name: 'Lire le film' });
@@ -1142,22 +1153,12 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   );
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
-  const manuel = finish.getByText('Régler moi-même', { exact: true });
-  await manuel.click();
-  for (const name of [/^Contrôle qualité/, 'Caler les sous-titres du film']) {
-    const btn = finish.getByRole('button', { name, exact: true });
-    const hint = await btn.getAttribute('aria-describedby');
-    assert.ok(hint);
-    assert.ok((await finish.locator('[id="' + hint + '"]').innerText()).length > 10);
-  }
   await page.locator('#nextStep').click();
   assert.match(await onglets.locator('[aria-current=step]').innerText(), /Export/);
   // La miniature se règle dans Visuels : l’export ne garde pas une carte qui renvoie ailleurs.
   assert.equal(await page.locator('#job-mini').count(), 0);
   await onglets.getByRole('button', { name: /Montage/ }).click();
-  const verify = finish.getByRole('button', { name: 'Contrôle qualité', exact: true });
-  await manuel.click();
-  await finish.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
+  await finish.getByText('6 points à voir', { exact: true }).waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
   const h1 = page.locator('h1');
@@ -1198,14 +1199,15 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   assert.ok(scene.y >= 0 && scene.y + scene.height <= (await page.evaluate(() => innerHeight)), 'la scène reste visible');
   const frise = await page.getByRole('region', { name: 'Séquence du film' }).boundingBox();
   assert.ok(button.y >= 0 && button.y + button.height <= frise.y, 'le calage reste accessible au-dessus de la frise');
-  await verify.click();
-  await page.getByRole('button', { name: 'Refaire la vidéo de la scène 2' }).click();
+  const proposition = finish.getByRole('listitem').filter({ hasText: /Scène 2/ });
+  // « Si je la refais, elle sera pareille ? » Ce qui change se lit avant le clic, même quand seule une mesure locale a parlé.
+  assert.match(await proposition.innerText(), /Ce qui change · «/);
+  await proposition.getByRole('button', { name: /^Refaire la vidéo/ }).click();
   const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });
   assert.match(await confirm.innerText(), /Vidéo, scène 2/);
   assert.match(await confirm.innerText(), /une génération de plus/);
   await page.keyboard.press('Escape');
   await confirm.waitFor({ state: 'hidden' });
-  await page.getByRole('dialog', { name: 'Contrôle qualité' }).waitFor();
 });
 
 test('ouvrir les comptes depuis le bas du film ramène aux premières consignes', async (page) => {
@@ -1629,30 +1631,14 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   const menuImage = page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 1' });
   const voirPrises = page.getByRole('menuitem', { name: 'Voir les prises (2)', includeHidden: true });
   await voirPrises.waitFor({ state: 'attached' });
-  await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
+  await page.getByRole('button', { name: 'Sous-titres et coupe' }).click();
   // Le réglage s’ouvre sur place, dans la colonne de l’inspecteur : la frise reste visible, aucune fenêtre ne la couvre.
-  const mixage = page.getByRole('region', { name: 'Musique et sous-titres' });
+  const mixage = page.getByRole('region', { name: 'Sous-titres et coupe' });
   assert.equal(await page.locator('dialog[open]').count(), 0);
   assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
-  // Le choix TikTok persiste sans ajouter de piste au MP4.
-  const ouvrirSons = page.getByRole('button', { name: 'Explorer les musiques TikTok' });
-  await ouvrirSons.click();
-  const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
-  await sons.getByLabel('Titre, artiste ou style').fill('Kamin');
-  await sons.getByRole('button', { name: /Favori/ }).click();
-  await sons.getByText('Choisir', { exact: true }).click();
-  await sons.getByText(/Pour ce film/).waitFor();
-  await sons.getByText('Fermer').click();
-  await ouvrirSons.click();
-  await sons.getByLabel('Filtrer les musiques').selectOption({ label: 'Favoris' });
-  await sons.getByText('Retirer', { exact: true }).waitFor();
-  // Échap ferme la bibliothèque de musiques, pas le réglage en cours autour d’elle.
-  await page.keyboard.press('Escape');
-  await sons.waitFor({ state: 'hidden' });
-  assert.ok(await mixage.isVisible());
-  await mixage.getByRole('radio', { name: 'Jaune' }).press('Space');
+  await mixage.getByRole('radio', { name: 'Maximum' }).press('Space');
   await page.getByText('Enregistrer les réglages').click();
-  await page.getByText('Texte jaune', { exact: true }).waitFor();
+  await mixage.waitFor({ state: 'hidden' });
   await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
   await page
     .getByText(/Sauvegarde créée/)
@@ -1673,7 +1659,12 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
     return pkgs.map((id) => media.includes(id + ':scene:1'));
   });
-  await page.getByText('Texte jaune', { exact: true }).waitFor();
+  // La copie rouverte retrouve le style choisi avant la sauvegarde.
+  await attendre(page, async () => {
+    const ids = await window.studio.projets.cles('pkgs');
+    const etats = await Promise.all(ids.map((id) => window.studio.projets.lire('state', id)));
+    return ids.length === 2 && etats.every((etat) => JSON.parse(etat).mix?.font === 14);
+  });
   await menuImage.click();
   await voirPrises.click();
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
@@ -2113,7 +2104,7 @@ test('avant toute génération, le storyboard suit les scènes et le titre provi
   const preview = page.getByRole('dialog', { name: 'Aperçu TikTok' });
   const phone = preview.locator('figure');
   assert.match(await phone.innerText(), /On découvre que la robe a disparu/);
-  await preview.getByRole('button', { name: 'Scène suivante' }).click();
+  await preview.getByRole('list', { name: 'Scènes du film' }).getByRole('button').nth(1).click();
   assert.match(await phone.innerText(), /Le Témoin/);
   await preview.getByRole('button', { name: 'Voir la miniature' }).click();
   await page.getByLabel('Titre sur l’image').waitFor();
@@ -3231,16 +3222,21 @@ test('un ancien film avec une musique s’ouvre sans la proposer et annuler ne c
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('button', { name: 'Voir tout le film' }).click();
-  await page.getByText('Texte jaune', { exact: true }).waitFor();
-  const ouvrir = page.getByRole('button', { name: 'Musique et sous-titres' });
+  const ouvrir = page.getByRole('button', { name: 'Sous-titres et coupe' });
   await ouvrir.click();
-  const editeur = page.getByRole('region', { name: 'Musique et sous-titres' });
-  await editeur.getByText('Le MP4 garde le son des scènes.', { exact: false }).waitFor();
+  const editeur = page.getByRole('region', { name: 'Sous-titres et coupe' });
+  await editeur.getByRole('group', { name: 'Taille' }).waitFor();
   assert.equal(await editeur.locator('audio, input[type=file], input[type=range]').count(), 0);
-  await editeur.getByRole('radio', { name: 'Blanc' }).press('Space');
+  // Jaune et phrases entières n’existent plus : le film s’affiche en blanc, mot par mot.
+  assert.equal(await editeur.getByText(/Jaune|Blanc|Phrase entière|Petit|Musique/).count(), 0);
+  await editeur.getByRole('radio', { name: 'Maximum' }).press('Space');
   await editeur.getByText('Annuler').click();
   assert.ok(await ouvrir.evaluate((el) => el === document.activeElement), 'Annuler rend le focus au bouton');
-  await page.getByText('Texte jaune', { exact: true }).waitFor();
+  const mix = await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    return JSON.parse(await window.studio.projets.lire('state', id)).mix;
+  });
+  assert.deepEqual([mix.yellow, mix.font], [true, 12], 'regarder un ancien film ne réécrit pas ses réglages');
   assert.ok(await page.evaluate(async () => (await window.studio.projets.cles('media')).some((c) => c.endsWith(':music'))));
 });
 
@@ -3416,43 +3412,7 @@ test('une durée sur mesure dépasse toujours la minute et remplace les formats 
   assert.equal(await mesure.inputValue(), '');
 });
 
-test('le contrôle visuel attend ton accord et distingue trois scènes même avec une seule vidéo', async (page) => {
-  await importFilm(page, film);
-  await seedImages(page);
-  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
-  await page.evaluate(async () => {
-    const [id] = await window.studio.projets.cles('pkgs');
-    const video = await window.studioDemo.video(undefined, undefined, 0.5);
-    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
-    await window.seed('state', id, { imagesApproved: true, jobs: {} });
-    window.analyses = [];
-    window.simuler = ({ agent, images }, reply) => {
-      window.analyses.push({ agent, jpeg: images.length >= 2 && images.every((v) => v.startsWith('data:image/jpeg;base64,')) });
-      reply({ part: JSON.stringify({ alertes: window.analyses.length === 2 ? [{ vue: 7, detail: 'Deux badges apparaissent.' }] : [] }) });
-      reply({ done: true });
-    };
-  });
-  await ouvrirProjets(page);
-  await page.locator('nav[aria-label=Projets] [data-project]').click();
-  await page.getByRole('region', { name: 'À vérifier' }).getByText('Régler moi-même', { exact: true }).click();
-  await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Contrôle qualité' });
-  await dialog.getByText('Visuel', { exact: true }).click();
-  assert.deepEqual(await page.evaluate(() => window.analyses), []);
-  await dialog.getByText('Activer le contrôle automatique').click();
-  await dialog.getByText(/Vidéos vérifiées · 3 sur 3/).waitFor();
-  assert.equal(await dialog.getByText(/Aucun écart repéré/).count(), 2);
-  assert.match(await dialog.locator('article').nth(1).innerText(), /Deux badges/);
-  await dialog.getByText('Arrêter le contrôle automatique').click();
-  assert.deepEqual(await page.evaluate(() => window.analyses), Array(3).fill({ agent: 'codex-text', jpeg: true }));
-  // La relecture rapprochée consomme du quota : une demande par clic, même quand le contrôle automatique est arrêté.
-  await dialog.getByRole('button', { name: 'Regarder de plus près' }).click();
-  await dialog.getByText(/Non confirmé de plus près · .*Deux badges/).waitFor();
-  assert.equal(await dialog.getByRole('button', { name: 'Regarder de plus près' }).count(), 0);
-  assert.equal(await page.evaluate(() => window.analyses.length), 4);
-});
-
-test('« Demander à l’IA de vérifier » passe les contrôles, garde les résultats et ne dépense rien sans accord', async (page) => {
+test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien sans accord', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
   await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
@@ -3493,21 +3453,14 @@ test('« Demander à l’IA de vérifier » passe les contrôles, garde les rés
   };
   await ouvrir();
   const zone = page.getByRole('region', { name: 'À vérifier' });
-  const verifier = zone.getByRole('button', { name: 'Demander à l’IA de vérifier' });
-  // Le compte des demandes est lu avant le clic, qui en est l’accord.
-  const annonce = page.locator(`[id="${await verifier.getAttribute('aria-describedby')}"]`);
-  await annonce.getByText(/3 vidéos.*sur ton abonnement/).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.demandes), []);
-  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-verifier.png' });
-  await verifier.click();
   const liste = zone.getByRole('list', { name: 'Propositions' });
-  await liste.getByText(/Un seul badge sur la veste\.\s»/).waitFor();
-  await zone.getByText('L’IA vérifie ton film').waitFor({ state: 'hidden' });
+  await liste.getByText(/Un seul badge sur la veste\./).waitFor();
+  await zone.getByText('Vérification en cours').waitFor({ state: 'hidden' });
   const { length: demandes } = await page.evaluate(() => window.demandes);
   // Les clips d’essai n’ont pas de son : rien à écouter. Trois vidéos, puis les images en un seul groupe.
   assert.equal(demandes, 4);
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-propositions.png' });
-  await zone.getByRole('button', { name: /^Appliquer · Scène 1/ }).click();
+  await zone.getByRole('button', { name: /^Refaire la vidéo · Scène 1/ }).click();
   const accord = page.getByRole('dialog', { name: 'Nouvelle génération' });
   await accord.getByText(/Vidéo, scène 1/).waitFor();
   await page.keyboard.press('Escape');
@@ -3522,7 +3475,7 @@ test('« Demander à l’IA de vérifier » passe les contrôles, garde les rés
     .getByText(/Scène 2/)
     .first()
     .waitFor();
-  assert.equal(await verifier.count(), 0);
+  assert.equal(await zone.getByText(/Vérification/).count(), 0, 'tout est déjà vérifié : rien ne repart');
   // Trois propositions d’abord : la liste reste courte, le reste attend un clic.
   assert.equal(await liste.getByRole('listitem').count(), 3);
   await zone.getByRole('button', { name: /^Voir les? .*autres?/ }).click();

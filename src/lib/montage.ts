@@ -1,5 +1,5 @@
 import { type Bornes, bornesValides } from './coupe';
-import { defaultMix, enAss, type Mix } from './mix';
+import { defaultMix, type Mix } from './mix';
 /** Zones que l'application recouvre ou rogne (en % du cadre 9:16, approximatives), relevées sur des captures d'iPhone
     le 28 décembre 2026. La vidéo y remplit un écran plus allongé qu'elle : `bords` est perdu à gauche comme à droite.
     `colonne` : l'avatar et le premier compteur avancent plus que les icônes du dessous. */
@@ -25,7 +25,6 @@ export function montage(
   coupes: (Bornes | undefined)[] = files.map(() => undefined),
 ) {
   const plan = planMontage(options);
-  const { mix } = plan;
   if (!files.length || files.some((f) => !/^\d{2,}-scene\.(mp4|webm)$/.test(f)) || new Set(files).size !== files.length)
     throw new Error('Liste de scènes incorrecte. Vérifie les vidéos.');
   if (gains.length !== files.length || !gains.every(Number.isFinite)) throw new Error('Niveau des voix incorrect. Relance l’export.');
@@ -79,7 +78,7 @@ ffprobe -version >/dev/null
 filters=$(ffmpeg -hide_banner -filters 2>/dev/null)
 ${
   subtitles
-    ? `test -s sous-titres.srt${enAss(mix) ? ' && test -s sous-titres.ass' : ''} || { echo "Sous-titres manquants. Prépare le montage à nouveau."; exit 1; }
+    ? `test -s sous-titres.srt && test -s sous-titres.ass || { echo "Sous-titres manquants. Prépare le montage à nouveau."; exit 1; }
 if ! echo "$filters" | grep -q " subtitles "; then echo "Sans libass, les sous-titres seront séparés."; fi`
     : ''
 }
@@ -205,7 +204,8 @@ ffmpeg -version >nul || goto installer
 ffprobe -version >nul || goto installer
 ${
   subtitles
-    ? `if not exist sous-titres.srt goto erreur${enAss(mix) ? '\nif not exist sous-titres.ass goto erreur' : ''}
+    ? `if not exist sous-titres.srt goto erreur
+if not exist sous-titres.ass goto erreur
 ffmpeg -hide_banner -filters 2>nul | findstr /c:" subtitles " >nul
 if errorlevel 1 echo Sans libass, les sous-titres seront separes.`
     : ''

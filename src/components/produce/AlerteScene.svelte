@@ -1,5 +1,7 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import Play from '@lucide/svelte/icons/play';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { momentsAlerte } from '@/lib/alerteScene';
 import { propositionsVideos } from '@/lib/controles';
 import { toast } from '@/lib/feedback.svelte';
@@ -36,7 +38,7 @@ let erreur = $state('');
 const proposition = $derived(propositionsVideos([clip])[0]);
 const moments = $derived(momentsAlerte(proposition?.constats ?? []));
 // Le coût d’une vidéo se lit déjà sous « Refaire ». Ici, seul le passage par l’IA avant elle reste à dire.
-const reecriture = $derived(estHiggsfield(production.prochainMoteur) && (!!proposition?.correction || !production.magiAJour(clip.n)));
+const reecriture = $derived(estHiggsfield(production.prochainMoteur));
 const attente = $derived(
   production.running
     ? 'Attends la fin de la production.'
@@ -67,7 +69,7 @@ const garder = () =>
   });
 const refaire = () =>
   agir(async () => {
-    const refus = await verification.preparer(clip.n, proposition?.correction);
+    const refus = await verification.preparer(clip.n, proposition.correction);
     if (!refus) onretry?.(clip.n);
     return refus;
   });
@@ -76,7 +78,7 @@ const refaire = () =>
 {#if proposition}
   <Notice tone="warning" title="À regarder avant de garder cette vidéo">
     {#each proposition.constats as constat (constat)}<p>{constat}</p>{/each}
-    <p>{proposition.conseil}</p>
+    <p><strong>Ce qui change si tu la refais</strong> · «&nbsp;{proposition.correction}&nbsp;»</p>
     {#snippet extra()}
       <div class="flex flex-wrap items-center gap-controle" role="group" aria-label="Décider pour la scène {clip.n}">
         {#each moments as t (t)}
@@ -84,10 +86,10 @@ const refaire = () =>
         {:else}
           <Button size="sm" onclick={() => onlire(0)}><Play size={16} aria-hidden="true" />Voir la vidéo</Button>
         {/each}
-        <Button size="sm" disabled={!!attente} title={attente} onclick={garder}>C’est bon, je la garde</Button>
-        <Button size="sm" aria-haspopup="dialog" disabled={!!bloque} title={bloque} onclick={() => confirmation?.open()}>Refaire la vidéo</Button>
+        <Button size="sm" disabled={!!attente} title={attente} onclick={garder}><Check size={16} aria-hidden="true" />C’est bon, je la garde</Button>
+        <Button size="sm" aria-haspopup="dialog" disabled={!!bloque} title={bloque} onclick={() => confirmation?.open()}><RefreshCw size={16} aria-hidden="true" />Refaire la vidéo</Button>
       </div>
-      {#if reecriture}<p class={hint}>Refaire : {coutReprise(clip.n, proposition.correction)}</p>{/if}
+      {#if reecriture}<p class={hint}>Refaire : {coutReprise(clip.n)}</p>{/if}
       <p role="status" class="empty:hidden">{verification.preparation === clip.n ? 'Préparation de la nouvelle vidéo. Le prix s’affichera ensuite.' : ''}</p>
       {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
     {/snippet}

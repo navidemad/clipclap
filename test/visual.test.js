@@ -46,82 +46,33 @@ test('la vue signalée donne un repère dans la durée reçue, une réponse illi
     expect(() => visual.visualFindings(text, 6)).toThrow();
 });
 
-test('de plus près, les 16 vues couvrent le vide laissé entre deux vues de la première planche, sans sortir de la prise', () => {
-  // Sur 15 s, la première planche saute une seconde entière entre deux vues : le défaut peut s’y trouver, d’un côté ou de l’autre.
-  const large = visual.instantsVues(15);
-  const pres = visual.instantsVues(15, large[7]);
-  expect(pres).toHaveLength(16);
-  expect(pres[0]).toBeCloseTo(large[6]);
-  expect(pres[15]).toBeCloseTo(large[8]);
-  // Une alerte sur la première ou la dernière vue ne demande jamais une image qui n’existe pas.
-  expect(visual.instantsVues(6, 0)[0]).toBe(0);
-  expect(visual.instantsVues(6, 6)[15]).toBeLessThan(6);
-  const alerte = { t: 7, detail: 'La clé disparaît.' };
-  expect(visual.visualPrompt('{}', [], pres, alerte)).toContain('vers 7,0 s : "La clé disparaît."');
-  expect(visual.visualPrompt('{}', [], large)).not.toContain('première lecture');
+test('les 16 vues couvrent toute la prise sans jamais demander une image qui n’existe pas', () => {
+  const instants = visual.instantsVues(6);
+  expect(instants).toHaveLength(16);
+  expect(instants[0]).toBe(0);
+  expect(instants[15]).toBeLessThan(6);
 });
 
-test('regarder de plus près coûte une seule demande, sur clic, et garde l’alerte avec sa réponse', async () => {
-  const alertes = [
-    { t: 2, detail: 'Deux badges.' },
-    { t: 4, detail: 'Main coupée.' },
-  ];
-  const run = vi.spyOn(visual, 'reviewTake').mockResolvedValueOnce(alertes);
-  try {
-    const v = new VisualReview();
-    v.sync('film', [a]);
-    v.start();
-    await vi.waitFor(() => expect(v.results.a).toEqual(alertes));
-    v.stop();
-    expect(run).toHaveBeenCalledTimes(1);
-    const pending = Promise.withResolvers();
-    run.mockReturnValueOnce(pending.promise);
-    // Un double clic ne doit pas compter deux fois dans le quota.
-    const relecture = v.preciser(1, alertes[0]);
-    await v.preciser(1, alertes[0]);
-    expect(run).toHaveBeenCalledTimes(2);
-    expect(run.mock.calls[1][2]).toBe(alertes[0]);
-    pending.resolve([{ t: 2.1, detail: 'Un second badge apparaît.' }]);
-    await relecture;
-    run.mockResolvedValueOnce([]);
-    await v.preciser(1, alertes[1]);
-    expect(v.results.a).toEqual([
-      { t: 2.1, detail: 'Un second badge apparaît.', avis: 'confirmee' },
-      { t: 4, detail: 'Main coupée.', avis: 'ecartee' },
-    ]);
-    // Une réponse déjà obtenue ne se redemande pas, et le contrôle automatique reste arrêté.
-    await v.preciser(1, v.results.a[0]);
-    expect(run).toHaveBeenCalledTimes(3);
-    expect(v.enabled).toBe(false);
-    // Une relecture en panne ne fait pas disparaître l’alerte.
-    v.sync('film', [a, b]);
-    v.results = { ...v.results, b: [{ t: 1, detail: 'Gant.' }] };
-    run.mockRejectedValueOnce(new Error());
-    await v.preciser(2, v.results.b[0]);
-    expect(v.results.b).toEqual([{ t: 1, detail: 'Gant.' }]);
-    expect(v.error).toContain('Scène 2');
-  } finally {
-    run.mockRestore();
-  }
-});
-
-test('une seule demande par prise après activation, y compris si une nouvelle vidéo arrive pendant le contrôle', async () => {
+test('la passe regarde seulement les vidéos demandées, et une vidéo arrivée pendant attend la suivante', async () => {
   const pending = Promise.withResolvers();
   const run = vi.spyOn(visual, 'reviewTake').mockReturnValueOnce(pending.promise).mockResolvedValue([]);
   try {
     const v = new VisualReview();
     v.sync('film', [a]);
     expect(run).not.toHaveBeenCalled();
-    v.start();
+    const passe = v.passe(['v1']);
     v.sync('film', [a, b]);
     expect(run).toHaveBeenCalledTimes(1);
     pending.resolve(['Le badge disparaît.']);
-    await vi.waitFor(() => expect(v.results).toEqual({ a: ['Le badge disparaît.'], b: [] }));
-    v.sync('film', [a, b]);
-    v.sync('film', [a, { ...b, key: 'nouvelle référence' }]);
-    expect(v.enabled).toBe(false);
-    expect(run).toHaveBeenCalledTimes(2);
+    await passe;
     expect(v.results).toEqual({ a: ['Le badge disparaît.'] });
+    expect(run).toHaveBeenCalledTimes(1);
+    await v.passe(['v2']);
+    expect(run).toHaveBeenCalledTimes(2);
+    // Une correction du scénario change la clé, pas la vidéo : la redemander consommerait l’abonnement pour rien.
+    v.sync('film', [a, { ...b, key: 'nouvelle référence' }]);
+    expect(v.results['nouvelle référence']).toEqual([]);
+    expect(v.restantes).toEqual([]);
   } finally {
     run.mockRestore();
   }
@@ -133,13 +84,13 @@ test('un résultat tardif après remplacement ne pollue ni la nouvelle prise ni 
   try {
     const v = new VisualReview();
     v.sync('film', [a]);
-    v.start();
+    const passe = v.passe();
     v.sync('film', [{ ...a, key: 'autre', url: 'v3' }]);
     expect(run.mock.calls[0][1].aborted).toBe(true);
     old.resolve(['Ancien problème']);
-    await vi.waitFor(() => expect(v.results).toEqual({ autre: [] }));
+    await passe;
+    expect(v.results).toEqual({ autre: [] });
     v.sync('suite', [b]);
-    expect(v.enabled).toBe(false);
     expect(v.results).toEqual({});
     expect(run).toHaveBeenCalledTimes(2);
   } finally {
@@ -147,17 +98,19 @@ test('un résultat tardif après remplacement ne pollue ni la nouvelle prise ni 
   }
 });
 
-test('une panne arrête la file, une reprise explicite conserve les scènes déjà contrôlées', async () => {
-  const run = vi.spyOn(visual, 'reviewTake').mockResolvedValueOnce([]).mockRejectedValueOnce(new Error()).mockResolvedValue([]);
+test('une panne arrête la file avec sa vraie raison, et une reprise garde les scènes déjà vues', async () => {
+  const quota = new Error('Limite de ton abonnement ChatGPT atteinte.');
+  const run = vi.spyOn(visual, 'reviewTake').mockResolvedValueOnce([]).mockRejectedValueOnce(quota).mockResolvedValue([]);
   try {
     const v = new VisualReview();
     v.sync('film', [a, b]);
-    v.start();
-    await vi.waitFor(() => expect(v.error).toContain('Scène 2'));
+    await v.passe();
+    // Sans la raison, le créateur réessaierait en boucle contre une limite.
+    expect(v.error).toBe('Scène 2 · Limite de ton abonnement ChatGPT atteinte.');
     v.sync('film', [a, b]);
     expect(run).toHaveBeenCalledTimes(2);
-    v.start();
-    await vi.waitFor(() => expect(v.results).toEqual({ a: [], b: [] }));
+    await v.passe();
+    expect(v.results).toEqual({ a: [], b: [] });
     expect(run.mock.calls.map(([t]) => t.key)).toEqual(['a', 'b', 'b']);
   } finally {
     run.mockRestore();
@@ -176,8 +129,6 @@ test('une vidéo déjà regardée ne repart pas après un redémarrage, et une p
     expect(review.mock.calls.map(([take]) => take.n)).toEqual([2]);
     expect(controle.results.a).toEqual(connue);
     expect(garder).toHaveBeenCalledExactlyOnceWith(b, []);
-    // La passe est ponctuelle : les vidéos suivantes n’iront pas à l’IA sans un nouveau clic.
-    expect(controle.enabled).toBe(false);
   } finally {
     review.mockRestore();
   }

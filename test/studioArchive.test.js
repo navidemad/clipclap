@@ -155,7 +155,7 @@ test('le bilan reste attaché à son film dans une sauvegarde complète, même s
 
 test('une sauvegarde complète d’avant la musique TikTok s’ouvre, avec un réglage sans piste intégrée', async () => {
   const { defaultMix } = await import('../src/lib/mix');
-  const mix = { ...defaultMix, yellow: true, music: 'wav', volume: 40, duck: true, fade: false };
+  const mix = { ...defaultMix, yellow: true, mots: false, music: 'wav', volume: 40, duck: true, fade: false };
   const rows = [
     ['pkgs', 'a', { id: 'a', title: 'Film', html: 'film' }],
     ['state', 'a', { jobs: {}, mix, musicTitle: 'piste.wav' }],
@@ -163,7 +163,7 @@ test('une sauvegarde complète d’avant la musique TikTok s’ouvre, avec un r�
     ['media', 'a:music', new Blob(['piste'])],
   ];
   const copie = await packStudio({ rows, local: {} }).then(unpackStudio);
-  expect(copie.rows[1][2].mix).toEqual({ ...defaultMix, yellow: true });
+  expect(copie.rows[1][2].mix).toEqual(defaultMix);
   expect(await copie.rows[2][2].text()).toBe('piste');
 });
 

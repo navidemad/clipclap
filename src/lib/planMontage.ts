@@ -1,6 +1,6 @@
 import { type Bornes, CADENCE } from './coupe.ts';
 import { LIMITEUR } from './gainVoix.ts';
-import { checkedMix, defaultMix, enAss, type Mix } from './mix.ts';
+import { checkedMix, defaultMix, type Mix } from './mix.ts';
 /** Police des sous-titres, livrée avec l'app et copiée à côté du montage : même rendu sur Mac et Windows.
     `ligne` : hauteur ascendante + descendante, en em, que libass prend pour FontSize.
     `espacement` entre les lettres, en 384es de la largeur : sans lui, le contour épais colle les mots. */
@@ -41,11 +41,10 @@ const suite = (fichier: string) => ['-protocol_whitelist', 'file', '-f', 'concat
 /** Seul exemplaire des commandes FFmpeg du film. L'app les lance, montage.sh et montage.bat les reçoivent écrites.
     Chacun ajoute ses options générales, ses chemins et ses contrôles. */
 export function planMontage(options: Mix) {
-  const mix = checkedMix(options);
-  const taille = (emSousTitre(mix.font) * POLICE.ligne).toFixed(2);
+  // Le style est écrit dans le fichier ASS : ici, un réglage invalide arrête seulement le montage avant toute commande.
+  checkedMix(options);
   // Le filtre `ass` lit le fichier sans démultiplexeur : le FFmpeg livré n'en a pas pour ce format.
-  const phrase = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
-  const SUBS = enAss(mix) ? 'ass=sous-titres.ass:fontsdir=polices' : phrase;
+  const SUBS = 'ass=sous-titres.ass:fontsdir=polices';
 
   // FFmpeg choisit seul selon les dimensions reçues (`a` = iw/ih). Ni % ni guillemet double : cmd.exe lit cette même chaîne.
   const proche = `lte(abs(a/0.5625-1),${ECART_CADRE})`;
@@ -66,7 +65,6 @@ export function planMontage(options: Mix) {
   ];
   const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
   return {
-    mix,
     // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
     // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
     // Après fps et la coupe, un tick vaut une image. Donner à libass l’instant dans le film,

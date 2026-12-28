@@ -113,7 +113,7 @@ const BOUTONS = [
               style:font-size="{emSousTitre(mix.font) * k}cqh"
               style:line-height={POLICE.ligne}
               style:letter-spacing="{(POLICE.espacement * 100) / SUB_STYLE.refWidth}cqw"
-              style:color={mix.yellow?"yellow":"white"} style:font-family="{POLICE.nom}, sans-serif"
+              style:font-family="{POLICE.nom}, sans-serif"
               style:text-shadow={contour}
             >
               <p class="m-0 {groupe ? 'sr-only' : ''}" aria-live="polite">{subtitle}</p>

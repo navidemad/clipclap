@@ -14,6 +14,8 @@ export interface Report {
   warnings: string[];
   /** Défaut mesuré qu’aucun choix de réalisation n’explique : son absent ou écran noir. Les autres alertes demandent un regard. */
   refaire?: true;
+  /** Ce qu’il faut voir à la place, prêt à entrer dans la consigne : sans elle, la nouvelle vidéo sortirait pareille. */
+  corrections?: string[];
   noAudioTrack?: boolean;
   first?: string;
   last?: string;
@@ -42,6 +44,16 @@ export function durationWarning(seconds: number, expected: number) {
 }
 
 const NOIR = 'Écran noir pendant au moins 1 s.';
+const IMMOBILE = 'Image presque immobile pendant au moins 3 s.';
+const CORRECTIONS_VUES: Record<string, string> = {
+  [NOIR]: 'Une image éclairée et lisible du début à la fin, sans passage au noir.',
+  [IMMOBILE]: 'Un mouvement visible du début à la fin, par les gestes, les regards ou la caméra, sans image figée.',
+};
+/** Une mesure et ce qu’elle demande de changer. Sans `correction`, le contrôle n’a rien trouvé de précis. */
+function signaler(report: Report, warning: string, correction?: string) {
+  report.warnings.push(warning);
+  if (correction) report.corrections = [...(report.corrections ?? []), correction];
+}
 // Deux prélèvements par seconde. Comparer à l'image de départ de la série
 // pour ne pas assimiler un déplacement lent à un arrêt sur image.
 export function visualWarnings(samples: Uint8ClampedArray[], seconds: number) {
@@ -63,7 +75,7 @@ export function visualWarnings(samples: Uint8ClampedArray[], seconds: number) {
     if (black || delta > (pixels.length / 4) * 3 * 2) {
       anchor = pixels;
       since = i;
-    } else if ((i - since) * step >= 3) warnings.add('Image presque immobile pendant au moins 3 s.');
+    } else if ((i - since) * step >= 3) warnings.add(IMMOBILE);
   }
   return [...warnings];
 }
@@ -114,14 +126,15 @@ async function inspect(input: Input, clip: Clip, report: Report) {
   const seconds = end - start;
   if (!Number.isFinite(seconds) || seconds <= 0) throw new Error();
   const warning = durationWarning(seconds, clip.expected);
-  if (warning) report.warnings.push(warning);
+  if (warning)
+    signaler(report, warning, `Le geste et les répliques remplissent les ${durationLabel(clip.expected)} prévues, sans être coupés.`);
   if (seconds > 90) {
     report.warnings.push('Vidéo de plus de 90 s. Vérifie l’image et le son à la main.');
     return;
   }
   if (clip.line) {
     const sound = await checkSound(input, end, report).catch(() => 'Son non vérifié. Écoute la scène.');
-    if (sound) report.warnings.push(sound);
+    if (sound) signaler(report, sound, report.refaire && 'Des voix claires et bien audibles, du premier au dernier mot.');
   }
   const { CanvasSink } = await import('mediabunny');
   const sink = new CanvasSink(video, { width: 216, height: 384, fit: 'contain', poolSize: 2 });
@@ -154,9 +167,10 @@ async function inspect(input: Input, clip: Clip, report: Report) {
   while (samples.length <= steps) samples.push(avant);
   const vues = visualWarnings(samples, seconds);
   if (vues.includes(NOIR)) report.refaire = true;
-  report.warnings.push(...vues);
+  for (const vue of vues) signaler(report, vue, CORRECTIONS_VUES[vue]);
   const saut = avisSauts(sauts(ecarts, instants));
-  if (saut) report.warnings.push(saut);
+  if (saut)
+    signaler(report, saut, 'Après chaque changement de plan, les mêmes personnages, tenues, objets et décor. Aucune coupe imprévue.');
 }
 
 export async function inspectClip(clip: Clip & { url: string }, signal: AbortSignal): Promise<Report> {

@@ -63,21 +63,17 @@ test("l'aperçu TikTok affiche la réplique que le film montrera au même instan
 test("l'aperçu TikTok et le montage utilisent le même style de sous-titres", async () => {
   // Sinon l'aperçu ferait valider une taille ou une marge qui ne sont pas celles du film
   const { emSousTitre, POLICE, SUB_STYLE, montage } = await import('../src/lib/montage');
-  const { SH, BAT } = montage(['01-scene.mp4'], true, { ...SUB_STYLE, mots: false });
-  for (const script of [SH, BAT]) {
-    for (const k of [
-      // Une police du système changerait d'un ordinateur à l'autre et ne serait pas celle de l'aperçu.
-      `fontsdir=${POLICE.fichier.split('/')[0]}:`,
-      `FontName=${POLICE.nom},`,
-      `FontSize=${(emSousTitre(SUB_STYLE.font) * POLICE.ligne).toFixed(2)}`,
-      `Spacing=${POLICE.espacement}`,
-      `Outline=${SUB_STYLE.outline}`,
-      `MarginV=${SUB_STYLE.marginV}`,
-      `MarginL=${SUB_STYLE.marginL}`,
-      `MarginR=${SUB_STYLE.marginR}`,
-    ])
-      expect(script).toContain(k);
-  }
+  const { buildAss } = await import('../src/lib/ass');
+  const mots = [{ text: 'BONJOUR', start: 0, end: 1 }];
+  const ass = buildAss([{ start: 0, end: 1, mots, couleur: '#ffffff', scene: 0, echelle: 1 }], SUB_STYLE);
+  const style = ass.match(/^Style: (.*)$/m)[1].split(',');
+  const k = 1280 / SUB_STYLE.refHeight;
+  expect(style[1]).toBe(POLICE.nom);
+  expect(Number(style[2])).toBeCloseTo(emSousTitre(SUB_STYLE.font) * POLICE.ligne * k, 1);
+  expect(Number(style[16])).toBeCloseTo(SUB_STYLE.outline * k, 1);
+  expect(Number(style[21])).toBeCloseTo(SUB_STYLE.marginV * k, 0);
+  // Une police du système changerait d'un ordinateur à l'autre et ne serait pas celle de l'aperçu.
+  for (const script of Object.values(montage(['01-scene.mp4']))) expect(script).toContain(`fontsdir=${POLICE.fichier.split('/')[0]}`);
 });
 
 test("les sous-titres incrustés restent hors des zones que l'application recouvre sur le téléphone", async () => {
