@@ -211,6 +211,17 @@ test('une touche tapée pendant le montage ne coupe pas la scène en cours', () 
   }
 });
 
+test('le film sort en 1080p, et une prise 720p est agrandie une seule fois, avant les sous-titres', async () => {
+  // TikTok réserve sa récompense additionnelle aux vidéos d'au moins 1080p. Agrandir après coup rendrait le texte flou.
+  const { planMontage } = await import('../src/lib/planMontage');
+  const args = planMontage(defaultMix).image('SCENE', { image: '', avant: '' }, 'sortie.mp4', 0);
+  const filtre = args[args.indexOf('-vf') + 1];
+  expect(filtre.match(/scale=/g)).toHaveLength(1);
+  expect(filtre).toContain('pad=1080:1920:');
+  expect(filtre.indexOf('pad=1080:1920:')).toBeLessThan(filtre.indexOf('ass=sous-titres.ass'));
+  expect(filtre.indexOf('ass=sous-titres.ass')).toBeGreaterThan(0);
+});
+
 test('Mac et Windows reçoivent les mêmes commandes FFmpeg que l’app, aux chemins près', async () => {
   // Une commande corrigée d'un seul côté donnerait un autre film selon l'ordinateur, ou aucun film.
   const { planMontage } = await import('../src/lib/planMontage');

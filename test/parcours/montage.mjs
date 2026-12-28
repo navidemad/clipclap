@@ -220,7 +220,7 @@ function verifyRender(cwd) {
       .join('\n'),
   );
   const video = streams.find((s) => s.codec_type === 'video');
-  assert.deepEqual([video.width, video.height, video.nb_frames], [720, 1280, '600']);
+  assert.deepEqual([video.width, video.height, video.nb_frames], [1080, 1920, '600']);
   assert.ok(Math.abs(Number(video.duration) - 20) < 0.04);
   assert.ok(streams.some((s) => s.codec_name === 'aac' && Math.abs(Number(s.duration) - 20) < 0.05));
   if (!burn) assert.ok(streams.some((s) => s.codec_name === 'mov_text'));

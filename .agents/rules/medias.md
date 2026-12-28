@@ -50,6 +50,19 @@ Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. 
 contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
 cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
 
+## Film en 1080p (vérifié le 28 décembre 2026)
+
+TikTok demande des vidéos « 1080p or higher » pour la récompense additionnelle (Creator Academy, `crp-unlock-additional-reward`), sans dire
+comment il le contrôle ni s'il reconnaît une vidéo agrandie. `CADRE` (`planMontage.ts`) donne la taille du film à l'app et aux scripts.
+
+- L'agrandissement n'ajoute aucun détail. Il se fait une seule fois, de la prise au cadre, avant les sous-titres : agrandir le MP4 fini
+  ajouterait un encodage et rendrait le texte flou. Les 720 × 1280 de `ass.ts` sont un repère de libass, pas la taille du film.
+- Sur trois prises réduites puis agrandies de 1,5, face à l'original : VMAF 87,1 avec Lanczos, 86,1 spline, 85,8 bicubique, pour la même durée.
+  `unsharp` et `cas` montent le score, mais creusent des halos sur une vidéo compressée : ne pas les ajouter sans juger de vraies prises.
+- 75 s de film sur un M5 Pro : images préparées en 21,5 s au lieu de 9,7, 51 Mo au lieu de 25. Jamais mesuré sous Windows.
+- Grok Build n'accepte que 480p et 720p. Magi 2 rend déjà du 1080p, que l'ancien montage réduisait.
+- Un film créé avant ce changement reste en 720p : `DernierMP4.svelte` lit la taille dans le fichier.
+
 ## Cadre du montage (vérifié le 23 décembre 2026)
 
 Grok rend du 720 × 1264. L’ajustement avec bandes laissait 8 lignes noires en haut et en bas, que l’aperçu ne montrait pas.

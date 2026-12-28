@@ -53,7 +53,7 @@ export type PrixMagi = { usd: number } | Echec;
 export type EtatHiggsfield = { cle: boolean };
 /** Modèles vidéo payants d'Higgsfield. Ils partagent la clé, les prompts et la récupération. */
 export type MoteurHiggsfield = 'wan' | 'magi';
-/** Définition d'Happy Wan. Le film se monte en 720p : au-dessus, on paierait plus cher sans rien voir. Magi 2 n'a que la sienne. */
+/** Définition d'Happy Wan. Le 1080p, deux fois plus cher, n'est pas proposé : le montage agrandit le 720p. Magi 2 n'a que la sienne. */
 export type DefinitionWan = '480p' | '720p';
 export type DemandeMagi = {
   modele: MoteurHiggsfield;

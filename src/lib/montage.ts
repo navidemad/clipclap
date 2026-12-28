@@ -14,7 +14,7 @@ export const PHONE_ZONES = {
 };
 export { emSousTitre, POLICE, SUB_STYLE } from './planMontage';
 
-import { entree, filtresCoupe, planMontage } from './planMontage';
+import { CADRE, entree, filtresCoupe, planMontage } from './planMontage';
 /** Les noms viennent des tâches du film. Aucune recherche par motif dans le dossier.
     `gains` : gain en dB de chaque scène, `coupes` : images gardées. L'app les mesure, pas les scripts. */
 export function montage(
@@ -61,9 +61,9 @@ export function montage(
   const decode = (path: string) => `ffmpeg -v error -nostdin -xerror ${ligne(plan.controler(path))}`;
   // SHA-256 des octets, sans démultiplexage. Aucun chemin ni commande lus dans le cache.
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;
-  // Changer le numéro avec la recette de normalisation, ou pour écarter des plans abîmés (v7 : fondu aux bords de toutes les prises).
+  // Changer le numéro avec la recette de normalisation, ou pour écarter des plans abîmés (v8 : film en 1080 × 1920).
   // Le style et le SRT interviennent uniquement après l’assemblage.
-  const recipe = 'video-720x1280-30-pcm48-v7';
+  const recipe = `video-${CADRE.largeur}x${CADRE.hauteur}-30-pcm48-v8`;
   const audioRecipe = 'aac-v1';
   const SH = `#!/bin/bash
 set -e

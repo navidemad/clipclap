@@ -13,6 +13,9 @@ export const emSousTitre = (font: number) => font / 1.117;
     L'aperçu TikTok s'en sert pour placer les sous-titres comme dans le film. */
 export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 384, refHeight: 288 };
 
+/** Taille du film. TikTok demande au moins 1080p pour sa récompense additionnelle (page lue le 28 décembre 2026).
+    Les prises en 720p sont agrandies avant les sous-titres : le texte se dessine à la taille finale et reste net. */
+export const CADRE = { largeur: 1080, hauteur: 1920 };
 /** Écart au 9:16 toléré pour remplir le cadre. Grok rend du 720 × 1264 : sans recadrage, il reste 8 px noirs en haut et en bas.
     Au-delà, une vidéo importée garde ses bandes plutôt que de perdre une partie de l'image. L'aperçu suit la même règle. */
 const ECART_CADRE = 0.03;
@@ -45,9 +48,11 @@ export function planMontage(options: Mix) {
 
   // FFmpeg choisit seul selon les dimensions reçues (`a` = iw/ih). Ni % ni guillemet double : cmd.exe lit cette même chaîne.
   const proche = `lte(abs(a/0.5625-1),${ECART_CADRE})`;
+  const { largeur: l, hauteur: h } = CADRE;
+  // Un seul redimensionnement, de la prise à la taille du film. Lanczos rend mieux les détails d'un 720p agrandi que le filtre par défaut.
   const image = (coupe: Filtres) =>
-    `scale=w='if(${proche},max(720,1280*a),min(720,1280*a))':h='if(${proche},max(1280,720/a),min(1280,720/a))',` +
-    `crop=w='min(iw,720)':h='min(ih,1280)':exact=1,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,${coupe.image}format=yuv420p`;
+    `scale=w='if(${proche},max(${l},${h}*a),min(${l},${h}*a))':h='if(${proche},max(${h},${l}/a),min(${h},${l}/a))':flags=lanczos,` +
+    `crop=w='min(iw,${l})':h='min(ih,${h})':exact=1,pad=${l}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,${coupe.image}format=yuv420p`;
   // Gain constant mesuré par l'app sur la prise entière (gainVoix.ts). Le remplissage vient après : il reste muet.
   // Dix millisecondes de fondu à chaque bord, prise entière ou coupée : une onde tranchée net claque au raccord.
   // Le son peut finir avant ou après l'image. Retourné, il se fond à sa vraie fin, sans calcul que cmd.exe ne sait pas faire.
