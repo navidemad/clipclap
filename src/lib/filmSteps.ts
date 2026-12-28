@@ -84,6 +84,13 @@ export function productionStage(clips: boolean, sheets: boolean, images: boolean
   return stepOf(images && approved ? 'Vidéos' : 'Images');
 }
 
+/** Une image du film ou une miniature est reçue, demandée ou en échec : l’étape Images a commencé, les planches ne retiennent plus personne. */
+export const imagesCommencees = (
+  jobs: readonly { id: string; group: string; out: string }[],
+  ready: Record<string, unknown>,
+  suivi: Record<string, { st?: string } | undefined>,
+) => jobs.some((j) => j.group !== 'char' && (!!ready[j.out] || !!suivi[j.id]?.st));
+
 /** Bouton qui ramène au travail en cours. Il ne lance rien, il change d’étape : il nomme donc l’endroit où il mène.
  * `step` vient de `productionStage` ; `aValider` : les images attendent leur accord. */
 export function libelleRetour(step: number, aValider = false) {
