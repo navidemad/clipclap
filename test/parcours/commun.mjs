@@ -79,5 +79,9 @@ export async function seedImages(page, { validees = false } = {}) {
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   // L’ancien écran reste cliquable pendant la relecture du film, qui choisit ensuite l’onglet. Sur une machine lente,
   // un clic donné avant serait annulé : attendre que l’onglet Images compte les trois scènes ajoutées.
-  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByText('3/3', { exact: true }).waitFor();
+  // Images validées, le film s’ouvre sur Animation, sans ces onglets.
+  const ouvert = validees
+    ? page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').filter({ hasText: 'Animation' })
+    : page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByText('3/3', { exact: true });
+  await ouvert.waitFor();
 }
