@@ -36,9 +36,6 @@ native qui sortirait du profil de test. Vérifier les fichiers produits dans le 
   et les deux restent visibles même après la réponse de `page.on('dialog')`. Utiliser `repondreConfirmation`
   (`test/electron/lancement.mjs`). `testStudio` échoue si une fenêtre est visible à la fin d’un parcours.
 - La fenêtre d’essai a la taille de l’app agrandie sur l’écran de la machine (`occuperEcran`, `desktop/src/ecran.ts`), sans être montrée.
-- Vérifié le 28 décembre 2026, Xvfb n’a pas de gestionnaire de fenêtres : `maximize()` n’y fait rien. La CI Linux jugeait une fenêtre
-  de 1280 × 1000 et trois parcours y échouaient, verts sur Mac. L’écran virtuel fait maintenant 1920 × 1080 (`ci.yml`, `montage.yml`)
-  et `lancement.mjs` y étend la fenêtre. Agrandir l’écran seul ne suffit pas : la fenêtre resterait à 1440 × 1000.
   N’appelle `setViewportSize` que si la règle testée dépend d’une taille, et dis pourquoi : aucun essai ne contrôle une petite fenêtre.
   Compare les positions à `innerWidth` et `innerHeight`,
   jamais à un nombre écrit en dur : un parcours doit passer sur tout écran.
@@ -65,8 +62,11 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
   `bureau.fermeture.preparer` (`src/lib/bureau.svelte.ts`), comme `garderMiniatures` : quitter le champ ne suffit pas toujours.
 - Vérifié le 28 décembre 2026, `page.reload()` coupe les écritures en cours, alors que la fermeture de l’app les attend.
   Pour relire un travail juste après l’avoir modifié, utiliser `relancer` (`test/parcours/commun.mjs`), jamais un délai.
-- La CI Linux joue sur un petit écran : la barre latérale y est réduite et n’écrit plus l’étape des films. Chercher le nom du bouton, pas ce
-  texte. `page.setViewportSize({ width: 1280, height: 1024 })` reproduit cet échec sur un Mac (vérifié le 28 décembre 2026).
+- Vérifié le 28 décembre 2026, Xvfb n’a pas de gestionnaire de fenêtres : `maximize()` n’y fait rien. La CI Linux jugeait une fenêtre
+  de 1280 × 1000 et trois parcours y échouaient, verts sur Mac. L’écran virtuel fait maintenant 1920 × 1080 (`ci.yml`, `montage.yml`)
+  et `lancement.mjs` y étend la fenêtre. Agrandir l’écran seul ne suffit pas : la fenêtre resterait à 1440 × 1000.
+  `page.setViewportSize` à ces tailles reproduit l’échec sur un Mac. La barre latérale réduite n’écrit pas l’étape des films :
+  chercher le nom du bouton, pas ce texte.
 - Au redémarrage avec une vidéo payée en attente, l’app ouvre l’atelier caché en même temps que le studio et lit aussitôt la clé.
   Choisir la fenêtre par son adresse (`attendreStudio`), jamais par `firstWindow()` seul, et poser le faux coffre avant l’app avec
   `-r test/electron/coffre.cjs`. Sans cela, 3 relances sur 45 échouaient sur une machine chargée (vérifié le 28 décembre 2026).
