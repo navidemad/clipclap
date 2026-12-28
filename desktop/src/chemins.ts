@@ -90,3 +90,28 @@ export const CSP = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ');
+
+/**
+ * Port du serveur Vite de `bun run app:dev`, ou rien. L'app empaquetée ne le lit jamais. L'hôte ne se règle pas :
+ * la coquille ne relaie que 127.0.0.1, sinon une page venue d'ailleurs recevrait le pont.
+ */
+export function portVite(empaquetee: boolean, valeur: string | undefined) {
+  if (empaquetee || !valeur || !/^[1-9]\d{0,4}$/.test(valeur)) return;
+  const port = Number(valeur);
+  return port < 65536 ? port : undefined;
+}
+
+/** Adresse Vite d'un fichier demandé sous `studio://app`. Le chemin ne peut changer ni l'hôte ni le port. */
+export function adresseVite(port: number, chemin: string, recherche: string) {
+  const url = new URL(`http://127.0.0.1:${port}`);
+  url.pathname = chemin;
+  url.search = recherche;
+  return url.href;
+}
+
+/**
+ * Politique d'une page servie par Vite. Seuls le studio et le Kit écoutent les retouches : l'atelier et la transcription
+ * gardent la politique livrée, donc une retouche ne recharge jamais une production déjà payée.
+ */
+export const cspVite = (port: number, chemin: string) =>
+  chemin === '/studio.html' || chemin === '/kit.html' ? CSP.replace('connect-src', `connect-src ws://127.0.0.1:${port}`) : CSP;
