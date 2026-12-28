@@ -10,6 +10,7 @@ import { badgeText } from '@/lib/thumbnail';
 import AvisImage from '../AvisImage.svelte';
 import JobActions from '../JobActions.svelte';
 import ChoixMiniature from '../produce/ChoixMiniature.svelte';
+import Relecture from '../produce/Relecture.svelte';
 import Button from '../ui/Button.svelte';
 import Comparer from './Comparer.svelte';
 import Plateau from './Plateau.svelte';
@@ -152,6 +153,7 @@ const attendues = $derived.by<Attendue[]>(() => {
             <p class="text-xs text-fg-muted">La version retenue restera dans la liste si tu la remplaces.</p>
           {/if}
         {:else if mini && (version.cle === 'mini' || !production.ready.mini)}
+          <Relecture groupe="miniatures" />
           <AvisImage job={mini} />
           <JobActions job={mini} awaitingResult={late} forme="boutons" relancer={false} />
         {/if}

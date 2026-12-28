@@ -15,7 +15,7 @@ import { repliques } from './parse';
 import { preparation } from './preparation.svelte';
 import { production } from './production.svelte';
 import type { Reviewed } from './quality';
-import { avisArret, avisEcoute, estGardee } from './relecture';
+import { avisArret, avisEcoute, estGardee, type Groupe } from './relecture';
 import { storyWriter, writerName, writerSite } from './settings.svelte';
 import { estHiggsfield, type Site, siteName } from './tabs';
 import type { VisualReview } from './visual.svelte';
@@ -36,15 +36,17 @@ function relie(site?: Site) {
 
 /**
  * Planches ou images que l’IA doit relire sans clic, chaque fichier une seule fois : les planches avant la première image, les images des
- * scènes avant la miniature, puis la miniature avant la validation. Chaque groupe part complet, en une fois. Au montage, `Verification` relit celles qui n’ont jamais été envoyées.
+ * scènes avant la miniature, puis les miniatures, comparées entre elles, avant le choix et la validation.
+ * Chaque groupe part complet, en une fois. Au montage, `Verification` relit celles qui n’ont jamais été envoyées.
  */
-export function relectureAttendue(planches: boolean) {
+export function relectureAttendue(groupe: Groupe) {
   const p = production;
   if (!p.pkg || p.running || p.relectureImages || p.ecritureMagi || p.aConfirmer || filmArrete()) return false;
-  // Une miniature sur trois reçue : attendre les autres plutôt que d’envoyer une demande par affiche.
-  const completes = p.imagesReady || (p.scenesReady && !p.jobs.some((j) => j.group === 'mini' && p.ready[j.out]));
-  const aVoir = planches ? p.stepDone(1) && !imagesCommencees(p.jobs, p.ready, p.state.jobs) : completes && !p.state.imagesApproved;
-  return aVoir && relie(compteDe('images')) && !!p.imagesJamaisEnvoyees(planches).length;
+  const aVoir =
+    groupe === 'planches'
+      ? p.stepDone(1) && !imagesCommencees(p.jobs, p.ready, p.state.jobs)
+      : (groupe === 'images' ? p.scenesReady : p.imagesReady) && !p.state.imagesApproved;
+  return aVoir && relie(compteDe('images')) && !!p.imagesJamaisEnvoyees(groupe).length;
 }
 const filmArrete = () => estGardee(production.state.avis, avisArret.cle, avisArret.source);
 
@@ -105,13 +107,13 @@ export class Verification {
       return this.clips()
         .filter(aEcouter)
         .map((c) => c.url as string);
-    if (etape === 'images') return production.imagesARelire(false).map((j) => production.urls[j.out]);
+    if (etape === 'images') return production.imagesARelire('film').map((j) => production.urls[j.out]);
     return this.visual.restantes.map((t) => t.url);
   }
   /** Ce qui peut partir sans clic : un compte relié, un fichier jamais tenté. */
   private nouveaux(etape: Etape) {
     if (!relie(compteDe(etape))) return [];
-    const manque = etape === 'images' ? production.imagesJamaisEnvoyees(false).map((j) => production.urls[j.out]) : this.manque(etape);
+    const manque = etape === 'images' ? production.imagesJamaisEnvoyees('film').map((j) => production.urls[j.out]) : this.manque(etape);
     return manque.filter((url) => !this.session.tentes.includes(`${etape} ${url}`));
   }
   get reste(): Reste {
@@ -237,7 +239,7 @@ export class Verification {
       : '';
   }
   private async relire(urls: string[]) {
-    await production.relireImages(false, urls);
+    await production.relireImages('film', urls);
     const erreur = production.erreurRelecture;
     return erreur?.projet === production.pkg?.id ? (erreur?.texte ?? '') : '';
   }

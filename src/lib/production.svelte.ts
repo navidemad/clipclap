@@ -21,7 +21,17 @@ import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import type { Prise } from './platform/projets';
-import { type Avis, correctionImage, formatVertical, lots, type Piece } from './relecture';
+import {
+  type Avis,
+  correctionImage,
+  DEPARTAGE,
+  duGroupe,
+  formatVertical,
+  type Groupe,
+  lots,
+  type Piece,
+  sourceDepartage,
+} from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
 import { couleurSerie, reprendreVisuels } from './visuelsSerie';
@@ -407,6 +417,9 @@ class Production {
       const next = $state.snapshot(this.state);
       next.miniature = rang;
       if (next.thumbnail) next.thumbnail.idee = choisie.thumbnail?.idee;
+      // Le même fichier change de place : son avis le suit, sans nouvelle demande à l’IA.
+      const avis = $state.snapshot(this.avisDe(choisie));
+      if (avis) next.avis = { ...next.avis, mini: avis };
       const archives: Parameters<typeof commit>[0] = [];
       const prises: Prise[] = [];
       for (const { out } of lot) if (out !== choisie.out && this.ready[out]) await this.archiver(out, next, archives, prises);
@@ -1271,27 +1284,34 @@ class Production {
     const avis = this.state.avis?.[j.out];
     return avis && avis.source === this.urls[j.out] && !this.awaitingResult(j) ? avis : undefined;
   }
-  /** Images reçues du groupe. Celles qui ont déjà un avis ne sont pas renvoyées : chaque demande compte dans l’abonnement. */
-  imagesARelire(planches: boolean) {
-    return this.jobs.filter(
-      (j) =>
-        j.kind === 'image' &&
-        (j.group === 'char') === planches &&
-        this.ready[j.out] &&
-        !this.state.stale?.[j.out] &&
-        !this.awaitingResult(j) &&
-        !this.avisDe(j),
-    );
+  private relisible = (j: Job) => j.kind === 'image' && this.ready[j.out] && !this.state.stale?.[j.out] && !this.awaitingResult(j);
+  /** Affiches reçues que l’IA peut comparer. */
+  private get aDepartager() {
+    const lot = this.propositions.filter(this.relisible);
+    return lot.length > 1 ? lot : [];
+  }
+  /** La miniature que l’IA conseille, et pourquoi. Refaire une affiche efface ce conseil. */
+  get miniatureConseillee() {
+    const lot = this.aDepartager;
+    const avis = this.state.avis?.[DEPARTAGE];
+    const valable = avis?.source === sourceDepartage(lot.map((j) => this.urls[j.out])) && lot.some((j) => j.out === avis.preferee);
+    return valable ? avis : undefined;
+  }
+  /** Images reçues du groupe. Celles qui ont déjà un avis ne sont pas renvoyées : chaque demande compte dans l’abonnement.
+   * Les affiches à départager partent toutes, dans une seule demande, tant qu’aucun conseil ne porte sur elles. */
+  imagesARelire(groupe: Groupe) {
+    const comparer = this.miniatureConseillee ? [] : this.aDepartager;
+    return this.jobs.filter((j) => this.relisible(j) && duGroupe(groupe, j.out) && (!this.avisDe(j) || comparer.includes(j)));
   }
   /** Images déjà parties en relecture, par film et par fichier, jusqu’à la fermeture de l’app. Après une panne ou un arrêt, seul un clic les renvoie. */
   private envoyees = $state.raw<string[]>([]);
-  imagesJamaisEnvoyees(planches: boolean) {
-    return this.imagesARelire(planches).filter((j) => !this.envoyees.includes(`${this.pkg?.id} ${this.urls[j.out]}`));
+  imagesJamaisEnvoyees(groupe: Groupe) {
+    return this.imagesARelire(groupe).filter((j) => !this.envoyees.includes(`${this.pkg?.id} ${this.urls[j.out]}`));
   }
   /** Quitter la page n’arrête pas la relecture. Les avis reçus restent si l’on arrête ou si un envoi échoue. */
-  async relireImages(planches: boolean, seulement?: string[]) {
+  async relireImages(groupe: Groupe, seulement?: string[]) {
     const pkg = this.pkg;
-    const cles = this.imagesARelire(planches)
+    const cles = this.imagesARelire(groupe)
       .map((j) => j.out)
       .filter((cle) => !seulement || seulement.includes(this.urls[cle]));
     if (!pkg || this.relectureImages || this.running || !cles.length) return;
@@ -1309,13 +1329,20 @@ class Production {
         this.relectureImages = { ...this.relectureImages, cles: lot.relire, fait };
         const pieces = await Promise.all([...lot.references, ...lot.relire].map((cle) => this.pieceARelire(cle)));
         arret.signal.throwIfAborted();
-        const avis = await relireLot(
+        const departager = this.aDepartager.map((j) => j.out).filter((cle) => lot.relire.includes(cle));
+        const recus = await relireLot(
           pieces.slice(lot.references.length).map((p) => p.piece),
           pieces.slice(0, lot.references.length).map((p) => p.piece),
           pieces.map((p) => p.data),
           arret.signal,
+          departager,
         );
         const sources = Object.fromEntries(pieces.map((p) => [p.piece.cle, p.source]));
+        // Une affiche déjà jugée ne repart que pour être comparée : son premier avis reste.
+        const avis = Object.fromEntries(
+          Object.entries(recus).filter(([cle]) => this.state.avis?.[cle]?.source !== sources[cle] || cle === DEPARTAGE),
+        );
+        if (departager.length) sources[DEPARTAGE] = sourceDepartage(departager.map((cle) => sources[cle]));
         // Une production lancée entre-temps tient le film : l’avis, déjà compté dans l’abonnement, attend sa fin.
         while (this.running && this.pkg?.id === pkg.id && !arret.signal.aborted) await new Promise((ok) => setTimeout(ok, 500));
         await this.garderAvis(pkg.id, avis, sources, arret.signal);

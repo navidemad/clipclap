@@ -117,6 +117,8 @@ paths:
   consigne gardait cette planche (deux essais sur deux). La nouvelle la refait et redemande des rides douces, quatre sur quatre, sans
   déjuger les autres planches de « La Consigne » ni du « Garage de Tino » (Claude Opus, effort bas). Ne pas retirer « rides creusées » de la
   liste des défauts : sans ces mots, un visage momifié passait trois fois sur trois.
+  Trois miniatures à choisir partent dans la même demande avec `a_departager`, et la réponse doit nommer `preferee` (28 décembre 2026). Le conseil
+  est gardé sous `avis.departage`, lié aux adresses des trois fichiers. Vérifié avec des réponses simulées, jamais encore sur de vraies affiches.
 - **Prompt Higgsfield**, commun aux deux modèles : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques et voix mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. La scène qui ouvre le film parle dès son premier plan :

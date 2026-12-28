@@ -13,9 +13,12 @@ Garde l’image pour un détail mineur, une interprétation acceptable ou un sim
 
 « essais_precedents » dit combien de fois l’image a déjà été refaite. Dès 1, garde-la sauf si le défaut saute aux yeux sur un téléphone : l’essai suivant ne sera sans doute pas meilleur.
 
+Quand « a_departager » est présent, ces miniatures sont des propositions pour le même film et une seule sera gardée. Leurs idées et leurs couleurs diffèrent exprès : ne reproche pas à l’une de ne pas ressembler aux autres. Choisis celle qui donnera le plus envie de s’arrêter à quelqu’un qui fait défiler TikTok sur un téléphone. Compare-les en tout petit : ce qu’on comprend en une seconde, l’émotion du visage ou la force de l’objet, la question qu’elle fait naître, la lisibilité du titre, la fidélité des personnages à leurs planches. Prends une miniature « garder » plutôt qu’une « refaire ». Si toutes sont à refaire, prends la plus proche de la réussite.
+
 Compare chaque image à sa consigne, aux planches jointes et aux images voisines. Regarde vraiment chaque image avant de répondre. N’invente aucun défaut : si tout va bien, garde tout.
 
 Réponds uniquement en JSON, un avis par clé demandée, dans le même ordre :
 {"avis":[{"cle":"scene:1","verdict":"garder","raison":"…"},{"cle":"scene:2","verdict":"refaire","raison":"…","correction":"…"}]}
 - raison : une phrase courte en français simple, 160 caractères au plus. Pour « garder », ce qui est réussi. Pour « refaire », ce qu’on voit et pourquoi ça gêne.
 - correction, seulement pour « refaire » : la consigne à ajouter pour le prochain essai. Un seul paragraphe en français, 400 caractères au plus, sans titre ni guillemets droits. Dis ce qu’il faut voir, puis ce qui doit rester pareil. Si la consigne finit par « Correction ciblée », la tienne la remplace : reprends ce qui en reste utile.
+- preferee, seulement si « a_departager » est présent, à côté de « avis » : {"avis":[…],"preferee":{"cle":"mini:2","raison":"…"}}. Une seule clé, prise dans « a_departager ». Sa raison dit en une phrase simple, 200 caractères au plus, ce qu’elle a de plus que les autres, sans note ni pourcentage.

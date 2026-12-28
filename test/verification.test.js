@@ -78,8 +78,8 @@ function controles({ occupe } = {}) {
     }),
   };
   vi.spyOn(p, 'imagesARelire').mockImplementation(() => p.state.essai.images);
-  vi.spyOn(p, 'relireImages').mockImplementation(async (planches, urls) => {
-    expect(planches).toBe(false);
+  vi.spyOn(p, 'relireImages').mockImplementation(async (groupe, urls) => {
+    expect(groupe).toBe('film');
     appels.push(`images ${urls}`);
     p.state.essai.images = [];
   });

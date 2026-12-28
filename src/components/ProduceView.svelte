@@ -97,14 +97,13 @@ const montage = stepOf('Montage');
 const images = stepOf('Images');
 const miniature = stepOf('Miniature');
 const approval = $derived(production.imagesReady && !production.state.imagesApproved);
-// Galerie ouverte d’office tant que les images attendent leur validation. Un clic garde le choix : sans la valeur intermédiaire,
-// chaque enregistrement du film rouvrirait la galerie.
+// Galerie ouverte d’office avant la validation. Sans cette valeur intermédiaire, chaque enregistrement oublierait le choix du créateur.
 const imagesAVoir = $derived(production.scenesReady && !production.state.imagesApproved);
 let galerie = $derived(imagesAVoir);
 const output = stepOf('Export');
 const publication = stepOf('Publication sur TikTok');
 // La publication s’ouvre dès qu’un MP4 existe, même si le suivant se prépare ou a échoué.
-// Images reçues, miniature à faire ou images à valider : l’onglet Images est fait, le film attend sa miniature ou l’accord.
+// Images reçues : l’onglet Images est fait, le film attend sa miniature ou l’accord.
 export const reached = () =>
   stage === montage ? (rendu?.film ? publication : output) : stage === images && production.scenesReady ? miniature : stage;
 // Planches prêtes : le créateur les regarde et passe lui-même aux images. Un film rouvert avant ce clic y revient aussi.

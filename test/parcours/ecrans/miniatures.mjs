@@ -112,11 +112,15 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
     const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
     for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
     window.demandes = [];
+    window.relues = [];
     window.simuler = (question, reply) => {
       // Les images complètes se relisent sans clic : cette demande cite les idées, mais n’est pas une génération.
       if (question.text.includes('"a_relire"')) {
-        const { a_relire } = JSON.parse(question.text.slice(question.text.lastIndexOf('\n{') + 1));
-        reply({ part: JSON.stringify({ avis: a_relire.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' })) }) });
+        const { a_relire, a_departager } = JSON.parse(question.text.slice(question.text.lastIndexOf('\n{') + 1));
+        window.relues.push(a_relire.map(({ cle }) => cle));
+        const avis = a_relire.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle au scénario et à ses planches.' }));
+        const preferee = { cle: 'mini:2', raison: 'La serrure qui pleure se comprend en une seconde, même en tout petit.' };
+        reply({ part: JSON.stringify({ avis, ...(a_departager && { preferee }) }) });
         return reply({ done: true });
       }
       const n = idees.findIndex((idee) => question.text.includes(idee));
@@ -147,6 +151,14 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   await page.getByRole('heading', { name: 'Choisis ta miniature' }).waitFor();
   await page.locator('button:enabled', { hasText: 'Choisir celle-ci' }).nth(2).waitFor();
   assert.deepEqual((await page.evaluate(() => window.demandes)).sort(), [0, 1, 2]);
+  // L’IA relit d’abord les images seules, puis compare les trois affiches et dit laquelle elle prendrait.
+  await page.getByText(/Conseillée par/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.relues), [
+    ['scene:1', 'scene:2', 'scene:3'],
+    ['mini', 'mini:2', 'mini:3'],
+  ]);
+  assert.match(await page.locator('#job-mini\\:2').innerText(), /Conseillée par[\s\S]*Pourquoi celle-ci/);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-conseil.png' });
   // Refaire une proposition la garde aussi dans les prises : après le choix, son propre emplacement disparaît.
   await page.locator('#menu-mini\\:3').click();
   await page.getByRole('menuitem', { name: /^Demander une nouvelle image/ }).click();

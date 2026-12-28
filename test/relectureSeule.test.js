@@ -187,11 +187,11 @@ test('après une panne ou un arrêt, les images attendent un clic, même en rouv
   await laisser();
   expect(relues).toHaveLength(1);
   await p.open(p.pkg.id);
-  expect(p.imagesARelire(true)).not.toEqual([]);
+  expect(p.imagesARelire('planches')).not.toEqual([]);
   await laisser();
   expect(relues).toHaveLength(1);
   enAttente();
-  const clic = p.relireImages(true);
+  const clic = p.relireImages('planches');
   await vi.waitFor(() => expect(relues).toHaveLength(2));
   p.arreterRelecture();
   await clic;

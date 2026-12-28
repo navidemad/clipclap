@@ -46,7 +46,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
       <h2 id="tChars" tabindex="-1" class="text-lg font-semibold">Personnages</h2>
       <p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>
     </div>
-    <Relecture planches />
+    <Relecture groupe="planches" />
     {#if reuse && missing.size && !previous.length && !legacy}
       <p class="text-sm text-fg-muted">Tu pourras réutiliser ces planches dans tes prochains films si les personnages gardent le même nom.</p>
     {:else if reuse && missing.size}
