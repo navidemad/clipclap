@@ -1,4 +1,5 @@
 import { acp } from './acp';
+import { actionMedia } from './demandeMedia';
 import { codeDe } from './erreurs';
 import { errText } from './util';
 
@@ -25,15 +26,7 @@ function mediaAgent(agent: 'codex' | 'grok') {
             'Trop de personnages dans cette scène pour Grok Build. Retires-en dans le scénario ou ajoute la vidéo à la main.',
           );
       }
-      const action =
-        command.cmd === 'collect'
-          ? { collect: command.requestId }
-          : {
-              id: command.requestId,
-              ...(agent === 'grok' && { duration: command.duration }),
-              text: command.prompt,
-              images: command.files.map((f) => f.data),
-            };
+      const action = command.cmd === 'collect' ? { collect: command.requestId } : actionMedia(agent, command);
       const { data, limiteImages } = await acp(agent, action, {
         signal,
         timeout: command.cmd === 'collect' ? 30000 : command.timeout,
