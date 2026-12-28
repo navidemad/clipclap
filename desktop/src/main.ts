@@ -12,6 +12,7 @@ import {
   Menu,
   type MenuItemConstructorOptions,
   nativeImage,
+  net,
   powerMonitor,
   powerSaveBlocker,
   protocol,
@@ -27,7 +28,7 @@ import { musiqueChoisie } from '../../src/lib/musiques.ts';
 import type { Media } from '../../src/lib/platform/projets.ts';
 import { apercu, lireVideo } from './apercu.ts';
 import { Bureau } from './bureau.ts';
-import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
+import { adresseVite, CSP, cspVite, dans, estStudio, fichierServi, portVite, typeMime } from './chemins.ts';
 import { CompteTikTok } from './compte-tiktok.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { dossierLancement } from './donnees.ts';
@@ -94,9 +95,14 @@ function executableLiaison() {
   return executableAot();
 }
 
+// `bun run app:dev` : Vite sert les pages et les met à jour à chaud. La coquille garde les films, les médias et les imports.
+const vite = portVite(app.isPackaged, process.env.STUDIO_VITE);
+
 function racineContenu() {
   if (!app.isPackaged && process.env.STUDIO_CONTENU) return resolve(process.env.STUDIO_CONTENU);
   if (app.isPackaged) return join(process.resourcesPath, 'contenu');
+  // Sans build, l'icône et la police du montage se lisent dans les sources.
+  if (vite) return resolve(ici, '..', '..', 'src', 'public');
   return resolve(ici, '..', '..', '.output', 'studio');
 }
 
@@ -160,6 +166,27 @@ async function demanderFermeture() {
 process.on('uncaughtException', (e) => log.error('Erreur non gérée', e));
 process.on('unhandledRejection', (e) => log.error('Promesse rejetée', e));
 
+async function relayerVite(port: number, chemin: string, request: Request) {
+  const entetes = { 'content-security-policy': cspVite(port, chemin), 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' };
+  try {
+    const reponse = await net.fetch(adresseVite(port, chemin, new URL(request.url).search), {
+      // Vite distingue une feuille de style d'un module CSS par cet en-tête.
+      headers: { accept: request.headers.get('accept') ?? '*/*' },
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    const type = reponse.headers.get('content-type') ?? 'application/octet-stream';
+    // Lue en entier : si Vite s'arrête au milieu, la page reçoit l'erreur ci-dessous et non un module tronqué.
+    return new Response(await reponse.arrayBuffer(), { status: reponse.status, headers: { ...entetes, 'content-type': type } });
+  } catch (e) {
+    log.warn(`Vite ne répond pas pour ${chemin}`, e);
+    return new Response('Vite ne répond pas. Relance bun run app:dev.', {
+      status: 502,
+      headers: { ...entetes, 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+}
+
 function servir(racine: string, moteur: Moteur, montages: Montages) {
   // Résoudre le dossier comme les fichiers (fs.promises.realpath), y compris les alias Windows de type RUNNER~1.
   const reelle = realpathSync.native(racine);
@@ -185,6 +212,7 @@ function servir(racine: string, moteur: Moteur, montages: Montages) {
       } catch {}
       return new Response(null, { status: 404 });
     }
+    if (vite && url.host === 'app' && request.method === 'GET') return relayerVite(vite, chemin, request);
     const fichier = url.host === 'app' && request.method === 'GET' ? fichierServi(reelle, chemin) : null;
     // Un lien symbolique placé dans le contenu ne doit rien servir d'autre que le contenu.
     const vrai = fichier && (await realpath(fichier).catch(() => null));
@@ -444,7 +472,7 @@ void app.whenReady().then(() => {
   if (!premiere) return;
   if (rangerDansApplications(app, process.platform, mode !== undefined, (m, e) => log.warn(m, e))) return;
   const racine = racineContenu();
-  if (!existsSync(join(racine, 'studio.html'))) {
+  if (!vite && !existsSync(join(racine, 'studio.html'))) {
     log.error(`Contenu introuvable : ${racine}`);
     app.exit(1);
     return;

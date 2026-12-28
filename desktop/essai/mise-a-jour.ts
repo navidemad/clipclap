@@ -140,7 +140,9 @@ function versionInstallee(app: string) {
 function lancer(app: string, args: string[] = [], profilEssai = profil) {
   const executable = mac ? join(app, 'Contents', 'MacOS', 'ClipClap') : app;
   for (const d of [profilEssai, join(profilEssai, 'session')]) rmSync(join(d, 'DevToolsActivePort'), { force: true });
-  const p = spawn(executable, [`--user-data-dir=${profilEssai}`, ...args], { stdio: 'ignore', detached: !mac });
+  // Rien n’écoute sur ce port : si l’app installée suivait `bun run app:dev`, aucune page ne s’afficherait.
+  const env = { ...process.env, STUDIO_VITE: '9' };
+  const p = spawn(executable, [`--user-data-dir=${profilEssai}`, ...args], { env, stdio: 'ignore', detached: !mac });
   return p;
 }
 
