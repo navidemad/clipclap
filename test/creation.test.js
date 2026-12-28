@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { choixDe, departDe, ecranDe, enTete, parcoursDe, precedent, stadeDe, suivant } from '../src/lib/creation';
+import { choixDe, departDe, ecranDe, ecrans, enTete, parcoursDe, precedent, stadeDe, suivant } from '../src/lib/creation';
 
 const vide = {
   url: '',
@@ -34,7 +34,9 @@ test('un brouillon rouvert revient à l’écran quitté, sauf si cet écran n�
   expect(ecranDe({ ...vide, transcript: 'Une clé', ecran: 'proposition' }, true)).toBe('proposition');
   // Une version plus récente a pu enregistrer un écran que celle-ci ne connaît pas.
   expect(ecranDe({ ...vide, transcript: 'Une clé', ecran: 'inconnu' })).toBe('source');
-  expect(ecranDe({ ...vide, turns: [{}], ecran: 'style' })).toBe('style');
+  // « Style » et « Durée et ton » ont été coupés en deux : l’ancien écran s’ouvre sur sa première moitié.
+  expect(ecranDe({ ...vide, transcript: 'Une clé', ecran: 'style' })).toBe('ambiance');
+  expect(ecranDe({ ...vide, turns: [{}], ecran: 'style' })).toBe('ambiance');
 });
 
 test('un point de départ jamais retenu se déduit de ce que contient le brouillon', () => {
@@ -46,19 +48,19 @@ test('un point de départ jamais retenu se déduit de ce que contient le brouill
 
 test('un épisode de série garde ses personnages : leur écran se saute, et rien ne ramène au point de départ', () => {
   expect(suivant('source', vide)).toBe('personnages');
-  expect(suivant('source', { bible })).toBe('style');
-  expect(precedent('style', { bible, turns: [] })).toBe('source');
+  expect(suivant('source', { bible })).toBe('ambiance');
+  expect(precedent('ambiance', { bible, turns: [] })).toBe('source');
   // L’écran reste accessible depuis la demande, et Continuer y repart dans l’ordre.
-  expect(suivant('personnages', { bible })).toBe('style');
+  expect(suivant('personnages', { bible })).toBe('ambiance');
   expect(precedent('source', { bible, turns: [] })).toBeUndefined();
   expect(precedent('source', vide)).toBe('depart');
   expect(precedent('source', { turns: [{}] })).toBeUndefined();
   expect(suivant('demande', vide)).toBeUndefined();
-  expect(parcoursDe(vide)).toEqual(['source', 'personnages', 'style', 'duree', 'demande']);
+  expect(parcoursDe(vide)).toEqual(['source', 'personnages', 'ambiance', 'camera', 'duree', 'ton', 'demande']);
 });
 
 test('les écrans restent dans les deux premières étapes du bandeau, la proposition ouvre la suivante', () => {
-  expect(['depart', 'source', 'personnages', 'style', 'duree', 'demande', 'proposition'].map(stadeDe)).toEqual([0, 0, 1, 1, 1, 1, 2]);
+  expect(ecrans.map(stadeDe)).toEqual([0, 0, 1, 1, 1, 1, 1, 1, 2]);
 });
 
 // Parti d’une idée ou d’un texte, une consigne qui parle de vidéo enverrait chercher un fichier que le créateur n’a pas.
@@ -67,7 +69,10 @@ test('la consigne de la source parle de ce que le créateur a apporté', () => {
   expect(enTete('source', { ...s, depart: 'idee' }).title).toBe('Décris ton idée');
   expect(JSON.stringify(enTete('source', { ...s, depart: 'idee' }))).not.toMatch(/source|vidéo|transcription/);
   expect(enTete('source', { ...s, depart: 'lien' }).title).toContain('lien');
-  expect(enTete('source', { ...s, depart: 'lien', video: true }).title).toBe('Vérifie la source');
+  expect(enTete('source', { ...s, depart: 'lien', video: true }).title).toBe('Vérifie la vidéo TikTok');
+  expect(enTete('source', { ...s, depart: 'video', video: true }).title).toBe('Vérifie ta vidéo');
+  expect(enTete('source', { ...s, depart: 'texte' }).title).toBe('Colle les dialogues');
+  expect(enTete('source', { ...s, depart: 'idee', serie: true }).title).toBe('Raconte la suite');
   expect(enTete('demande', { ...s, depart: 'lien' }).sub).toContain('avant ton clic');
 });
 
@@ -76,7 +81,8 @@ test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
   expect(valeurs({ transcript: 'Une clé' })).toEqual({
     Source: 'Tes dialogues',
     Personnages: 'Fruits humanoïdes',
-    Style: 'Ambiance automatique',
+    Ambiance: 'Automatique',
+    Caméra: 'Automatique',
     Durée: 'Automatique · 70 à 80 s',
     Ton: 'Fidèle à la source',
   });
@@ -84,8 +90,24 @@ test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
   expect(choisi).toMatchObject({
     Source: 'Ton idée',
     Personnages: 'parfum',
-    Style: 'Suspense',
+    Ambiance: 'Suspense',
     Durée: 'Version longue · 90 à 110 s',
     Ton: 'Gros retournement final',
   });
+});
+
+// Ces réglages n’ont plus d’écran. Ils partent encore avec la demande : les taire ferait écrire l’IA sur des consignes que le créateur ne voit pas.
+test('un ancien réglage sans écran se lit dans la demande et peut s’y retirer', () => {
+  const retirables = (d) => choixDe({ ...vide, transcript: 'Une clé', ...d }, 'Claude').filter((c) => c.retrait);
+  expect(retirables({})).toEqual([]);
+  const role = { nom: 'Le juge', styleId: 'humains-comedie', accent: 'Québécois', debit: 'Posé' };
+  const [roles, precision, radar] = retirables({
+    regie: { roles: [role] },
+    changes: 'Au café',
+    pistesRadar: { actions: ['Ouvre sur la dispute.'] },
+  });
+  expect(roles).toMatchObject({ retrait: 'roles', valeur: 'Le juge' });
+  expect(roles.detail).toMatch(/comédie.*Québécois.*débit posé/);
+  expect(precision).toMatchObject({ retrait: 'precision', valeur: 'Au café' });
+  expect(radar).toMatchObject({ retrait: 'radar', valeur: 'Ouvre sur la dispute.' });
 });

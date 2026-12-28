@@ -10,7 +10,7 @@ import { acp } from './acp';
 import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
-import type { Depart, Ecran } from './creation';
+import type { Depart, Ecran, Retrait } from './creation';
 import { attendreEcritures, commit, get, projectNameKey, put, type StudioRow } from './db';
 import { log, reportIssue, toast } from './feedback.svelte';
 import { capture, type Frame, keyFrames } from './frames';
@@ -61,6 +61,7 @@ export interface Draft {
   depart?: Depart;
   bible?: Bible;
   visuels?: Visuel[];
+  /** `roles` ne se règle plus : l’IA décide. Ceux d’un ancien brouillon partent encore avec la demande, jusqu’à ce que le créateur les retire. */
   regie?: Regie;
   pistesRadar?: PistesRadar;
   transcript: string;
@@ -72,6 +73,7 @@ export interface Draft {
   ctype: string;
   styleId?: string;
   options: Direction[];
+  /** Précision libre d’un ancien brouillon, même règle que `regie.roles`. */
   changes: string;
   lang: string;
   chatUrl: string;
@@ -409,6 +411,14 @@ class DraftStore {
     const suite = vide ? undefined : $state.snapshot(regie);
     if (d.id) await put('state', 'draft:' + d.id, { ...$state.snapshot(d), regie: suite });
     d.regie = suite;
+  }
+  /** Retire un réglage qui n’a plus d’écran à lui. Il partait encore avec la demande, qui le montre. */
+  async retirer(quoi: Retrait) {
+    if (this.busy) return;
+    if (quoi === 'roles') return this.saveRegie({ ...$state.snapshot(this.d.regie), roles: [] });
+    if (quoi === 'precision') this.d.changes = '';
+    else delete this.d.pistesRadar;
+    await this.save();
   }
   async saveBible(bible: Bible) {
     const d = this.d;
@@ -1132,16 +1142,6 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const total = mesures.reduce((ms, tour) => ms + tour.dureeMs, 0);
     log(`Écriture du scénario · ${elapsed(0, total)} · ${mesures.length} demande${mesures.length > 1 ? 's' : ''}`);
     return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
-  }
-  async copyBrief() {
-    try {
-      await navigator.clipboard.writeText([this.sourceFrameGuide(this.sourceFrames), this.firstMessage()].filter(Boolean).join('\n\n'));
-      toast('Message copié. Si tu travailles à la main, joins le fichier de consignes metaprompt.txt.');
-      return true;
-    } catch {
-      reportIssue('Copie refusée. Autorise le presse-papiers, puis réessaie.');
-      return false;
-    }
   }
 }
 

@@ -90,10 +90,15 @@ export async function parcours(page, photo) {
   await clic('Projets');
   await clic(/^Le concert/);
   await photo('A02', 'Vidéo et images clés', 'create/EtapeSource', 'main video');
-  await clic('Continuer');
-  await clic('Continuer');
-  await clic('Continuer');
-  await photo('A05', 'Durée et ton', 'create/DureeTon', '#tDuree');
+  for (const nom of ['Personnages', 'Ambiance', 'Caméra', 'Durée']) {
+    await clic('Continuer');
+    await page
+      .getByRole('list', { name: 'Écrans de la création' })
+      .getByRole('button', { name: nom, exact: true })
+      .and(page.locator('[aria-current=step]'))
+      .waitFor();
+  }
+  await photo('A05', 'Durée', 'create/ChoixDuree', '[aria-label="Durée du film"]');
   await clic('Projets');
   await clic(/^Trois idées/);
   await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');

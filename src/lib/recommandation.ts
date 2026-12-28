@@ -1,4 +1,5 @@
-import type { Direction } from './adaptation';
+import { type Direction, tons } from './adaptation';
+import { DUREE_MIN } from './durees';
 
 /* Conseils calculés sur place, à partir du texte et de la durée déjà connus : aucun appel IA, aucun quota.
    Un conseil cite ce qui l’a fait naître. Sans indice net, il n’y en a pas : l’écran montre alors les styles populaires. */
@@ -6,7 +7,7 @@ import type { Direction } from './adaptation';
 export interface Conseil {
   personnage?: { styleId: string; description: string; pourquoi: string };
   tons: { id: Direction; pourquoi: string }[];
-  duree?: { format: 'auto' | 'courte' | 'longue' | number; pourquoi: string };
+  duree?: { format: 'auto' | 'longue' | number; pourquoi: string };
 }
 
 export const nombreDeMots = (texte: string) => texte.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
@@ -83,7 +84,7 @@ function conseillerDuree(dialogues: string, source: number): Conseil['duree'] {
   const total = Math.round(source) || parole;
   if (!total) return;
   const origine = source ? `Ta vidéo dure ${total} s` : `Tes dialogues se disent en ${total} s environ`;
-  if (total <= 20) return { format: 'courte', pourquoi: `${origine} : reste court.` };
+  if (total < DUREE_MIN) return { format: 'auto', pourquoi: `${origine} : ce format passe la minute que TikTok demande.` };
   if (total > 110) return { format: 'longue', pourquoi: `${origine} : le format long en garde l’essentiel.` };
   if (total >= 90) return { format: 'longue', pourquoi: `${origine} : garde cette longueur.` };
   if (total >= 70 && total <= 80) return { format: 'auto', pourquoi: `${origine} : c’est déjà le format automatique.` };
@@ -130,4 +131,16 @@ export function conseiller({
   if (/\b(?:partie|part|parte|épisode|episode)\s*\d|\bà suivre\b/i.test(texte))
     conseil.tons.push({ id: 'suite', pourquoi: 'Ta source se présente déjà comme une série.' });
   return conseil;
+}
+
+type Reglages = { options: Direction[]; cible?: number };
+/** Réglages une fois le conseil suivi, ou rien s’il n’y a rien à suivre : un choix déjà fait par le créateur l’emporte toujours. */
+export function suivreConseil(ecran: string, conseil: Conseil, { options, cible }: Reglages): Reglages | undefined {
+  if (ecran === 'duree') {
+    const format = conseil.duree?.format;
+    if (!format || format === 'auto' || cible || options.includes('courte') || options.includes('longue')) return;
+    return format === 'longue' ? { options: [...options, 'longue'] } : { options, cible: format };
+  }
+  if (ecran === 'ton' && conseil.tons.length && !tons.some((t) => options.includes(t.id)))
+    return { options: [...options, ...conseil.tons.map((t) => t.id)], cible };
 }
