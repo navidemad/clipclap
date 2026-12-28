@@ -998,6 +998,36 @@ test('deux suites du même film gardent chacune leur bible et poursuivent la num
   expect(draft.d.id).not.toBe(premier);
 });
 
+test('passer à la caméra sans attendre le disque ne doit pas écraser l’ambiance du brouillon', async () => {
+  draft.d.idea = 'Le pari';
+  await draft.save();
+  const id = draft.d.id;
+  const ambiance = draft.saveRegie({ roles: [], ambiance: 'Nuit urbaine' });
+  draft.aller('camera');
+  const camera = draft.saveRegie({ roles: [], ...draft.d.regie, camera: 'Dynamique' });
+  await Promise.all([ambiance, camera]);
+  draft.reset();
+  await draft.open(id);
+  expect(draft.d.regie).toMatchObject({ ambiance: 'Nuit urbaine', camera: 'Dynamique' });
+});
+
+test('une erreur de disque ne valide pas le choix refusé et ne défait pas un choix plus récent', async () => {
+  draft.d.idea = 'Le pari';
+  await draft.save();
+  const choisir = (ambiance) => draft.saveRegie({ roles: [], ambiance });
+  await choisir('Suspense');
+  put.mockRejectedValueOnce(new Error('Disque plein')).mockRejectedValueOnce(new Error('Disque plein'));
+  const erreurs = await Promise.allSettled([choisir('Drame intime'), choisir('Comédie solaire')]);
+  expect(erreurs.map((e) => e.status)).toEqual(['rejected', 'rejected']);
+  expect(draft.d.regie.ambiance).toBe('Suspense');
+  put.mockRejectedValueOnce(new Error('Disque plein'));
+  const refus = choisir('Drame intime');
+  const suite = choisir('Nuit urbaine');
+  await expect(refus).rejects.toThrow('Disque plein');
+  await suite;
+  expect(draft.d.regie.ambiance).toBe('Nuit urbaine');
+});
+
 test('un réglage par rôle suit le brouillon puis une modification avant le scénario prime sur la première demande', async () => {
   draft.d.idea = 'Le pari';
   await draft.save();
