@@ -1,4 +1,6 @@
 <script lang="ts">
+import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import CompareImages from './CompareImages.svelte';
@@ -62,12 +64,12 @@ $effect(() => {
     <div class="flex items-start gap-sections">
       <img src={job ? production.urls[job.out] : src} alt={job?.label ?? 'Aperçu'} class="h-[78vh] w-auto max-w-none rounded-md" />
       {#if job}
-        <div bind:this={actions} class="grid w-80 shrink-0 content-start gap-cartes">
+        <div bind:this={actions} class="grid w-105 shrink-0 content-start gap-cartes">
           {#if images.length > 1}
             <div class="flex items-center justify-between gap-2">
-              <Button size="sm" disabled={!index} title={index ? undefined : 'Première image'} onclick={() => move(-1)}>Précédente</Button>
+              <Button size="sm" disabled={!index} title={index ? undefined : 'Première image'} onclick={() => move(-1)}><ChevronLeft size={16} aria-hidden="true" />Précédente</Button>
               <span role="status" class="text-sm tabular-nums">{index + 1}/{images.length}</span>
-              <Button size="sm" disabled={index === images.length - 1} title={index === images.length - 1 ? 'Dernière image' : undefined} onclick={() => move(1)}>Suivante</Button>
+              <Button size="sm" disabled={index === images.length - 1} title={index === images.length - 1 ? 'Dernière image' : undefined} onclick={() => move(1)}>Suivante<ChevronRight size={16} aria-hidden="true" /></Button>
             </div>
           {/if}
           {#key job.id}

@@ -20,7 +20,7 @@ import PropositionControle from '../src/components/produce/PropositionControle.s
 import { propositionsVideos } from '../src/lib/controles';
 import { production as p } from '../src/lib/production.svelte';
 import { avisGarde, avisValides, avisVideo, estGardee } from '../src/lib/relecture';
-import { settings } from '../src/lib/settings.svelte';
+import { settings, storyWriter, writerName } from '../src/lib/settings.svelte';
 import { Verification } from '../src/lib/verification.svelte';
 import { fixture } from './load';
 
@@ -161,11 +161,42 @@ test('après un refus, la scène se corrige avant de réessayer : renvoyer le m�
   await tick();
   const envoyer = () => bouton(cible, 'Enregistrer et réessayer');
   expect(envoyer().disabled).toBe(true);
-  const champ = cible.querySelector('textarea');
+  const champ = cible.querySelector('textarea.font-mono');
   champ.value = `${job.prompt} Personnage habillé.`;
   champ.dispatchEvent(new Event('input', { bubbles: true }));
   await tick();
   envoyer().click();
+  await vi.waitFor(() => expect(essai).toHaveBeenCalledExactlyOnceWith('img:1'));
+  expect(p.producer('scene:1').prompt).toMatch(/Personnage habillé\.$/);
+});
+
+// L’IA propose, le créateur compare : accepter remplace le texte, refuser rend le sien, et rien ne part au service entre les deux.
+test('l’IA propose une correction du texte refusé, que le créateur compare avant de l’accepter', async () => {
+  p.state.jobs['img:1'] = { st: 'err', err: 'Contenu refusé.' };
+  const job = p.producer('scene:1');
+  const essai = vi.spyOn(p, 'runOne').mockResolvedValue();
+  const avant = job.prompt;
+  const demande = vi
+    .spyOn(p, 'proposerRetouche')
+    .mockImplementation(async (_job, texte) => ({ changements: 'Le personnage est habillé.', texte: `${texte} Personnage habillé.` }));
+  const cible = ouvrir(ModifierScene, { job });
+  bouton(cible, 'Modifier la scène').click();
+  await tick();
+  // Une demande vide compterait dans l’abonnement sans rien dire : seule « Propose une correction » s’en passe.
+  expect(bouton(cible, `Demander à ${writerName(storyWriter())}`).disabled).toBe(true);
+  bouton(cible, 'Propose une correction').click();
+  await vi.waitFor(() => expect(cible.textContent).toContain('Le personnage est habillé.'));
+  expect(demande.mock.calls[0].slice(1, 3)).toEqual([avant, '']);
+  expect(cible.querySelector('ins').textContent).toBe('Personnage habillé.');
+  expect(job.prompt).toBe(avant);
+  bouton(cible, 'Garder mon texte').click();
+  await tick();
+  expect(cible.querySelector('ins')).toBeNull();
+  expect(job.prompt).toBe(avant);
+  bouton(cible, 'Propose une correction').click();
+  await vi.waitFor(() => expect(cible.querySelector('ins')).toBeTruthy());
+  expect(essai).not.toHaveBeenCalled();
+  bouton(cible, 'Enregistrer et réessayer').click();
   await vi.waitFor(() => expect(essai).toHaveBeenCalledExactlyOnceWith('img:1'));
   expect(p.producer('scene:1').prompt).toMatch(/Personnage habillé\.$/);
 });

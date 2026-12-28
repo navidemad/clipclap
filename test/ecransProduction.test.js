@@ -78,7 +78,7 @@ test('dans la fiche, refaire et corriger sont aussi accessibles pour l’image q
   const fiche = ouvrir(SceneInspector, { scene: production.timeline[0], alerts: [], late: false, onview() {} });
   const visibles = [...fiche.querySelectorAll('button')].filter((b) => !b.closest('[role=menu], dialog')).map((b) => b.textContent.trim());
   expect(visibles.filter((t) => t === 'Refaire')).toHaveLength(2);
-  expect(visibles.filter((t) => t === 'Corriger la consigne')).toHaveLength(2);
+  expect(visibles.filter((t) => t === 'Corriger avec l’IA')).toHaveLength(2);
   expect(visibles).not.toContain('Télécharger');
   const menu = fiche.querySelector('[role=menu]').textContent;
   expect(menu).toContain('Télécharger');
@@ -107,7 +107,7 @@ test('une consigne corrigée propose de refaire l’image, sans rien envoyer d�
     [...cible.querySelectorAll('button')].find((b) => b.textContent.trim() === texte).click();
   };
   try {
-    await clic('Corriger la consigne');
+    await clic('Corriger avec l’IA');
     // Sans vignette ni phrase, l’IA n’aurait rien à corriger : la demande consommerait l’abonnement pour rien.
     await tick();
     const demander = [...cible.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Demander une correction');

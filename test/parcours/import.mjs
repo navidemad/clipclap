@@ -1322,8 +1322,7 @@ test('remplacer une planche sur un film fini annonce ce qu’il perd, puis l’a
     .getByRole('navigation', { name: 'Onglets : Visuels' })
     .getByRole('button', { name: /Planches/ })
     .click();
-  await page.getByRole('button', { name: 'Plus d’actions · Planche d’Inès' }).click();
-  await page.getByRole('menuitem', { name: /^Voir les prises/ }).click();
+  await page.getByRole('button', { name: /^Voir les prises.* · Planche d’Inès$/ }).click();
   await page.getByRole('button', { name: 'Retenir cette prise' }).click();
   await page.waitForFunction((url) => document.querySelector('[id="thumb-char:INES"] img')?.src === url, avant);
 });
@@ -2673,7 +2672,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   const focused = (el) => el === document.activeElement;
   assert.ok(await items.first().evaluate(focused));
   await page.keyboard.press('ArrowUp');
-  const upload = page.getByRole('menuitem', { name: 'Remplacer par un fichier' });
+  const upload = page.getByRole('menuitem', { name: 'Ajouter un fichier' });
   assert.ok(await upload.evaluate(focused));
   await page.keyboard.press('ArrowDown');
   assert.ok(await items.first().evaluate(focused));

@@ -1,8 +1,16 @@
 <script lang="ts">
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import Save from '@lucide/svelte/icons/save';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import Undo from '@lucide/svelte/icons/undo-2';
 import { onDestroy } from 'svelte';
 import { DEFAUT_LIBRE, defauts } from '@/lib/correction';
 import { type Job, production } from '@/lib/production.svelte';
+import { DemandeIA } from '@/lib/retouche.svelte';
+import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { errText } from '@/lib/util';
+import AttenteIA from './produce/AttenteIA.svelte';
+import ComparerTexte from './produce/ComparerTexte.svelte';
 import { dialogActions, field, hint, label, pastille } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -12,6 +20,12 @@ let { job, onrefaire, bouton = true }: { job: Job; onrefaire: () => void; bouton
 let dialog = $state<HTMLDialogElement>();
 const id = $props.id();
 const video = $derived(job.kind === 'video');
+// Une vidéo Happy Wan ou Magi 2 suit son propre prompt : l’IA de l’écriture le réécrit, et la vidéo peut être refaite aussitôt.
+// Les autres visuels gardent leur consigne du scénario, complétée d’une correction par ChatGPT.
+const ia = new DemandeIA();
+const magi = $derived(production.suitPromptMagi(job));
+const auteur = $derived(magi ? writerName(storyWriter()) : 'ChatGPT');
+const occupe = $derived(production.ecritureMagi ? 'Attends la fin de l’écriture en cours.' : '');
 let defaut = $state('');
 let precision = $state('');
 let proposition = $state('');
@@ -21,22 +35,27 @@ let saving = $state(false);
 let enregistree = $state(false);
 // Corriger une vidéo Higgsfield change son texte : son prompt est alors à réécrire avant de la refaire.
 const attente = $derived(enregistree ? production.blockedJob(job) : '');
+let depart = $state(0);
 let before = '';
 let url = '';
 function stop() {
   controller?.abort();
   controller = undefined;
+  ia.arreter();
 }
 onDestroy(stop);
 export function open() {
   proposition = '';
   erreur = '';
   enregistree = false;
+  ia.oublier();
   dialog?.showModal();
 }
 async function demander() {
+  if (magi) return ia.demander(job, [defaut, precision.trim()].filter(Boolean).join(' : '));
   const request = new AbortController();
   controller = request;
+  depart = Date.now();
   erreur = '';
   before = job.prompt;
   url = production.urls[job.out];
@@ -50,6 +69,10 @@ async function demander() {
   }
 }
 async function appliquer() {
+  if (ia.proposition) {
+    enregistree = await ia.garder(job);
+    return;
+  }
   saving = true;
   const ok = await production.appliquerCorrection(job, before, url, proposition);
   saving = false;
@@ -57,30 +80,36 @@ async function appliquer() {
   else erreur = 'Consigne non enregistrée. Ferme cette fenêtre et vérifie la prise avant de réessayer.';
 }
 </script>
-{#if bouton}<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={open}>Corriger la consigne</Button>{/if}
-<Dialog width="wide" heading={'Corriger la consigne · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
+{#if bouton}<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={open} align="start"><Sparkles size={16} aria-hidden="true" />Corriger avec l’IA</Button>{/if}
+<Dialog width="atelier" heading={'Corriger avec l’IA · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
   <div class="grid gap-3 text-sm">
     {#if enregistree}
       <p role="status">Consigne enregistrée. {video?'La vidéo':'L’image'} actuelle ne change pas tant que tu ne la refais pas.</p>
       {#if attente}<p class="text-fg-muted">{attente}</p>{/if}
       <div class={dialogActions}>
         <Button onclick={()=>dialog?.close()}>Plus tard</Button>
-        {#if !attente}<Button variant="primary" onclick={()=>{dialog?.close();onrefaire()}}>Refaire maintenant</Button>{/if}
+        {#if !attente}<Button variant="primary" onclick={()=>{dialog?.close();onrefaire()}}><RefreshCw size={16} aria-hidden="true" />Refaire maintenant</Button>{/if}
+      </div>
+    {:else if ia.proposition}
+      <ComparerTexte avant={ia.avant} apres={ia.proposition.texte} changements={ia.proposition.changements} {auteur} />
+      <div class={dialogActions}>
+        <p class="{hint} mr-auto">La vidéo actuelle ne change pas. Le prix s’affichera avant d’en demander une nouvelle.</p>
+        <Button disabled={ia.enregistre} title={ia.enregistre?'Enregistrement en cours':undefined} onclick={()=>ia.oublier()}><Undo size={16} aria-hidden="true" />Garder mon texte</Button>
+        <Button variant="primary" disabled={ia.enregistre} title={ia.enregistre?'Enregistrement en cours':undefined} onclick={appliquer}><Save size={16} aria-hidden="true" />Accepter la proposition</Button>
       </div>
     {:else if proposition}
       <p>Consigne proposée pour la prochaine génération. Elle remplacera la correction précédente, sans modifier la prise actuelle.</p>
       <p class="rounded-control bg-input p-3 wrap-anywhere">{proposition}</p>
       <p class="text-fg-muted">Après enregistrement, tu pourras refaire {video?'la vidéo':'l’image'} tout de suite ou plus tard.</p>
       <div class={dialogActions}>
-        <Button disabled={saving} onclick={()=>{proposition='';erreur=''}}>Revoir le défaut</Button>
-        <Button variant="primary" disabled={saving} onclick={appliquer}>Enregistrer la consigne</Button>
+        <Button disabled={saving} onclick={()=>{proposition='';erreur=''}}><Undo size={16} aria-hidden="true" />Revoir le défaut</Button>
+        <Button variant="primary" disabled={saving} onclick={appliquer}><Save size={16} aria-hidden="true" />Enregistrer la consigne</Button>
       </div>
-    {:else if controller}
-      <p role="status">ChatGPT prépare la correction…</p>
-      <Button onclick={stop}>Arrêter</Button>
+    {:else if ia.depuis || controller}
+      <AttenteIA titre="{auteur} prépare une proposition" depuis={ia.depuis ?? depart} onarreter={stop} />
     {:else}
       <p id="{id}-choix" class="font-semibold">Que veux-tu corriger ?</p>
-      <div class="grid grid-cols-3 gap-3" role="group" aria-labelledby="{id}-choix">
+      <div class="grid {video?'grid-cols-6':'grid-cols-5'} gap-3" role="group" aria-labelledby="{id}-choix">
         {#each (video?defauts:defauts.slice(0,-1)) as choix (choix.nom)}
           <button type="button" class="grid content-start gap-2 rounded-card border border-border-strong bg-card p-3 text-left hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
             aria-pressed={defaut===choix.nom} onclick={()=>defaut=defaut===choix.nom?'':choix.nom}>
@@ -100,9 +129,10 @@ async function appliquer() {
       <label class={label}>{defaut?'Précision facultative':'Ou décris le défaut avec tes mots'}
         <textarea rows="2" maxlength="500" class="{field} text-sm font-normal" bind:value={precision} placeholder="Ex. La clé doit rester dans sa main droite."></textarea>
       </label>
-      <p class="text-fg-muted">ChatGPT recevra la consigne, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}. Aucune prise ne sera relancée. Les exemples sont des images créées par IA.</p>
-      <div class={dialogActions}><Button variant="primary" disabled={!defaut&&!precision.trim()} title={defaut||precision.trim()?undefined:'Choisis un défaut ou décris-le.'} onclick={demander}>Demander une correction</Button></div>
+      <div class={dialogActions}>
+        <p class="{hint} mr-auto max-w-[90ch]">{auteur} recevra {magi?'le prompt':'la consigne'}, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}, avec ton abonnement. Aucune prise ne sera relancée. Les exemples sont des images créées par IA.</p>
+        <Button variant="primary" disabled={(!defaut&&!precision.trim())||!!occupe} title={occupe||(defaut||precision.trim()?undefined:'Choisis un défaut ou décris-le.')} onclick={demander}><Sparkles size={16} aria-hidden="true" />Demander une correction</Button></div>
     {/if}
-    {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
+    {#if erreur||ia.erreur}<p role="alert" class="text-danger">{erreur||ia.erreur}</p>{/if}
   </div>
 </Dialog>

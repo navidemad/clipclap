@@ -569,10 +569,17 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
       (f) =>
         f.name === 'ProduceView.svelte' ||
         (f.name.startsWith('produce/') &&
-          !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte', 'produce/BarreValidation.svelte', ...onglets].includes(
-            f.name,
-          )),
+          ![
+            'produce/ProduceStatus.svelte',
+            'produce/FileProduction.svelte',
+            'produce/BarreValidation.svelte',
+            'produce/ProblemList.svelte',
+            ...onglets,
+          ].includes(f.name)),
     );
+    // Une vidéo refusée : la suite du lot se propose sous sa cause (`suite`), et l’en-tête la lui laisse.
+    expect(head).toMatch(/\{#if [^}]*!enBas[^}]*\}\{@render primary\(\)\}/);
+    expect(read('src/components/produce/ProblemList.svelte').match(/variant="primary"/g)).toHaveLength(1);
     expect(others.filter((f) => horsFenetre(f).includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
 });

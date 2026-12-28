@@ -1,6 +1,7 @@
 <script lang="ts">
 import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
+import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import { tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import { badgeText } from '@/lib/thumbnail';
@@ -88,12 +89,13 @@ async function aller(sens: -1 | 1) {
     {/if}
     {#if reglages}
       <p class="text-sm text-fg-muted">{src ? 'Réglages de la prochaine prise' : 'Titre prévu'} · {reglages.title}{badgeText(reglages) ? ` · ${badgeText(reglages)}` : ''}</p>
-      <Button class="justify-self-start" onclick={onstudio}>{job ? 'Régler la miniature' : 'Ajouter une miniature TikTok'}</Button>
+      <Button class="justify-self-start" onclick={onstudio}><SlidersHorizontal size={16} aria-hidden="true" />{job ? 'Régler la miniature' : 'Ajouter une miniature TikTok'}</Button>
     {/if}
     {#if job}
-      <div bind:this={actions} class="grid gap-bloc">
-        <AvisImage {job} />
+      <!-- L’état se lit sous l’image, au milieu comme elle. -->
+      <div bind:this={actions} class="grid gap-bloc [&>.badge]:justify-self-center">
         <JobActions {job} awaitingResult={late} forme="boutons" onpanneau={(vue) => (panneau = vue)} />
+        <AvisImage {job} />
       </div>
       {#if job.refs.length}<p class="text-xs text-fg-muted">Avec : {job.refs.map(production.refLabel).join(', ')}</p>{/if}
     {/if}

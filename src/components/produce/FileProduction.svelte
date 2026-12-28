@@ -1,12 +1,19 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
+import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import ChevronUp from '@lucide/svelte/icons/chevron-up';
+import Eye from '@lucide/svelte/icons/eye';
 import History from '@lucide/svelte/icons/history';
-import { tick } from 'svelte';
+import Pause from '@lucide/svelte/icons/pause';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import Square from '@lucide/svelte/icons/square';
+import Trash2 from '@lucide/svelte/icons/trash-2';
+import { type ComponentProps, tick } from 'svelte';
 import { coutFilm, dureeMesuree } from '@/lib/bilan';
 import { activity, clock, type Entry, markRead } from '@/lib/feedback.svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel, type problemGroups, recoveryLabel, verdict } from '@/lib/refs';
-import { stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
 import BilanFilm from '../BilanFilm.svelte';
 import DiscardDialog from '../DiscardDialog.svelte';
@@ -18,6 +25,7 @@ import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 import StatusBadge from '../ui/StatusBadge.svelte';
+import FichiersLot from './FichiersLot.svelte';
 import ProblemList from './ProblemList.svelte';
 import TempsRestant from './TempsRestant.svelte';
 
@@ -29,6 +37,7 @@ let {
   rendu,
   late,
   problems,
+  suite: reprise,
   onview,
   onshow,
 }: {
@@ -37,6 +46,8 @@ let {
   rendu?: EtatMontage;
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
+  /** Relancer le reste du film, sous les tâches à régler. */
+  suite?: ComponentProps<typeof ProblemList>['suite'];
   onview: (src: string, video: boolean, imageKey?: string) => void;
   onshow: (job: Job) => void;
 } = $props();
@@ -121,7 +132,7 @@ export async function ouvrir() {
     <span class="grow"></span>
     {#if cout}<span class="text-sm text-fg-muted tabular-nums">Coût du film · {cout}</span>{/if}
     <Button size="sm" aria-expanded={ouverte} aria-controls="fileCorps" onclick={basculer}>
-      {ouverte ? 'Replier la file' : 'Déplier la file'}
+      {#if ouverte}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronUp size={16} aria-hidden="true" />{/if}{ouverte ? 'Replier la file' : 'Déplier la file'}
       {#if nonLues.length}<span class="text-danger">· {nonLues.length} erreur{nonLues.length > 1 ? 's' : ''} non lue{nonLues.length > 1 ? 's' : ''}</span>{/if}
     </Button>
   </div>
@@ -131,7 +142,7 @@ export async function ouvrir() {
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
-      <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</Button>
+      <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}><Square size={16} aria-hidden="true" />Arrêter le montage</Button>
     {:else if production.progress.montage}
       <p class="text-sm text-fg-muted">Garde ClipClap ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
     {:else if production.running}
@@ -141,9 +152,9 @@ export async function ouvrir() {
       <Button
         disabled={production.pausing} aria-describedby={production.pausing ? 'pauseHint' : undefined}
         title={production.pausing ? 'Arrêt déjà demandé' : 'Garde les résultats des demandes déjà envoyées et arrête la suite'}
-        onclick={() => production.pauseAfter()}>{active.length + Number(!!production.brouillon) > 1 ? (production.pausing ? `Arrêt après ${groupe}…` : `Arrêter après ${groupe}`) : (production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche')}</Button>
+        onclick={() => production.pauseAfter()}><Pause size={16} aria-hidden="true" />{active.length + Number(!!production.brouillon) > 1 ? (production.pausing ? `Arrêt après ${groupe}…` : `Arrêter après ${groupe}`) : (production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche')}</Button>
       {#if production.pausing}<span id="pauseHint" class="text-sm text-fg-muted">ClipClap attend les résultats des demandes envoyées.</span>{/if}
-      <Button title="Interrompt aussi le suivi des demandes en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</Button>
+      <Button title="Interrompt aussi le suivi des demandes en cours" onclick={() => production.stopAll()}><Square size={16} aria-hidden="true" />Arrêter tout de suite</Button>
     {:else if late}
       {const task = $derived(late)}
       {const state = $derived(production.st(task))}
@@ -171,7 +182,7 @@ export async function ouvrir() {
             <div class="min-w-0 max-w-full"><Button fullWidth id="recover-{task.id}" variant="primary" title={task.label} onclick={() => production.collectOne(task.id)}><span class="truncate">{recoveryLabel(task.kind,failed)}{failed ? '' : video ? ' de la scène ' + task.n : ' · '+ task.label}</span></Button></div>
           {/if}
           <FileButton accept={video ? 'video/*' : 'image/*'} onpick={(file) => production.proposerFichier(task, file)}>Ajouter le fichier à la main</FileButton>
-          <Button size="sm" variant="danger-ghost" aria-haspopup="dialog" onclick={()=>discard?.open()}>{discardLabel(task.kind)}</Button>
+          <Button size="sm" variant="danger-ghost" aria-haspopup="dialog" onclick={()=>discard?.open()}><Trash2 size={14} aria-hidden="true" />{discardLabel(task.kind)}</Button>
         </div>
         {#key task}
           <DiscardDialog bind:this={discard} job={task} onrelease={focusAfterRelease(missing)}/>
@@ -185,7 +196,7 @@ export async function ouvrir() {
                 {#if missing}
                   <li>Prépare {video ? 'toutes les images du film' : 'les planches'} · {#each images as image,i (image.id)}{i ? ' · ' : ''}<b>{image.label}</b>{/each}.
                     <div class="mt-2 flex flex-wrap items-center gap-2">
-                      <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
+                      <Button size="sm" variant="ghost" onclick={() => onshow(missing)}><Eye size={14} aria-hidden="true" />Voir l’image à ajouter</Button>
                       <FileButton size="sm" accept="image/*" onpick={file=>production.proposerFichier(missing,file)}>Ajouter · {missing.label}</FileButton>
                     </div>
                   </li>
@@ -196,10 +207,10 @@ export async function ouvrir() {
               </ol>
               {#if !missing}
                 {#if video && needsApproval && !production.propositions.length}
-                  <Button size="sm" onclick={openReview}>Valider les images</Button>
+                  <Button size="sm" onclick={openReview}><Check size={14} aria-hidden="true" />Valider les images</Button>
                 {/if}
                 {#if reason}<p id="retryReason" class="text-sm">{reason}</p>{/if}
-                <Button disabled={!!reason} aria-describedby={reason ? 'retryReason' : undefined} title={reason} onclick={() => confirmation?.open()}>Nouvelle {video ? 'vidéo' : 'image'} · 1 génération de plus</Button>
+                <Button disabled={!!reason} aria-describedby={reason ? 'retryReason' : undefined} title={reason} onclick={() => confirmation?.open()}><RefreshCw size={16} aria-hidden="true" />Nouvelle {video ? 'vidéo' : 'image'} · 1 génération de plus</Button>
               {/if}
             </div>
           </details>
@@ -214,16 +225,8 @@ export async function ouvrir() {
     <MediaProgress {live} start={lot && lot.ids.length > 1 ? lot.since : undefined}/>
   {/each}
   {#if suite}<TempsRestant {...suite} />{/if}
-  {#if lot}
-    <div class="flex flex-wrap gap-2 text-xs text-fg-muted">
-      <strong aria-live="polite">{lot.ids.length===1?"Une seule tâche · ":""}Fichiers reçus · {lot.ids.filter(id=>production.ready[production.jobs.find(j=>j.id===id)?.out??'']).length}/{lot.ids.length}</strong>
-      {#each lot.ids as id,i (id)}
-        {const j=$derived(production.jobs.find(j=>j.id===id))}
-        {#if j}<span>{j.label} · {active.some(l=>l.id===id)?stateWord('run'):production.ready[j.out]?'Reçu':production.st(j).st==='err'?stateWord('err'):lot.deuxImages?'À venir':'À venir · '+(i+1)+' sur '+lot.ids.length}</span>{/if}
-      {/each}
-    </div>
-  {/if}
-  <ProblemList {problems} late={production.running ? undefined : late} {onshow} />
+  {#if lot}<FichiersLot ids={lot.ids} />{/if}
+  <ProblemList {problems} suite={reprise} late={production.running ? undefined : late} {onshow} />
   {/if}
   <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-etroit)] items-start gap-cartes {visible ? 'border-t border-border-subtle pt-3' : ''}">
     <section class="grid gap-1" aria-labelledby="tEtapes">

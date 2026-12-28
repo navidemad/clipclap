@@ -364,6 +364,6 @@ export async function parcours(page, photo) {
   await page.goto('http://127.0.0.1/kit.html');
   await page.getByRole('navigation', { name: 'Sommaire du Kit' }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante →' }).waitFor();
+  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante' }).waitFor();
   await photo('D04', 'Kit de composants', 'Kit', '#kColors');
 }

@@ -1,11 +1,13 @@
 <script lang="ts">
+import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import AlertTriangle from '@lucide/svelte/icons/triangle-alert';
 import { fromAction } from 'svelte/attachments';
 import { STATES, type StateKey } from '@/lib/states';
 import { durationLabel } from '@/lib/text';
 import { tooltip } from './tooltip';
-import { segment, segmentGroup } from './ui';
+import { pastille, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
@@ -79,9 +81,9 @@ function arrows(event: KeyboardEvent) {
 {/if}
 {#if available && content + 8 > available}
   <div class="flex items-center justify-between gap-2">
-    <Button size="sm" disabled={current <= 0} title={current <= 0 ? 'Début du film' : undefined} onclick={() => move(-1)}>← Précédente</Button>
+    <Button size="sm" disabled={current <= 0} title={current <= 0 ? 'Début du film' : undefined} onclick={() => move(-1)}><ChevronLeft size={16} aria-hidden="true" />Précédente</Button>
     <span class="text-xs text-fg-muted">Scène {current + 1} sur {shots.length}</span>
-    <Button size="sm" disabled={current === shots.length - 1} title={current === shots.length - 1 ? 'Fin du film' : undefined} onclick={() => move(1)}>Suivante →</Button>
+    <Button size="sm" disabled={current === shots.length - 1} title={current === shots.length - 1 ? 'Fin du film' : undefined} onclick={() => move(1)}>Suivante<ChevronRight size={16} aria-hidden="true" /></Button>
   </div>
 {/if}
 <div bind:this={strip} bind:clientWidth={available} class="relative -mx-1 overflow-x-auto p-1 pb-2" role="group" aria-label="Frise du film">
@@ -111,15 +113,19 @@ function arrows(event: KeyboardEvent) {
               <span class="line-clamp-2 wrap-anywhere">{shot.title}</span>
             </span>
           {/if}
-          <span class="relative flex flex-wrap gap-1 items-end" aria-hidden="true">
+          <!-- L’alerte se pose sur l’image : sous elle, elle décalerait le texte d’une seule scène. -->
+          <span class="relative grid justify-items-start gap-1" aria-hidden="true">
+          {#if shot.warning}<span class="{pastille} bg-warning-soft text-xs text-warning"><AlertTriangle size={14} class="shrink-0" aria-hidden="true" />À regarder</span>{/if}
+          <span class="flex flex-wrap items-end gap-1">
             {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
               <!-- Une seule ligne : l’icône et la couleur disent l’état ici, son mot est dans l’infobulle et le nom du bouton. -->
               <span class="inline-flex rounded-full bg-sunk"><StatusBadge status={STATES[key].status} size="strip" label={name}/></span>
             {/each}
           </span>
+          </span>
         </span>
-        {#if shot.warning}<span class="flex items-center gap-1 rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning"><AlertTriangle size={14} class="shrink-0" aria-hidden="true" />À regarder</span>{/if}
-        <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted line-clamp-3 [overflow-wrap:anywhere]">{shot.line || 'Pas de réplique'}</span>
+        <!-- La réplique entière : tronquée, elle obligeait à ouvrir chaque scène pour la lire. « ! » reste avec son mot. -->
+        <span id="{stripId}-{shot.n}" class="text-center text-xs text-balance text-fg-muted [overflow-wrap:anywhere]">{shot.line?.replace(/ (?=[!?;:»])/g, '\u00a0') || 'Pas de réplique'}</span>
       </button>
     {/each}
   </div>

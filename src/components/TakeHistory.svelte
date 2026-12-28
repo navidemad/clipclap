@@ -1,5 +1,7 @@
 <script lang="ts">
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+import Check from '@lucide/svelte/icons/check';
+import Trash2 from '@lucide/svelte/icons/trash-2';
 import { onMount, tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
@@ -91,10 +93,10 @@ async function apply(remove: boolean) {
     {#if confirmation && confirmation===key}
       <span>Supprimer définitivement cette prise ?</span>
       <Button data-removal disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmRemoval('')}>Annuler</Button>
-      <Button variant="danger" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}>Oui, supprimer</Button>
+      <Button variant="danger" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}><Trash2 size={16} aria-hidden="true" />Oui, supprimer</Button>
     {:else}
-      <Button data-removal variant="danger-ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmRemoval(key)}>Supprimer la prise affichée</Button>
-      <Button variant="primary" class="ml-auto" disabled={busy||!file} title={busy?'Enregistrement en cours':!file?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}>Retenir cette prise</Button>
+      <Button data-removal variant="danger-ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmRemoval(key)}><Trash2 size={16} aria-hidden="true" />Supprimer la prise affichée</Button>
+      <Button variant="primary" class="ml-auto" disabled={busy||!file} title={busy?'Enregistrement en cours':!file?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}><Check size={16} aria-hidden="true" />Retenir cette prise</Button>
     {/if}
   </div>
   {#if error}<p class="text-danger" role="alert">{error}</p>{/if}

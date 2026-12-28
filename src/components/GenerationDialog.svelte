@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import { production } from '@/lib/production.svelte';
 import type { Suites } from '@/lib/suites';
 import { estHiggsfield } from '@/lib/tabs';
@@ -66,7 +67,7 @@ export function open() {
     </div>
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
-      <Button variant="primary" onclick={() => {dialog?.close();if(parallele && !video && deuxImages && anticiper && avecClaude) onconfirm(true,true); else onconfirm(parallele && !video && deuxImages);}}>{count>1?'Confirmer les '+count+' générations':'Confirmer la génération'}</Button>
+      <Button variant="primary" onclick={() => {dialog?.close();if(parallele && !video && deuxImages && anticiper && avecClaude) onconfirm(true,true); else onconfirm(parallele && !video && deuxImages);}}><Check size={16} aria-hidden="true" />{count>1?'Confirmer les '+count+' générations':'Confirmer la génération'}</Button>
     </div>
   </div>
 </Dialog>

@@ -57,9 +57,10 @@ function lire(temps: number) {
 
 {#snippet actions(job: Job, nom: string)}
   {const origine = $derived(production.origine(job))}
-  <section class="grid content-start gap-2" aria-label="{nom} de la scène {scene.n}">
-    <h3 class="text-sm font-semibold">{nom}{origine ? ` · ${origine}` : ''}</h3>
-    <JobActions {job} awaitingResult={late} forme="boutons" onpanneau={(vue, choisi) => (panneau = { vue, job: choisi })} />
+  <section class="grid content-start gap-bloc rounded-md bg-app p-3" aria-label="{nom} de la scène {scene.n}">
+    <JobActions {job} awaitingResult={late} forme="boutons" onpanneau={(vue, choisi) => (panneau = { vue, job: choisi })}>
+      <h3 class="text-sm font-semibold">{nom}{origine ? ` · ${origine}` : ''}</h3>
+    </JobActions>
   </section>
 {/snippet}
 
@@ -76,7 +77,7 @@ function lire(temps: number) {
   {:else}
     <div class="grid grid-cols-[var(--visuel)_var(--visuel)_minmax(0,1fr)] items-start gap-cartes">
       {#if im}
-        <figure class="grid gap-1"><Thumb job={im} {onview} /><figcaption class="text-xs text-fg-muted">Image de départ</figcaption></figure>
+        <figure class="grid gap-1"><Thumb job={im} {onview} /><figcaption class="text-center text-xs text-fg-muted">Image de départ</figcaption></figure>
       {/if}
       {#if vi}
         <figure class="col-start-2 grid gap-1">
@@ -88,15 +89,16 @@ function lire(temps: number) {
             <!-- svelte-ignore a11y_media_has_caption -->
             <video bind:this={lecteur} id="thumb-{vi.id}" src={video} controls playsinline preload="metadata" aria-label="Vidéo de la scène {scene.n}" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain"></video>
           {:else}<Thumb job={vi} {onview} />{/if}
-          <figcaption class="text-xs text-fg-muted">Vidéo</figcaption>
+          <figcaption class="text-center text-xs text-fg-muted">Vidéo</figcaption>
         </figure>
       {/if}
-      <div class="col-start-3 grid min-w-0 content-start gap-cartes">
+      <div class="col-start-3 grid min-w-0 content-start gap-bloc">
         {#if clip}<AlerteScene {clip} {verification} {onretry} onlire={lire} ongarde={() => titre?.focus()} />{/if}
         <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-controle" role="group" aria-label="Répliques de la scène">
           {#each lignes as { name, text }, i (i)}<Replique nom={name} texte={text} />{:else}<p class="text-sm text-fg-muted">Pas de réplique dans cette scène.</p>{/each}
         </div>
-        <div class="grid grid-cols-2 items-start gap-sections">
+        <!-- Deux blocs de même hauteur : ce qui touche à la vidéo, puis à son image. -->
+        <div class="grid grid-cols-2 gap-bloc">
           {#if vi}{@render actions(vi, 'Vidéo')}{/if}
           {#if im}{@render actions(im, 'Image')}{/if}
         </div>
