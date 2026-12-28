@@ -1,4 +1,5 @@
 <script lang="ts">
+import SkipForward from '@lucide/svelte/icons/skip-forward';
 import type { Atelier } from '@/lib/atelier.svelte';
 import { badgeText, type Cover, nextCover, validCover } from '@/lib/thumbnail';
 import { field, hint, label } from '../ui';
@@ -35,8 +36,8 @@ const exemple = (badge: Cover['badge']) =>
     <label class={label}>Épisode<input class="{field} text-sm" inputmode="numeric" placeholder="Facultatif" bind:value={cover.episode} /></label>
     <label class={label}>Partie<input class="{field} text-sm" inputmode="numeric" placeholder="Facultatif" disabled={cover.badge === 'full'} bind:value={cover.part} /></label>
     {#if suite}
-      <Button size="sm" disabled={!validCover(cover)} title={atelier.invalide || undefined} onclick={() => atelier.regler(nextCover(cover, 'episode'))}>Épisode suivant</Button>
-      <Button size="sm" disabled={!validCover(cover)} title={atelier.invalide || undefined} onclick={() => atelier.regler(nextCover(cover, 'part'))}>Partie suivante</Button>
+      <Button size="sm" disabled={!validCover(cover)} title={atelier.invalide || undefined} onclick={() => atelier.regler(nextCover(cover, 'episode'))}><SkipForward size={16} aria-hidden="true" />Épisode suivant</Button>
+      <Button size="sm" disabled={!validCover(cover)} title={atelier.invalide || undefined} onclick={() => atelier.regler(nextCover(cover, 'part'))}><SkipForward size={16} aria-hidden="true" />Partie suivante</Button>
     {/if}
   </div>
 </section>

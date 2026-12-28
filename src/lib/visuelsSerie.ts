@@ -1,13 +1,15 @@
 import { get, type StudioRow } from './db';
 import { continuityFrame } from './frames';
 import { norm, type Package, thumbnailFields } from './parse';
-import type { Thumbnail } from './thumbnail';
+import { couleurDe, couleurValide, type Thumbnail } from './thumbnail';
 import { toData } from './util';
 
 export interface Visuel {
   nom?: string;
   /** Titre écrit sur l’affiche de la série. Absent des planches et du dernier plan. */
   affiche?: string;
+  /** Couleur de la série choisie par le créateur, avec l’affiche. Un ancien brouillon n’en a pas (`couleurSerie`). */
+  couleur?: string;
   data: string;
 }
 const image = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
@@ -54,10 +56,16 @@ export async function visuelsSerie(id: string, p: Package) {
     const mini = p.others.find((o) => /MINIATURE/i.test(o.title))?.prompts[0] ?? '';
     const titre = reprise || state?.thumbnail?.title || thumbnailFields(p, mini, []).options.title;
     const data = await toData(affiche);
-    if (titre.trim() && image.test(data)) refs.push({ affiche: titre, data });
+    const couleur = couleurDe(state?.thumbnail?.idee);
+    if (titre.trim() && image.test(data)) refs.push({ affiche: titre, ...(couleur && { couleur }), data });
   }
   return refs.length ? refs : undefined;
 }
+/** Une archive vient de n’importe où : une couleur qui n’est pas un code à six chiffres est ignorée, le reste se lit. */
+export const couleurSerie = (refs: Visuel[]) => {
+  const couleur = refs.find((v) => v.affiche !== undefined)?.couleur;
+  return couleurValide(couleur) ? couleur : undefined;
+};
 export function reprendreVisuels(p: Package, refs: Visuel[]): StudioRow[] {
   const rows: StudioRow[] = [];
   for (const { nom, affiche, data } of refs) {

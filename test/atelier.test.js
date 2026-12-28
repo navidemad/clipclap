@@ -52,6 +52,23 @@ test('un réglage impossible attend dans le studio et garde le dernier réglage 
   expect(a.cover.part).toBe('trois');
 });
 
+// Un film réglé quand le titre pouvait être posé par ClipClap garde son lettrage et son image : ouvrir le studio n’y touche pas.
+test('un film dont la miniature a été faite sans ChatGPT la garde quand on change son numéro', async () => {
+  const { default: overlay } = await import('./fixtures/calque.json');
+  const image = new Blob(['ancienne'], { type: 'image/png' });
+  const refs = [p.jobs.find((j) => j.group === 'char').out];
+  records.set(`media${p.pkg.id}:mini`, image);
+  await p.open(p.pkg.id);
+  await p.setThumbnail({ title: 'La clé perdue', part: '1', style: 'fire', overlay, moment: '', refs });
+  const a = new AtelierFilm(p.pkg.id);
+  a.lire(p.thumbnail);
+  a.regler({ part: '2' });
+  expect(await a.garder()).toBe(true);
+  expect(enregistres()).toMatchObject({ part: '2', style: 'fire', overlay });
+  expect(p.ready.mini).toBe(true);
+  expect(records.get(`media${p.pkg.id}:mini`)).toBe(image);
+});
+
 test('les réglages d’un film quitté ne s’écrivent jamais dans celui qui vient de s’ouvrir', async () => {
   const a = new AtelierFilm('un-autre-film');
   a.lire(p.thumbnail);
@@ -66,7 +83,7 @@ test('le brouillon du studio libre ne s’écrit pas avant d’être relu, puis 
   expect(await atelierLibre.garder()).toBe(false);
   expect(records.get('state__atelier').cover.title).toBe('La clé perdue');
   await atelierLibre.charger();
-  expect(atelierLibre.choisie).toBe('fire');
+  expect(atelierLibre.cover.style).toBe('fire');
   atelierLibre.regler({ part: '5' });
   await atelierLibre.garder();
   expect(records.get('state__atelier')).toMatchObject({ cover: { title: 'La clé perdue', part: '5' }, ambiance: 'Pluie' });

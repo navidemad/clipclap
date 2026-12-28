@@ -138,8 +138,8 @@ export async function parcours(page, photo) {
   // La miniature a son studio dans Visuels, ouvert dès les planches.
   await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
   await photo('P14', 'Studio de la miniature', 'miniatures/StudioFilm', '#job-mini');
-  await clic('Sans ChatGPT');
-  await photo('P07', 'Miniature sans ChatGPT', 'miniatures/OutilTitre', '#job-mini');
+  await clic('Comparer');
+  await photo('P07', 'Versions de la miniature', 'miniatures/Comparer', '#job-mini');
 
   await page.evaluate(
     (id) =>
@@ -274,9 +274,6 @@ export async function parcours(page, photo) {
     () => document.querySelector('[aria-label="Lecture du montage"] video')?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
   );
   await photo('M04', 'Lecture sur TikTok', 'FilmPlayer', '[aria-label="Lecture du montage"]');
-  await clic('Miniature sur ton profil');
-  await photo('M05', 'Grille du profil', 'miniatures/Plateau', '[aria-label="Grille du profil"]');
-  await clic('Retour au montage');
   const actions = /^Plus d’actions · La Robe/;
   await clic('Projets');
   await clic(actions);

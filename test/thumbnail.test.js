@@ -44,9 +44,9 @@ test('une nouvelle partie réutilise le dessin de la série et une réponse inva
     },
     { badge: null },
   ]) {
-    expect(() => parseOverlay(JSON.stringify({ ...example, ...invalid }), title)).toThrow(/Calque/);
+    expect(() => parseOverlay(JSON.stringify({ ...example, ...invalid }), title)).toThrow(/Titre incomplet/);
   }
-  expect(() => parseOverlay('<svg></svg>', title)).toThrow(/Calque/);
+  expect(() => parseOverlay('<svg></svg>', title)).toThrow(/Titre incomplet/);
 });
 
 test('restaurer un film conserve le calque sans devoir le redemander à ChatGPT', async () => {
@@ -64,21 +64,37 @@ test('retoucher un style ou recevoir un nouveau lot ne fait jamais disparaître 
   const choisi = { ...cover, title: 'La clé perdue', overlay };
   const autre = { nom: 'Pop', overlay: { ...overlay, angle: overlay.angle + 1 } };
   const liste = rendus(choisi, [autre]);
-  // Trois styles, le dessin gardé, puis le nouveau : le choix se retrouve, et ne se confond pas avec l’arrivée.
-  expect(liste).toHaveLength(5);
+  // Le dessin gardé, le nouveau, puis le titre simple : le choix se retrouve, et ne se confond pas avec l’arrivée.
+  expect(liste).toHaveLength(3);
   expect(liste.find((r) => r.cle === renduChoisi(choisi, liste))?.cover.overlay).toEqual(overlay);
   // Le même dessin déjà présent dans le lot ne fait pas deux versions.
-  expect(rendus(choisi, [{ nom: 'Pop', overlay }])).toHaveLength(4);
-  expect(renduChoisi(cover, rendus(cover, []))).toBe('ice');
+  expect(rendus(choisi, [{ nom: 'Pop', overlay }])).toHaveLength(2);
+  // Une série mémorisée avant garde son lettrage, même si aucun écran ne propose plus de le choisir.
+  const [simple] = rendus({ ...cover, style: 'fire' }, []);
+  expect(simple.cover.style).toBe('fire');
+  expect(renduChoisi(cover, rendus(cover, []))).toBe(simple.cle);
 });
 
 test('une idée d’affiche garde le texte du créateur et ne demande jamais deux couleurs dominantes', async () => {
-  const { basculerPhrase, COULEURS_AFFICHE: couleurs } = await import('../src/lib/thumbnail');
-  const [turquoise, bleu] = couleurs;
-  const avec = basculerPhrase('Une clé géante.', turquoise.phrase, couleurs);
-  expect(avec).toBe('Une clé géante. Couleur dominante : turquoise.');
-  expect(basculerPhrase(avec, bleu.phrase, couleurs)).toBe('Une clé géante. Couleur dominante : bleu.');
-  expect(basculerPhrase(avec, turquoise.phrase, couleurs)).toBe('Une clé géante.');
+  const { couleurDe, poserCouleur } = await import('../src/lib/thumbnail');
+  const avec = poserCouleur('Une clé géante.', '#14c9c0');
+  expect(avec).toBe('Une clé géante. Couleur dominante : turquoise (#14c9c0).');
+  // Une couleur hors des pastilles part avec son code : le nom seul donnerait une autre nuance.
+  const libre = poserCouleur(avec, '#5a0f1e');
+  expect(libre).toBe('Une clé géante. Couleur dominante : rouge sombre (#5a0f1e).');
+  expect(couleurDe(libre)).toBe('#5a0f1e');
+  expect(poserCouleur(libre)).toBe('Une clé géante.');
+  // Les films réglés avant ne portent que le nom : leur pastille reste cochée et se remplace.
+  const ancienne = 'Une clé géante. Couleur dominante : bleu.';
+  expect(couleurDe(ancienne)).toBe('#2f6bff');
+  expect(poserCouleur(ancienne, '#14c9c0')).toBe(avec);
+  expect(couleurDe('Pluie de clés, tout baigne dans le rouge.')).toBeUndefined();
+});
+
+test('la coche se lit sur la couleur choisie, du blanc au noir', async () => {
+  const { cocheClaire } = await import('../src/lib/thumbnail');
+  expect(['#000000', '#1a1446', '#5a0f1e'].every(cocheClaire)).toBe(true);
+  expect(['#ffffff', '#ffe94d', '#14c9c0'].some(cocheClaire)).toBe(false);
 });
 
 test('un brouillon abîmé du studio s’ouvre quand même, sans perdre ce qui se lit encore', async () => {
@@ -99,15 +115,4 @@ test('un brouillon abîmé du studio s’ouvre quand même, sans perdre ce qui s
     cover: undefined,
     ambiance: 'Pluie',
   });
-});
-
-test('la grille du profil montre les autres films, jamais celui qu’on règle ni un film sans miniature', async () => {
-  const { voisinsDuProfil } = await import('../src/lib/thumbnail');
-  const films = [
-    { key: 'pkg:a', mini: true, vignette: 'a.png' },
-    { key: 'pkg:b', mini: true, vignette: 'b.png' },
-    { key: 'pkg:c', mini: false, vignette: 'planche.png' },
-    { key: 'pkg:d', mini: true },
-  ];
-  expect(voisinsDuProfil(films, 'a')).toEqual(['/media/b.png']);
 });

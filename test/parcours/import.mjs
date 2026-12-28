@@ -2174,19 +2174,22 @@ test('ChatGPT reçoit le titre et le numéro réglés, et son affiche est gardé
   await studio.getByLabel('Titre sur l’image').fill('La clé dorée');
   await studio.getByLabel('Partie', { exact: true }).fill('3');
   await studio.getByLabel('Idée d’affiche').fill('Clé géante, lettres en or fondu.');
-  await studio.getByRole('group', { name: 'Couleur de la série' }).getByRole('button', { name: 'Turquoise' }).click();
+  const couleurs = studio.getByRole('group', { name: 'Couleur de la série' });
+  await couleurs.getByRole('button', { name: 'Turquoise' }).click();
+  // Une couleur au choix remplace la pastille : deux couleurs dominantes se contrediraient.
+  await couleurs.getByLabel('Autre couleur').fill('#5a0f1e');
+  assert.equal(await couleurs.getByRole('button', { pressed: true }).count(), 0);
   const before = await image.evaluate((img) => img.src);
-  const redo = studio.getByRole('button', { name: 'Dessiner une nouvelle version', exact: true });
-  await redo.click();
-  const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
-  await confirmation.getByRole('button', { name: 'Annuler' }).click();
-  assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
-  assert.equal(await page.evaluate(() => window.demande), undefined);
-  await redo.click();
-  await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
+  await studio.getByText(/1 demande ChatGPT, comptée dans ton abonnement/).waitFor();
+  assert.equal(await page.evaluate(() => window.demande), undefined, 'régler l’affiche ne demande rien à ChatGPT');
+  await studio.getByRole('button', { name: 'Dessiner une nouvelle version', exact: true }).click();
   await page.waitForFunction((url) => document.querySelector('[aria-label="Miniature en grand"] img')?.src !== url, before);
   const demande = await page.evaluate(() => window.demande);
-  for (const attendu of ['« La clé dorée »', '« PARTIE 3 »', 'Clé géante, lettres en or fondu. Couleur dominante : turquoise.'])
+  for (const attendu of [
+    '« La clé dorée »',
+    '« PARTIE 3 »',
+    'Clé géante, lettres en or fondu. Couleur dominante : rouge sombre (#5a0f1e).',
+  ])
     assert.ok(demande.includes(attendu), attendu);
   const autres = await image.evaluate(async (img) => {
     await img.decode();
@@ -2843,20 +2846,16 @@ test('avant de payer les vidéos, l’IA propose des répliques à la bonne long
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
 });
 
-test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads, app) => {
+test('une série reprend son numéro après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads, app) => {
   const open = page.getByRole('button', { name: 'Studio de miniatures' });
   const studio = page.locator('#main');
-  const braise = versions(page).getByRole('button', { name: /Braise/ });
   await open.click();
   await studio.getByLabel('Titre sur l’image').fill('La clé');
-  await braise.click();
   await studio.getByLabel('Partie', { exact: true }).fill('12');
   await studio.getByRole('button', { name: 'Mémoriser la série' }).click();
   await studio.getByText(/Série mémorisée\./).waitFor();
-  // Un autre style ensuite : reprendre la série doit rendre le sien.
-  await versions(page)
-    .getByRole('button', { name: /Glacier/ })
-    .click();
+  // Un autre numéro ensuite : reprendre la série doit rendre le sien.
+  await studio.getByLabel('Partie', { exact: true }).fill('2');
   await studio.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
   await studio.getByText('PNG · 1 080 × 1 920').waitFor();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
@@ -2869,9 +2868,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
     .getByRole('group', { name: 'Mes séries' })
     .getByRole('button', { name: /La clé/ })
     .click();
-  assert.equal(await braise.getAttribute('aria-pressed'), 'true');
-  await studio.getByRole('button', { name: 'Sur ton profil' }).click();
-  await studio.getByRole('group', { name: 'Grille du profil' }).waitFor();
+  assert.equal(await studio.getByLabel('Partie', { exact: true }).inputValue(), '12');
   for (const n of [12, 13]) {
     if (n === 13) await studio.getByText('Partie suivante').click();
     await studio.getByText('Exporter en PNG').click();
@@ -2884,45 +2881,20 @@ test('une série reprend son style après redémarrage et exporte deux parties s
     await readFile(resolve(downloads, 'Miniature - La clé - PARTIE 12.png')),
     await readFile(resolve(downloads, 'Miniature - La clé - PARTIE 13.png')),
   );
-});
-
-test('une image de scène donne un épisode complet, et ne devient la miniature du film que sur demande', async (page, downloads) => {
-  await importFilm(page, film);
-  await seedImages(page);
-  await ouvrirMiniature(page);
-  const before = await grande(page).evaluate((img) => img.src);
-  const studio = page.locator('#job-mini');
-  await studio.getByRole('button', { name: 'Sans ChatGPT' }).click();
-  await studio.getByRole('group', { name: 'Image du film' }).getByRole('button', { name: 'Scène 1' }).click();
-  await studio.getByLabel('Titre sur l’image').fill('Le lycée');
-  await versions(page)
-    .getByRole('button', { name: /Glacier/ })
-    .click();
-  await studio.getByLabel('Partie', { exact: true }).fill('12');
+  // Un épisode complet n’a pas de partie : en garder une écrirait deux mentions qui se contredisent.
   await studio.getByRole('group', { name: 'Mention' }).getByRole('button', { name: 'Épisode complet' }).click();
   assert.equal(await studio.getByLabel('Partie', { exact: true }).inputValue(), '');
   await studio.getByText('Exporter en PNG').click();
   await studio.getByText(/ÉPISODE COMPLET.png enregistré/).waitFor();
-  assert.ok((await readdir(downloads)).some((name) => name.normalize() === 'Miniature - Le lycée - ÉPISODE COMPLET.png'));
-  await studio.getByRole('button', { name: 'Affiche ChatGPT' }).click();
-  assert.equal(await grande(page).evaluate((img) => img.src), before, 'exporter ne touche pas au film');
-  await studio.getByRole('button', { name: 'Sans ChatGPT' }).click();
-  await studio.getByRole('button', { name: 'Utiliser pour ce film' }).click();
-  await studio.getByRole('button', { name: 'Affiche ChatGPT' }).click();
-  // La miniature d’avant rejoint les versions.
-  await versions(page)
-    .getByRole('button', { name: /Version 1/ })
-    .waitFor();
-  assert.notEqual(await grande(page).evaluate((img) => img.src), before);
 });
 
-test('trois calques en parallèle, seule la proposition manquante est relancée et le choix reste exportable après réouverture', async (page, downloads) => {
+test('trois titres ChatGPT en parallèle, seul le titre manquant est relancé et le choix reste exportable après réouverture', async (page, downloads) => {
   const open = page.getByRole('button', { name: 'Studio de miniatures' });
   await open.click();
   const studio = page.locator('#main');
   await studio.getByLabel('Titre sur l’image').fill('La clé perdue');
   await studio.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
-  await studio.getByLabel('Ambiance du lettrage').fill('Éclairs');
+  await studio.getByLabel('Ambiance du titre').fill('Éclairs');
   await page.evaluate(
     (data) => {
       window.calls = [];
@@ -2942,14 +2914,14 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
     },
     await readFile('test/fixtures/calque.json', 'utf8'),
   );
-  const create = studio.getByText('Créer 3 calques avec ChatGPT', { exact: true });
+  const create = studio.getByRole('button', { name: 'Dessiner 3 titres avec ChatGPT' });
   const choices = versions(page);
   await create.click();
   // Aucune réponse avant les trois départs. L’annulation conserve la première arrivée.
   await page.waitForFunction(() => window.calls.length === 3);
   await page.evaluate(() => window.finishChoice(2));
   await choices.getByText('Mystère').waitFor();
-  await studio.getByText('Arrêter la création').click();
+  await studio.getByText('Arrêter le dessin').click();
   await choices.getByText('Mystère').click();
   await create.click();
   await page.waitForFunction(() => window.calls.length === 6);
@@ -2970,7 +2942,7 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
   await page.evaluate(() => window.finishChoice(6));
   await choices.getByText('Mystère').waitFor();
   // Le dessin déjà choisi reste appliqué, à côté des trois nouveaux.
-  assert.match(await choices.locator('[aria-pressed=true]').innerText(), /Calque gardé/);
+  assert.match(await choices.locator('[aria-pressed=true]').innerText(), /Titre gardé/);
   await choices.getByText('Pop').click();
   await choices.locator('[aria-pressed=true]').filter({ hasText: 'Pop' }).waitFor();
   // Un nouveau lot entièrement illisible ne doit effacer ni la sélection ni les autres propositions.
@@ -2979,8 +2951,8 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
   await page.evaluate(() => {
     for (const i of [7, 8, 9]) window.finishChoice(i, false);
   });
-  await studio.getByText(/Calque incomplet/).waitFor();
-  assert.equal(await choices.getByRole('button').count(), 6, 'trois styles et trois calques');
+  await studio.getByText(/Titre incomplet/).waitFor();
+  assert.equal(await choices.getByRole('button').count(), 4, 'trois titres de ChatGPT et le titre simple');
   assert.match(await choices.locator('[aria-pressed=true]').innerText(), /Pop/);
   await studio.getByRole('button', { name: 'Mémoriser la série' }).click();
   await studio.getByText(/Série mémorisée/).waitFor();
@@ -2988,9 +2960,9 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
   await open.click();
   await studio.getByRole('group', { name: 'Mes séries' }).getByRole('button').first().click();
   await studio.getByText('Partie suivante').click();
-  await studio.getByText('Exporter le calque en PNG').click();
-  await studio.getByText(/Calque - La clé perdue - PARTIE 2.png enregistré/).waitFor();
-  const file = await readFile(resolve(downloads, 'Calque - La clé perdue - PARTIE 2.png'));
+  await studio.getByText('Exporter le titre seul').click();
+  await studio.getByText(/Titre - La clé perdue - PARTIE 2.png enregistré/).waitFor();
+  const file = await readFile(resolve(downloads, 'Titre - La clé perdue - PARTIE 2.png'));
   const pixels = await page.evaluate(async (data) => {
     const img = new Image();
     img.src = 'data:image/png;base64,' + data;

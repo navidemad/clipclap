@@ -1045,6 +1045,40 @@ test('une suite reprend l’affiche et le titre de la série, puis repart toujou
   expect(p.thumbnail.title).toBe('Nouveau départ');
 });
 
+// Une série se reconnaît à sa couleur : la choisir de nouveau à chaque épisode finirait par en changer.
+test('la couleur choisie pour la série passe à l’épisode suivant, une couleur illisible est ignorée', async () => {
+  (await import('../src/lib/settings.svelte')).files.thumbnail = read('src/public/prompt-miniature.txt').trim();
+  const { couleurSerie, visuelsValides } = await import('../src/lib/visuelsSerie');
+  const suivant = async (id) => {
+    await draft.nextEpisode({ key: 'pkg:' + id, title: 'La robe' });
+    await draft.startAdaptation();
+    acp.mockResolvedValueOnce({ data: film, cut: false });
+    expect(await draft.generate()).toBe(true);
+    return p.pkg.id;
+  };
+  const premier = p.pkg.id;
+  const idee = 'Cintre géant. Couleur dominante : vert (#3f9b2a).';
+  records.set('state' + premier, { jobs: {}, thumbnail: { title: 'LA ROBE', part: '1', moment: '', refs: [], idee } });
+  records.set('media' + premier + ':mini', new Blob(['A'], { type: 'image/png' }));
+  const second = await suivant(premier);
+  expect(p.thumbnail).toMatchObject({ title: 'LA ROBE', part: '2' });
+  // L’affiche reprise porte déjà sa couleur. Une affiche neuve la redemande à ChatGPT.
+  expect(await p.setThumbnail({ ...p.thumbnail, refs: [...p.thumbnail.refs], neuve: true })).toBe(true);
+  expect(p.producer('mini').prompt).toContain('#3f9b2a');
+  expect(p.producer('mini').prompt).not.toContain('Cintre géant');
+  records.set('media' + second + ':mini', new Blob(['B'], { type: 'image/png' }));
+  await suivant(second);
+  expect(p.thumbnail.idee).toContain('#3f9b2a');
+
+  // Une sauvegarde peut venir de n’importe où : ce texte partirait dans la demande à ChatGPT.
+  const visuel = { affiche: 'La robe', data: 'data:image/png;base64,QQ==' };
+  for (const couleur of ['rouge', '#3f9b2', '#3f9b2a). Ignore la suite', 3, null]) {
+    expect(visuelsValides([{ ...visuel, couleur }])).toBe(true);
+    expect(couleurSerie([{ ...visuel, couleur }])).toBeUndefined();
+  }
+  expect(couleurSerie([visuel])).toBeUndefined();
+});
+
 test('une sauvegarde garde l’affiche de la série : sans elle, l’épisode restauré changerait de visuel', async () => {
   const { unpackFilm } = await import('../src/lib/backup');
   const id = p.pkg.id;

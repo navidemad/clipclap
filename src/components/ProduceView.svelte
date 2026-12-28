@@ -15,7 +15,6 @@ import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import StudioFilm from './miniatures/StudioFilm.svelte';
-import type { Vue } from './miniatures/versions';
 import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
 import BarreValidation from './produce/BarreValidation.svelte';
@@ -70,10 +69,10 @@ const late = $derived(J.find((j) => production.awaitingResult(j)));
 let requestedScene = $state<number>();
 let sel = $derived(requestedScene ?? late?.n ?? P?.scenes[0]?.n ?? 1);
 let tiktok = $state(false);
-// Le studio de miniatures s’ouvre par-dessus l’étape en cours et la rend telle quelle. `vue` est l’affichage demandé.
-let studio = $state<{ vue?: Vue }>();
-function miniatures(vue?: Vue) {
-  studio = { vue };
+// Le studio de miniatures s’ouvre par-dessus l’étape en cours et la rend telle quelle.
+let studio = $state(false);
+function miniatures() {
+  studio = true;
   // Avant la validation des images, c’est l’onglet Miniature : en sortir reprend la production.
   if (stage <= miniature) selected = miniature;
   allerEnTete('#tStudio');
@@ -134,7 +133,7 @@ const lecture = $derived(selected < stepOf('Planches'));
 export const onglets = () => (studio ? stage <= miniature : !lecture && !visuels);
 export function goToStep(index: number) {
   // Images validées : l’onglet n’existe plus, la page Visuels montre la miniature et ouvre le studio.
-  studio = index === miniature && stage <= miniature ? {} : undefined;
+  studio = index === miniature && stage <= miniature;
   selected = index;
   visuel = '';
   allerEnTete('#tHistoire, #tChars, #nextStep');
@@ -163,7 +162,7 @@ export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
   if (j.group === 'mini' && stage <= miniature) return miniatures();
-  studio = undefined;
+  studio = false;
   if (lecture) selected = arrivee;
   if (j.group !== 'scene' && (d3 || j.group === 'mini')) {
     selected = j.group === 'char' ? stepOf('Planches') : miniature;
@@ -190,7 +189,7 @@ function show(j: Job) {
     <ConfirmationMagi /><!-- Le montage n’a pas d’en-tête d’étape : le prix d’une vidéo à refaire se confirme ici. -->
   {/snippet}
   {#if studio}
-    <StudioFilm id={P.id} late={!!late} vue={studio.vue} onglets={onglets()} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = undefined))}
+    <StudioFilm id={P.id} late={!!late} onglets={onglets()} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
       retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : 'Reprendre la production'} />
   {:else if lecture}
     <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
@@ -202,7 +201,7 @@ function show(j: Job) {
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
   {:else if selected === montage}
-    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>miniatures('profil')}/>
+    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>miniatures()}/>
   {:else if selected === publication && rendu?.film}
     {#key P.id}<PublicationFilm {rendu} {outLabel} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
   {:else if selected >= output}
