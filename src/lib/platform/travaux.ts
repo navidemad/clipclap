@@ -7,6 +7,7 @@ export type PrixConfirmes = { moteur: MoteurHiggsfield; definition: DefinitionWa
 export function limiteVideos(prix?: PrixConfirmes) {
   return prix?.moteur === 'wan' && (prix.simultanees === 2 || prix.simultanees === 3) ? prix.simultanees : 1;
 }
+export type Reprise = { projet: string; tache: string; id: string; revision: string };
 export type OrdreProduction = { projet: string; revision: string; action: ActionProduction; prix?: PrixConfirmes };
 export type Suivi = { id: string; title: string; stage: string; since: number; references?: number; habituel?: number; limite?: number };
 export type Avancement = { brouillon?: number; recu?: string; gpt?: Suivi; autreImage?: Suivi; grok?: Suivi; autresVideos?: Suivi[] };
