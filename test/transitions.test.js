@@ -425,6 +425,113 @@ test('renommer une série la renomme dans chaque épisode, sauf si l’un d’eu
   }
 });
 
+// Deux films créés séparément racontent parfois la même histoire : le lien doit tenir partout où le film va.
+test('deux films reliés le restent après relecture, sauvegarde et suppression d’un épisode', async () => {
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  const { seriesDuStudio } = await import('../src/lib/serie');
+  const { unpackFilm } = await import('../src/lib/backup');
+  const { parsePackage } = await import('../src/lib/parse');
+  const { deleteProject } = await import('../src/lib/db');
+  deleteProject.mockImplementation(async (key) => records.delete(`pkgs${key.slice(4)}`));
+  const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  const episodes = () => seriesDuStudio(projects.list).map((s) => [s.nom, s.episodes.map((e) => [e.key, e.serie.episode])]);
+  try {
+    const a = `pkg:${p.pkg.id}`;
+    const b = `pkg:${await p.importText(film)}`;
+    const c = `pkg:${await p.importText(film)}`;
+    await loadProjects();
+    expect(await p.relier([b, a], ' La saga ')).toBe(true);
+    await loadProjects();
+    expect(episodes()).toEqual([
+      [
+        'La saga',
+        [
+          [b, 1],
+          [a, 2],
+        ],
+      ],
+    ]);
+    expect(await p.relier([b, a, c], 'La saga')).toBe(true);
+    // Le film ouvert connaît aussitôt sa place : son affiche et sa description la reprennent.
+    expect(p.pkg.serie).toMatchObject({ nom: 'La saga', episode: 3 });
+    await p.backup();
+    const { html } = await unpackFilm(write.mock.calls[0][1]);
+    expect(parsePackage(html).serie).toMatchObject({ nom: 'La saga', episode: 3 });
+    expect(await p.removeProject(a)).toBe(true);
+    await loadProjects();
+    expect(episodes()).toEqual([
+      [
+        'La saga',
+        [
+          [b, 1],
+          [c, 3],
+        ],
+      ],
+    ]);
+    await draft.nextEpisode(projects.list.find((x) => x.key === c));
+    expect(draft.d.bible).toMatchObject({ nom: 'La saga', episode: 4 });
+    expect(await p.separer(c)).toBe(true);
+    expect(episodes()).toEqual([
+      [
+        'La saga',
+        [
+          [b, 1],
+          [`draft:${draft.d.id}`, 4],
+        ],
+      ],
+    ]);
+  } finally {
+    write.mockRestore();
+    deleteProject.mockReset();
+    keys.mockImplementation(async () => []);
+  }
+});
+
+test('un film publié rejoint une série sans changer de titre, mais la série garde alors son nom', async () => {
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  try {
+    const a = `pkg:${p.pkg.id}`;
+    await loadProjects();
+    await p.marquerPublie(a, true);
+    const b = `pkg:${await p.importText(film)}`;
+    await loadProjects();
+    const titre = projects.list.find((x) => x.key === a).title;
+    expect(await p.relier([a, b], 'La saga')).toBe(true);
+    expect(projects.list.find((x) => x.key === a)).toMatchObject({
+      title: titre,
+      serie: { nom: 'La saga', episode: 1 },
+      publie: expect.any(Number),
+    });
+    expect(await p.relier([b, a], 'Autre nom')).toBe(false);
+    expect(await p.relier([b, a], 'La saga')).toBe(true);
+    expect(projects.list.find((x) => x.key === b).serie).toEqual({ nom: 'La saga', episode: 1 });
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
+// Le premier film ne porte pas le nom de la série : seul le numéro de l’épisode 2 l’y rattachait.
+test('supprimer l’épisode 2 laisse le film d’origine dans sa série', async () => {
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  const { seriesDuStudio } = await import('../src/lib/serie');
+  const { deleteProject } = await import('../src/lib/db');
+  deleteProject.mockImplementation(async (key) => records.delete(`state${key}`));
+  try {
+    await loadProjects();
+    const [origine] = projects.list;
+    await draft.nextEpisode(origine);
+    const deux = `draft:${draft.d.id}`;
+    records.set('statedraft:trois', { ...records.get(`state${deux}`), id: 'trois', bible: { ...draft.d.bible, episode: 3 } });
+    await loadProjects();
+    expect(await p.removeProject(deux)).toBe(true);
+    await loadProjects();
+    expect(seriesDuStudio(projects.list).map((s) => s.episodes.map((e) => e.key))).toEqual([[origine.key, 'draft:trois']]);
+  } finally {
+    deleteProject.mockReset();
+    keys.mockImplementation(async () => []);
+  }
+});
+
 test('pendant un ajustement, le texte en cours reste hors du brouillon même si on enregistre puis on arrête', async () => {
   chat();
   const started = Promise.withResolvers();
