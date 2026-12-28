@@ -56,6 +56,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `marque-gpt` | `#10A37F` | initiales de ChatGPT : son vert historique |
 | `marque-grok` | `#FFFFFF` | initiales de Grok : marque en noir et blanc |
 | `marque-wan` | `#654CEA` | initiales d’Happy Wan : l’indigo de Wan |
+| `marque-seedance` | `#38C6E8` | initiales de Seedance : un cyan choisi pour ne ressembler à aucune des quatre autres, pas une couleur officielle |
 
 Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème manque dans ce tableau ou sur la page Kit UI.
 

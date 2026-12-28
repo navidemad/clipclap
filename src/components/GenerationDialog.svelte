@@ -2,7 +2,7 @@
 import Check from '@lucide/svelte/icons/check';
 import { production } from '@/lib/production.svelte';
 import type { Suites } from '@/lib/suites';
-import { estHiggsfield } from '@/lib/tabs';
+import { estPayant } from '@/lib/tabs';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
 import { dialogActions } from './ui';
 import Button from './ui/Button.svelte';
@@ -38,8 +38,8 @@ let deuxImages = $state(false);
 let avecClaude = $state(false);
 let dialog = $state<HTMLDialogElement>();
 export function open() {
-  // Higgsfield a sa propre confirmation, avec le prix : une seule fenêtre à lire avant de payer.
-  if (video && estHiggsfield(production.prochainMoteur)) return onconfirm();
+  // Un moteur payant a sa propre confirmation, avec le prix : une seule fenêtre à lire avant de payer.
+  if (video && estPayant(production.prochainMoteur)) return onconfirm();
   deuxImages = false;
   avecClaude = false;
   dialog?.showModal();

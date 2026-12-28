@@ -2,7 +2,7 @@
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
 import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, safeStorage, shell } from 'electron';
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
-import type { DemandeMagi } from '../../src/lib/platform/contrat.ts';
+import type { DemandeMagi, DemandeSeedance } from '../../src/lib/platform/contrat.ts';
 import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
 import type { Choix } from '../../src/lib/platform/transcription.ts';
@@ -11,6 +11,7 @@ import type { Bureau } from './bureau.ts';
 import type { CompteTikTok } from './compte-tiktok.ts';
 import type { TentativeVideo } from './couts.ts';
 import type { Dossiers } from './dossiers.ts';
+import type { Dreamina } from './dreamina.ts';
 import type { Generations } from './generations.ts';
 import type { Higgsfield } from './higgsfield.ts';
 import type { Liaisons } from './liaison.ts';
@@ -66,6 +67,8 @@ export function brancherPont({
   miseAJour,
   connecter,
   higgsfield,
+  dreamina,
+  journalDreamina,
   compteTikTok,
   partage,
 }: {
@@ -87,6 +90,8 @@ export function brancherPont({
   miseAJour: SuiviMiseAJour;
   connecter: (agent: unknown) => Promise<void>;
   higgsfield: Higgsfield;
+  dreamina: Dreamina;
+  journalDreamina: () => Promise<string[]>;
   compteTikTok: CompteTikTok;
   partage: Partage;
 }) {
@@ -104,6 +109,9 @@ export function brancherPont({
     'higgsfield:creer',
     'higgsfield:suivre',
     'higgsfield:lacher',
+    'dreamina:creer',
+    'dreamina:suivre',
+    'dreamina:lacher',
     'stockage:lire',
     'dossier:actuel',
     'dossier:verifier',
@@ -122,7 +130,7 @@ export function brancherPont({
       const reprises = interne && atelier.reprises;
       if (reprises) {
         // Aucune consigne, référence, estimation, création ou copie externe pendant une reprise.
-        if (canal.startsWith('telechargements:') || canal === 'higgsfield:creer') throw new Error('Appel refusé');
+        if (canal.startsWith('telechargements:') || /^(higgsfield|dreamina):creer$/.test(canal)) throw new Error('Appel refusé');
         if (canal === 'liaison:poster') {
           const m = args[1] as { agent?: string; collect?: string };
           if (
@@ -134,13 +142,13 @@ export function brancherPont({
           )
             throw new Error('Appel refusé');
         }
-        if (canal === 'higgsfield:suivre' || canal === 'higgsfield:lacher') {
+        if (/^(higgsfield|dreamina):(suivre|lacher)$/.test(canal)) {
           if (!reprises.some((r) => r.revision.startsWith('magi:') && r.id === args[0])) throw new Error('Appel refusé');
-          if (canal === 'higgsfield:suivre') args[1] = 0;
+          if (canal.endsWith(':suivre')) args[1] = 0;
         }
       }
       // Une vidéo payante ne part que d'une production confirmée, jamais d'un appel de la fenêtre.
-      if (!interne && /^higgsfield:(creer|suivre|lacher)$/.test(canal)) throw new Error('Appel refusé');
+      if (!interne && /^(higgsfield|dreamina):(creer|suivre|lacher)$/.test(canal)) throw new Error('Appel refusé');
       if (canal === 'projets:supprimer' && atelier.occupe(String(args[0]).replace(/^pkg:/, '')))
         throw new Error('Arrête la production de ce film avant de le supprimer.');
       if (canal === 'projets:valider') {
@@ -180,8 +188,10 @@ export function brancherPont({
         });
       }
       if (canal === 'projets:terminer') copies.get(args[0])?.();
-      if (canal === 'liaison:ouvrir' || canal === 'higgsfield:creer') args.push(event.sender);
-      if (canal === 'higgsfield:creer' && !atelier.paiementConfirme) throw new Error('Prix non confirmé');
+      if (canal === 'liaison:ouvrir' || /^(higgsfield|dreamina):creer$/.test(canal)) args.push(event.sender);
+      const paye = atelier.paiementConfirme;
+      if (canal === 'higgsfield:creer' && (!paye || paye === 'seedance')) throw new Error('Prix non confirmé');
+      if (canal === 'dreamina:creer' && paye !== 'seedance') throw new Error('Prix non confirmé');
       if (canal === 'liaison:poster') {
         if ((args[1] as { agent?: unknown })?.agent === 'claude-brouillon' && (!interne || !atelier.anticiper))
           throw new Error('Appel refusé');
@@ -299,7 +309,10 @@ export function brancherPont({
   gerer('higgsfield:oublier', () => higgsfield.oublier());
   gerer('higgsfield:estimer', (secondes, modele, definition) => higgsfield.prix(secondes, modele, definition));
   gerer('higgsfield:couts', (projet, lignes) =>
-    higgsfield.couts(lignes, () => moteur.projets({ nom: 'videosHiggsfield', args: [String(projet)] }) as Promise<TentativeVideo[]>),
+    higgsfield.couts(lignes, async () => {
+      const payees = (await moteur.projets({ nom: 'videosPayantes', args: [String(projet)] })) as TentativeVideo[];
+      return payees.filter(({ id }) => !dreamina.connait(id));
+    }),
   );
   gerer('higgsfield:creer', (d, cible) => {
     const demande = d as DemandeMagi;
@@ -313,6 +326,22 @@ export function brancherPont({
   });
   gerer('higgsfield:suivre', (id, delai) => higgsfield.suivre(id, delai));
   gerer('higgsfield:lacher', (id) => higgsfield.lacher(id));
+  gerer('dreamina:connecter', () => dreamina.connecter());
+  gerer('dreamina:oublier', () => dreamina.oublier());
+  gerer('dreamina:compte', () => dreamina.compte());
+  gerer('dreamina:estimer', (secondes, definition) => dreamina.prix(secondes, definition));
+  gerer('dreamina:journal', () => journalDreamina());
+  gerer('dreamina:creer', (d, cible) => {
+    const demande = d as DemandeSeedance;
+    const source = cible as Electron.WebContents;
+    const arreter = () => dreamina.lacher(demande?.id);
+    source.once('destroyed', arreter);
+    return dreamina
+      .creer(demande, (envoyer) => generations.inscrireMagi(moteur, demande.id, demande, envoyer))
+      .finally(() => source.removeListener('destroyed', arreter));
+  });
+  gerer('dreamina:suivre', (id, delai) => dreamina.suivre(id, delai));
+  gerer('dreamina:lacher', (id) => dreamina.lacher(id));
   gerer('compteTikTok:etat', () => compteTikTok.etat());
   gerer('compteTikTok:connecter', (cle, secret) => compteTikTok.connecter(cle, secret));
   gerer('compteTikTok:annuler', () => compteTikTok.annuler());

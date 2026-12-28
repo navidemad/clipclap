@@ -89,6 +89,26 @@ test.each([
   expect(texte).not.toContain(secret);
 });
 
+test('le rapport joint les échanges avec Dreamina, masqués eux aussi, et se copie même s’ils manquent', async () => {
+  const ligne = '[2026-12-28 21:00:00.000] [info]  Dreamina · node run · sortie 13 · tino@example.com';
+  const texte = rapport({ Version: '0.12.0' }, entries, at, [ligne]);
+  expect(texte).toContain('Dreamina · 1 dernières commandes');
+  expect(texte).toContain('node run · sortie 13 · [adresse masquée]');
+  expect(texte.indexOf('node run')).toBeLessThan(texte.indexOf('Journal ·'));
+  expect(rapport({}, entries, at)).not.toContain('Dreamina');
+
+  await unmount(app);
+  const journal = vi.fn().mockResolvedValueOnce([ligne]).mockRejectedValueOnce(new Error('illisible'));
+  vi.stubGlobal('studio', { dreamina: { journal } });
+  const copie = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+  app = mount(HelpView, { target: document.body, props: {} });
+  await click('Copier le rapport');
+  await vi.waitFor(() => expect(copie.mock.lastCall?.[0]).toContain('node run · sortie 13'));
+  await click('Copier le rapport');
+  await vi.waitFor(() => expect(copie).toHaveBeenCalledTimes(2));
+  expect(copie.mock.lastCall?.[0]).toContain('Image reçue');
+});
+
 test('le filtre des erreurs exclut les autres messages même si leurs heures coïncident', async () => {
   expect(document.body.textContent).toContain('Erreurs (2)');
   await click('Erreurs');

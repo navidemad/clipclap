@@ -2,13 +2,14 @@
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import Eye from '@lucide/svelte/icons/eye';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import { compteDe } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { codeTache } from '@/lib/erreurs';
 import { prixEnviron } from '@/lib/estimation';
 import { type Job, production } from '@/lib/production.svelte';
-import { type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
-import { applyRemedy } from '@/lib/remedy';
-import { estHiggsfield, serviceMessage } from '@/lib/tabs';
+import { type problemGroups, recoveryLabel } from '@/lib/refs';
+import { applyRemedy, gestesPour } from '@/lib/remedy';
+import { estPayant, nomCompte, serviceMessage } from '@/lib/tabs';
 import Button from '../ui/Button.svelte';
 import ModifierScene from './ModifierScene.svelte';
 
@@ -28,12 +29,11 @@ let {
 } = $props();
 /** Ce qui se corrige dans « Modifier ». La miniature a ses réglages, et sans consigne écrite il n’y a rien à modifier. */
 const modifiable = (j: Job) =>
-  j.group !== 'mini' && (j.kind === 'image' || !estHiggsfield(production.site(j)) || !!production.state.magi?.[j.n ?? 0]);
+  j.group !== 'mini' && (j.kind === 'image' || !estPayant(production.site(j)) || !!production.state.magi?.[j.n ?? 0]);
 const aCorriger = $derived.by(() => {
   if (problems.length !== 1 || production.running) return false;
-  const [{ job: j, state: s }] = problems;
-  const [fix] =
-    s.st === 'err' ? remedies(codeTache(s), production.service(j), s.pendingResult, production.conn[production.site(j)] === 'ok') : [];
+  const [{ job: j }] = problems;
+  const [fix] = gestesPour(j);
   return fix?.action === 'retry' && modifiable(j);
 });
 </script>
@@ -45,11 +45,11 @@ const aCorriger = $derived.by(() => {
     <ul class="mt-3 divide-y divide-border-strong">
       {#each problems as { job: j, state: s, waiting } (j.id)}
         {const site = $derived(production.site(j))}
-        {const agent = $derived(site === 'gpt' ? 'codex' : 'grok')}
+        {const agent = $derived(compteDe(site) ?? 'grok')}
         {const verified = $derived(production.conn[site] === 'ok')}
         {const fixed = $derived(verified && codeTache(s) === 'connexion' && !s.pendingResult)}
         {const inHeader = $derived(j.id === late?.id)}
-        {const fix = $derived(!inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(codeTache(s), production.service(j), s.pendingResult, verified)[0] : undefined)}
+        {const fix = $derived(!inHeader && (!s.pendingResult || production.st(j).request) ? gestesPour(j)[0] : undefined)}
         {const wait = $derived(fix?.action === 'retry' ? production.blockedJob(j) : undefined)}
         {const inactive = $derived((fix?.action === 'collect' || fix?.action === 'retry') && production.running)}
         <li class="grid gap-2 py-3 text-sm first:pt-0 last:pb-0">
@@ -59,7 +59,7 @@ const aCorriger = $derived.by(() => {
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
-            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">Réessayer · {estHiggsfield(site) ? `${prixEnviron(j.duration ?? 0) || 'payant'} avec ${production.service(j)}` : `1 génération sur ${production.service(j)}`}</span>{/if}
+            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">Réessayer · {estPayant(site) ? `${prixEnviron(j.duration ?? 0) || 'payant'} avec ${production.service(j)}` : `1 génération sur ${production.service(j)}`}</span>{/if}
             {#if inactive || wait}<span id="wait-{j.id}">{inactive?'Attends la fin de la production.':wait}</span>{/if}
             {#if waiting.length}
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>
@@ -72,8 +72,8 @@ const aCorriger = $derived.by(() => {
           {/if}
           {#if fix?.action === 'connect'}
             {const checking = $derived(Object.values(production.conn).includes('checking'))}
-            <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(site); if (production.conn[site]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
-              <RefreshCw size={14} aria-hidden="true" />{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
+            <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + nomCompte(site)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(site); if (production.conn[site]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
+              <RefreshCw size={14} aria-hidden="true" />{checking ? 'Vérification…' : 'Vérifier ' + nomCompte(site)}
             </Button>
           {/if}
           {#if fix}

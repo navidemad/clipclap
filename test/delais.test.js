@@ -29,6 +29,8 @@ test('les tarifs des cartes sont ceux du guide', () => {
   const guide = read('SETUP.md');
   const prix = (n) => n.toFixed(2).replace('.', ',') + ' $';
   expect(guide).toContain(`${prix(tarifsSeconde.wan['720p'])} par seconde en 720p, ${prix(tarifsSeconde.wan['480p'])} en 480p`);
+  const { seedance } = tarifsSeconde;
+  expect(guide).toContain(`${seedance['720p']} crédits par seconde en 720p, ${seedance['480p']} crédits en 480p`);
 });
 
 // Magi 2 et Happy Wan partagent la clé Higgsfield. Revenir à Grok, le moteur par défaut, demanderait un abonnement de plus.

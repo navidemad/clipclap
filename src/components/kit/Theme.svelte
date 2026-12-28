@@ -56,6 +56,7 @@ const COLORS: [string, string][] = [
   ['marque-gpt', 'initiales de ChatGPT'],
   ['marque-grok', 'initiales de Grok'],
   ['marque-wan', 'initiales d’Happy Wan'],
+  ['marque-seedance', 'initiales de Seedance'],
 ];
 const hex = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 const SIZES: [string, string][] = [

@@ -3,6 +3,8 @@ import { type IpcMainInvokeEvent, WebContentsView } from 'electron';
 import {
   type Avancement,
   limiteVideos,
+  montants,
+  montantValide,
   type OrdreProduction,
   type Reprise,
   type TravailProduction,
@@ -44,11 +46,12 @@ export class Atelier {
   get reprises() {
     return this.file[0]?.reprises;
   }
+  /** Moteur dont le créateur a accepté le prix pour l'ordre en cours. Un accord en crédits ne vaut rien en dollars. */
   get paiementConfirme() {
     const t = this.file[0];
-    if (!t?.ordre.prix || t.suivi.etat !== 'actif') return false;
-    const a = t.ordre.action;
-    return 'etape' in a ? a.etape === 3 : !a.recuperer && a.tache.startsWith('vid:');
+    if (t?.suivi.etat !== 'actif') return undefined;
+    const { action: a, prix } = t.ordre;
+    return ('etape' in a ? a.etape === 3 : !a.recuperer && a.tache.startsWith('vid:')) ? prix?.moteur : undefined;
   }
   get projet() {
     return this.file[0]?.ordre.projet;
@@ -91,11 +94,11 @@ export class Atelier {
       throw new Error('Lot d’images invalide.');
     if (
       prix !== undefined &&
-      (!['wan', 'magi'].includes(prix?.moteur) ||
+      (!['wan', 'magi', 'seedance'].includes(prix?.moteur) ||
         !['480p', '720p'].includes(prix.definition) ||
         (prix.simultanees !== undefined && prix.simultanees !== limiteVideos(prix)) ||
-        !prix.usd ||
-        (prix.simultanees === 4 && (!('etape' in action) || action.etape !== 3 || Object.keys(prix.usd).length < 4)) ||
+        !montants(prix) ||
+        (prix.simultanees === 4 && (!('etape' in action) || action.etape !== 3 || Object.keys(montants(prix)).length < 4)) ||
         (prix.decors !== undefined &&
           (prix.moteur !== 'wan' ||
             !('etape' in action) ||
@@ -104,9 +107,9 @@ export class Atelier {
             typeof prix.decors !== 'object' ||
             Array.isArray(prix.decors) ||
             Object.entries(prix.decors).some(
-              ([id, accord]) => !Object.hasOwn(prix.usd, id) || typeof accord !== 'string' || !/^[a-f0-9]{64}$/.test(accord),
+              ([id, accord]) => !Object.hasOwn(montants(prix), id) || typeof accord !== 'string' || !/^[a-f0-9]{64}$/.test(accord),
             ))) ||
-        Object.entries(prix.usd).some(([t, usd]) => !/^vid:\d+$/.test(t) || !Number.isFinite(usd) || !(usd > 0)))
+        Object.entries(montants(prix)).some(([t, montant]) => !/^vid:\d+$/.test(t) || !montantValide(prix.moteur, montant)))
     )
       throw new Error('Prix non confirmé.');
     if ((await this.revision(projet)) !== revision) throw new Error('Le film a changé. Rouvre-le avant de continuer.');

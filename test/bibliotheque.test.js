@@ -286,7 +286,7 @@ test('les vidéos Higgsfield d’un ancien film se retrouvent dans l’ordre des
     ['autre', 'ab', 'vid:1', 'magi:5', 'reussite', 1],
   ])
     ajouter.run(...t);
-  expect(b.videosHiggsfield('a').map((t) => [t.id, t.tache])).toEqual([
+  expect(b.videosPayantes('a').map((t) => [t.id, t.tache])).toEqual([
     ['z', 'vid:1'],
     ['b', 'vid:1'],
   ]);

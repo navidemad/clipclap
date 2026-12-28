@@ -1,9 +1,11 @@
 // État propre à l'application de bureau : installation des outils IA et connexion des comptes.
 // Hors de l'app (aperçu, tests Chromium), `disponible` reste faux et rien n'est appelé.
+
+import type { CompteRelie } from './accounts';
 import { garderMiniatures } from './atelier.svelte';
 import { attendreEcritures } from './db';
-import { flushActivity, reportIssue } from './feedback.svelte';
-import { type AgentCompte, bureau, type EtatOutils } from './platform/electron';
+import { flushActivity, log, reportIssue } from './feedback.svelte';
+import { type AgentCompte, bureau, cause, type EtatOutils } from './platform/electron';
 import { flushSettings } from './settings.svelte';
 
 class Bureau {
@@ -33,17 +35,36 @@ class Bureau {
     return this.outils?.etat === 'prets';
   }
 
-  instructions = $state<Partial<Record<AgentCompte, string>>>({});
+  instructions = $state<Partial<Record<CompteRelie, string>>>({});
   /** Comptes dont la fenêtre de connexion est ouverte : à vérifier quand l’utilisateur revient. */
   attentes = $state<AgentCompte[]>([]);
 
-  relie(agent: AgentCompte) {
+  relie(agent: CompteRelie) {
     this.attentes = this.attentes.filter((a) => a !== agent);
     delete this.instructions[agent];
   }
 
-  async connecter(agent: AgentCompte) {
+  private essaiDreamina = 0;
+  /**
+   * Dreamina se relie dans le navigateur et répond une fois sa page confirmée, au plus cinq minutes après.
+   * Vrai quand le compte peut être vérifié, faux si un nouvel essai a remplacé celui-ci.
+   */
+  private async connecterDreamina() {
+    const essai = ++this.essaiDreamina;
+    this.instructions.seedance =
+      'ClipClap prépare l’outil de Dreamina, puis ouvre sa page dans ton navigateur. Connecte-toi et accepte la demande : ton compte se vérifie tout seul.';
+    const suite = await window.studio?.dreamina?.connecter().catch((e) => ({ message: cause(e).message, code: 'panne' as const }));
+    if (essai !== this.essaiDreamina) return false;
+    if (suite && 'code' in suite) {
+      this.instructions.seedance = suite.message;
+      log(`Connexion Dreamina : ${suite.message}`, true);
+    } else delete this.instructions.seedance;
+    return true;
+  }
+
+  async connecter(agent: CompteRelie) {
     this.relie(agent);
+    if (agent === 'seedance') return this.connecterDreamina();
     try {
       await bureau?.comptes.connecter(agent);
       this.instructions[agent] = 'Termine la connexion dans la fenêtre ouverte, puis reviens ici. ClipClap vérifie ton compte tout seul.';
@@ -56,6 +77,8 @@ class Bureau {
           : 'Le terminal ne s’est pas ouvert. Redémarre ClipClap puis réessaie.';
       reportIssue(this.instructions[agent]);
     }
+    // La connexion se termine dans une autre fenêtre : le retour dans l’app la vérifie.
+    return false;
   }
 }
 

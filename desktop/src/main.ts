@@ -1,7 +1,7 @@
 // Coquille Electron de ClipClap : sert la page du studio sous studio://app et lui donne un pont restreint.
 // Vite construit les deux pages. Seule la fenêtre principale reçoit le pont.
 import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +33,7 @@ import { CompteTikTok } from './compte-tiktok.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
+import { Dreamina } from './dreamina.ts';
 import { occuperEcran } from './ecran.ts';
 import { type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
@@ -52,6 +53,7 @@ import { executableAot } from './services.ts';
 import { Stockage } from './stockage.ts';
 import { SuiviMiseAJour } from './suivi-maj.ts';
 import { Telechargements } from './telechargements.ts';
+import { lignesDreamina } from './trace-dreamina.ts';
 
 // Figé par construire.ts : dépôt des versions, clés de confiance et rythme des vérifications.
 declare const __CONFIG__: {
@@ -583,6 +585,15 @@ void app.whenReady().then(() => {
   const stockage = new Stockage(join(donnees, 'reglages.json'));
   // Hors paquet, les essais remplacent Higgsfield par un serveur local : aucun ne doit pouvoir payer une vidéo.
   const higgsfield = new Higgsfield(stockage, safeStorage, (!app.isPackaged && process.env.STUDIO_HIGGSFIELD) || undefined);
+  // Même règle pour Dreamina : hors paquet, STUDIO_DREAMINA désigne un faux outil lancé avec le Node d'Electron.
+  const essaiDreamina = !app.isPackaged && process.env.STUDIO_DREAMINA;
+  const dreamina = new Dreamina(stockage, {
+    dossier: join(donnees, 'dreamina'),
+    cible: `${process.platform}-${process.arch}`,
+    ouvrir: (url) => shell.openExternal(url),
+    journal: (ligne) => log.info(ligne),
+    ...(essaiDreamina && { essai: [process.execPath, resolve(essaiDreamina)] }),
+  });
   const compteTikTok = new CompteTikTok(
     new Stockage(join(donnees, 'compte-tiktok.json')),
     safeStorage,
@@ -599,6 +610,8 @@ void app.whenReady().then(() => {
   setInterval(releverTikTok, 6 * 3600_000);
   brancherPont({
     higgsfield,
+    dreamina,
+    journalDreamina: () => readFile(join(donnees, 'journal.log'), 'utf8').then(lignesDreamina, () => []),
     compteTikTok,
     partage,
     miseAJour,
@@ -696,6 +709,7 @@ void app.whenReady().then(() => {
     actualiser = () => {};
     veille.liberer();
     partage.fermer();
+    dreamina.fermer();
     atelier.fermer();
     transcription.annuler(transcription.etat()?.projet ?? '');
     icone?.destroy();

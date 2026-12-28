@@ -402,7 +402,7 @@ test('dans Comptes, Grok n’apparaît que choisi pour animer, et son compte dé
     await vi.waitFor(() => expect(carteGrok()).toBeNull());
     preparation.retenir(production.conn);
     // Une ancienne vidéo Grok peut renvoyer ici : l’écran dit comment retrouver sa carte.
-    expect(target.textContent).toContain('Pour relier ou régler Grok, choisis-le dans « Animer »');
+    expect(target.textContent).toContain('Pour relier ou régler Grok ou Seedance, choisis-le dans « Animer »');
     expect(disque.comptes.verifies).toContain('grok');
     await redemarrer();
     choisir('Grok');

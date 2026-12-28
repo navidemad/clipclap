@@ -228,6 +228,34 @@ function historiqueDemo(ids) {
           lignes.map((l) => (new URLSearchParams(location.search).get('couts') === 'reels' ? l.usd * 0.45 : null)),
       };
     })(),
+    // ?dreamina=relie ouvre un compte avec 5 000 crédits, ?dreamina=court avec 100, ?dreamina=offre un abonnement qui n’ouvre pas Seedance.
+    dreamina: (() => {
+      const choix = new URLSearchParams(location.search).get('dreamina');
+      const credits = choix === 'court' ? 100 : 5000;
+      let relie = !!choix;
+      const reponse = (r) => {
+        if (!relie) return { message: 'Relie ton compte Dreamina dans Comptes, puis réessaie.', code: 'connexion' };
+        if (choix === 'offre')
+          return {
+            message: 'Ton offre Dreamina n’ouvre pas Seedance à ClipClap. Vérifie ton abonnement sur Dreamina.',
+            code: 'abonnement',
+          };
+        return r;
+      };
+      return {
+        connecter: async () => {
+          await new Promise((ok) => setTimeout(ok, 1500));
+          relie = true;
+          return reponse({ credits });
+        },
+        oublier: async () => {
+          relie = false;
+        },
+        compte: async () => reponse({ credits }),
+        estimer: async (secondes, definition) => reponse({ credits: secondes * (definition === '480p' ? 17 : 37) }),
+        journal: async () => (choix ? ['[2026-12-28 21:00:00.000] [info]  Dreamina · auth account · ok · 0,4 s'] : []),
+      };
+    })(),
     // ?tiktok=releve ouvre un compte suivi, ?tiktok=debut un premier relevé, ?tiktok=coupe un accès retiré. Le secret « refusee » montre l’erreur.
     compteTikTok: (() => {
       const choix = new URLSearchParams(location.search).get('tiktok');

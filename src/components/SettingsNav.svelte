@@ -28,7 +28,7 @@ let { current, onselect }: { current: SettingsSection; onselect: (section: Setti
 const choix = $derived<Record<SettingsSection, string>>({
   writing: writerName(storyWriter()),
   level: profiles[settings.profile],
-  media: settings.moteurVideo === 'wan' ? `${siteName('wan')} · ${settings.definitionWan}` : siteName(settings.moteurVideo),
+  media: siteName(settings.moteurVideo) + (settings.moteurVideo === 'grok' ? '' : ` · ${settings.definitionWan}`),
   folder: preparation.dossier ? '! Dossier à choisir' : dossierFilms(),
   files: 'Projets, médias et réglages',
 });

@@ -17,7 +17,7 @@ Le danger vient de ce qu’elle **lit** (TikTok, réponses des IA, fichiers reç
 1. **L’ordinateur** : ne rien exécuter ni écrire hors des dossiers prévus.
 2. **Le canal de mise à jour** : une clé de signature volée toucherait tous les utilisateurs.
 3. **L’argent et les quotas** : aucune dépense sans accord, aucune scène payée deux fois.
-4. **Les accès** : comptes Claude, ChatGPT et Grok, clé Higgsfield, clé et compte TikTok, lien du Radar.
+4. **Les accès** : comptes Claude, ChatGPT, Grok et Dreamina, clé Higgsfield, clé et compte TikTok, lien du Radar.
 5. **Les films** : ni perdus, ni envoyés ailleurs que vers les services choisis.
 
 ## À qui on fait confiance
@@ -31,6 +31,7 @@ Le danger vient de ce qu’elle **lit** (TikTok, réponses des IA, fichiers reç
 | Fichiers `.studio`, `.clipclap`, `.studio-local`, relevé du Radar | Non | Contrôlés avant import. Ouvrir un fichier ne lance ni écrasement ni génération. |
 | Index de mise à jour et des outils | Si signé | Signature ed25519, puis taille et SHA-256 de chaque fichier. |
 | Claude Code, Codex, Grok Build | Limitée | Outils du créateur, lancés avec le minimum de droits. |
+| Outil `dreamina-canvas` | Limitée | Programme de ByteDance, lancé sans terminal avec une liste fermée de commandes. Seuls les deux fichiers relevés dans `OUTIL_DREAMINA` se lancent. |
 
 ## Protections à conserver
 
@@ -46,7 +47,11 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 | Une source piégée fait agir l’IA | Claude sans outil, Codex en lecture seule et sans terminal, Grok limité à un appel exact autorisé une fois, aucun serveur MCP | `scripts/acp/agent.mjs`, `grok.mjs` | `acp`, `grok-acp` |
 | Une description TikTok glisse une consigne à l’IA qui écrit l’épisode suivant | La demande ne reprend que des mesures et des phrases de ClipClap, jamais un texte lu sur le compte | `src/lib/retoursTikTok.ts` | `liensTikTok`, `transitions` |
 | Une clé d’API de la machine est utilisée à l’insu du créateur | Environnement filtré, connexion par abonnement exigée | `scripts/acp/gardes.mjs` | `acp` |
-| Une dépense non voulue | Quota et dépassement contrôlés avant envoi, prix confirmé, tentative inscrite avant l’appel | `gardes.mjs`, `grok.mjs`, `desktop/src/higgsfield.ts` | `acp`, `grok-acp`, `higgsfield` |
+| Une dépense non voulue | Quota et dépassement contrôlés avant envoi, prix confirmé, tentative inscrite avant l’appel. Un accord en crédits ne paie rien chez Higgsfield, un accord en dollars rien chez Dreamina, qui refuse aussi lui-même de dépasser le plafond accepté | `gardes.mjs`, `grok.mjs`, `desktop/src/higgsfield.ts`, `dreamina.ts`, `pont.ts` | `acp`, `grok-acp`, `higgsfield`, `dreamina`, `pont-acces` |
+| L’outil de Dreamina est remplacé par un autre programme | Téléchargé au clic sur « Connecter Dreamina » seulement, taille et SHA-256 épinglées dans le code, contrôlées aussi au premier usage de chaque lancement. Ses mises à jour automatiques sont coupées | `desktop/src/dreamina.ts` | `dreamina` |
+| Une clé d’entreprise Dreamina de la machine paie à la place du créateur | Variables `DREAMINA_*` retirées de l’environnement, profil `clipclap` séparé | `desktop/src/dreamina.ts` | `dreamina` |
+| Le jeton Dreamina fuit | Connexion dans le navigateur. L’outil range le jeton dans le trousseau du système : ni la page, ni `reglages.json`, ni une sauvegarde ne le contiennent | `desktop/src/dreamina.ts` | `dreamina`, `electron/studio.mjs` |
+| Le rapport de Debug livre une consigne, un jeton ou le compte Dreamina | Une ligne par commande : son nom, son code, les champs reçus et les phrases d’erreur, sans les valeurs envoyées ni ce que Dreamina cite entre guillemets. Une réponse sur le compte ne donne que ses types. La page ne reçoit que ces lignes, jamais le reste de `journal.log` | `desktop/src/trace-dreamina.ts`, `src/lib/logs/rapport.ts` | `dreamina`, `TroubleshootingLog`, `electron/studio.mjs` |
 | La clé Higgsfield ou le lien du Radar fuit | Chiffrés par `safeStorage`, jamais rendus à la page, absents du journal et des sauvegardes. Le rapport de Debug masque en plus clés, jetons, adresses et noms de compte | `higgsfield.ts`, `radar.ts`, `src/lib/logs/rapport.ts` | `higgsfield`, `radar`, `TroubleshootingLog` |
 | La clé, le secret ou les jetons TikTok fuient | Chiffrés par `safeStorage` dans `compte-tiktok.json`, un fichier que la page ne peut pas lire et qu’aucune sauvegarde ne prend. Trois droits de lecture demandés, aucun de publication. « Déconnecter » efface le poste, puis révoque l’accès chez TikTok | `desktop/src/compte-tiktok.ts` | `compteTikTok`, `electron/studio.mjs` |
 | Une autre page répond à la place de TikTok pendant la connexion | Serveur ouvert au clic sur `127.0.0.1`, port libre, une seule adresse. Hôte exact, `state` de 256 bits et PKCE. Fermé à la réponse, à l’annulation ou après 10 minutes. Un lien de vidéo reçu ne mène qu’à `tiktok.com` | `desktop/src/compte-tiktok.ts`, `src/lib/compteTikTok.ts` | `compteTikTok` |
@@ -67,9 +72,9 @@ Sur accord distinct pour ce lot de deux images à la fois, l’atelier peut envo
 références déjà enregistrées **avant** la validation des images. Une seule rédaction à la fois, sur abonnement
 vérifié, sans dépassement payant et avec plus de 10 % sur chaque compteur. Un envoi en attente est marqué
 dans le film avant la demande pour éviter toute reprise automatique. La validation des images et la confirmation
-du prix restent séparées. Le bureau refuse une création Higgsfield depuis un lot d’images.
+du prix restent séparées. Le bureau refuse une création Higgsfield ou Dreamina depuis un lot d’images.
 
-Avant de chiffrer une scène ou un lot Higgsfield, le Studio relit localement les prompts enregistrés et décode
+Avant de chiffrer une scène ou un lot payant, le Studio relit localement les prompts enregistrés et décode
 les références disponibles. Un fichier nécessaire illisible ou un prompt périmé bloque le devis. Un risque de
 cadrage, de texte, de voix, de rythme ou de raccord demande une relecture explicite. Cet accord ne remplace
 pas le clic de paiement. Le contrôle ne réécrit rien et ne lance aucune génération.
@@ -77,7 +82,7 @@ pas le clic de paiement. Le contrôle ne réécrit rien et ne lance aucune gén�
 La confirmation du prix propose une vidéo à la fois par défaut. Pour Happy Wan, le créateur peut autoriser
 jusqu’à quatre vidéos indépendantes en parallèle pour ce lot seul. La quatrième place exige que la prochaine
 scène prête soit au prix le plus bas du devis confirmé, même si les scènes les moins chères sont déjà terminées.
-Une scène plus chère attend une des trois premières places. MAGI-2 reste en série. Le bureau refuse
+Une scène plus chère attend une des trois premières places. MAGI-2 et Seedance restent en série. Le bureau refuse
 tout nombre incompatible avec le moteur confirmé. Chaque envoi attend l’acceptation du précédent et conserve
 son propre prix plafond et son identifiant de reprise. Un échec arrête les nouveaux envois. Jusqu’à trois autres
 demandes peuvent déjà être facturées, donc le Studio continue à les suivre. Un arrêt immédiat conserve les
@@ -91,7 +96,8 @@ et à l’envoi. La reprise conserve cette même référence et vérifie toujour
 Au démarrage et après une production interrompue, l’atelier peut retrouver les résultats déjà demandés.
 Il croise le registre local et le film puis vérifie l’empreinte de la consigne et des références dans leur ordre.
 Le pont limite la récupération aux identifiants concernés. Codex et Grok lisent leur cache local. Pour une
-demande Higgsfield connue, le bureau consulte le statut et télécharge la vidéo terminée par GET.
+demande Higgsfield connue, le bureau consulte le statut et télécharge la vidéo terminée par GET. Pour Dreamina,
+il lance `operation wait` puis `resource download` avec l’identifiant de la demande, jamais `node run`.
 Aucune création, rédaction ou copie vers le dossier de sortie. Le contrôle du média et la validation
 manuelle des images restent obligatoires. Une prise existante ou une demande ambiguë reste à vérifier à la main.
 
@@ -101,6 +107,7 @@ manuelle des images restent obligatoires. Une prise existante ou une demande amb
 |---|---|
 | Claude, ChatGPT, Grok | Textes et images nécessaires à la demande, par le compte du créateur. Les idées de musique, sur clic, joignent les titres du catalogue et des 50 derniers sons importés. Le texte de publication joint les hashtags communs à plusieurs chaînes du Radar, sans légende ni nom de chaîne |
 | Higgsfield, si choisi | Prompt, images de la scène et planches des personnages. Avec la même clé, l’app lit le relevé de consommation du compte. Le film ouvert n’en reçoit que le coût de ses vidéos |
+| Dreamina (ByteDance), si choisi | Prompt, images de la scène et planches des personnages, dans un projet « ClipClap » du compte du créateur, où les vidéos restent visibles. L’app y lit l’identifiant du compte, son solde et ses modèles. Au premier « Connecter Dreamina », elle télécharge l’outil officiel depuis `dreamina.capcut.com` |
 | TikTok | Le lien demandé, sans compte ni cookie du navigateur. « Chercher des séries » ouvre jusqu’à 80 vidéos du Radar par clic, trois à la fois, en texte seul |
 | TikTok, si le créateur relie son compte avec sa propre clé développeur | La clé, le secret et les jetons de cette clé, vers `open.tiktokapis.com`. L’app y lit le nom, le nombre d’abonnés et les compteurs des vidéos publiques, à l’ouverture si le relevé a plus d’une heure, puis toutes les 6 heures. Elle n’envoie aucun film |
 | Hugging Face, GitHub | Téléchargement des modèles, des outils et des mises à jour. Aucun film |
@@ -108,7 +115,7 @@ manuelle des images restent obligatoires. Une prise existante ou une demande amb
 | Apify, si le Radar est activé | Lecture d’un relevé par un lien signé |
 
 Aucune télémétrie. Toute destination ou donnée supplémentaire se signale dans la PR et s’ajoute ici.
-La transcription reste locale. Le mode de confidentialité de Grok et l’usage des données chez Higgsfield se règlent chez eux :
+La transcription reste locale. Le mode de confidentialité de Grok et l’usage des données chez Higgsfield et Dreamina se règlent chez eux :
 l’app l’explique, elle ne change jamais ces réglages.
 
 ## Risques acceptés

@@ -11,13 +11,13 @@ import { modKey } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { STATES } from '@/lib/states';
-import { estHiggsfield, siteName } from '@/lib/tabs';
+import { estPayant, siteName } from '@/lib/tabs';
 import { elapsed, sentenceStart } from '@/lib/text';
 import { field, hint, voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 
-// La consigne vidéo de la scène (`state.magi`), pour Happy Wan : écrit d'après ses images, relu ici, jamais envoyé depuis ce panneau.
+// La consigne vidéo de la scène (`state.magi`), pour un moteur payant : écrit d'après ses images, relu ici, jamais envoyé depuis ce panneau.
 let { n }: { n: number } = $props();
 const uid = $props.id();
 const projet = $derived(production.pkg?.id);
@@ -28,7 +28,7 @@ const attente = $derived(production.attenteMagi(n));
 const ecriture = $derived(production.ecritureMagi);
 const enCours = $derived(ecriture?.projet === projet && ecriture?.n === n ? ecriture : undefined);
 const erreur = $derived(production.erreurMagi?.projet === projet && production.erreurMagi?.n === n ? production.erreurMagi.texte : '');
-const moteur = $derived(estHiggsfield(production.prochainMoteur) ? siteName(production.prochainMoteur) : 'Happy Wan');
+const moteur = $derived(estPayant(production.prochainMoteur) ? siteName(production.prochainMoteur) : 'Happy Wan');
 const ia = $derived(writerName(storyWriter()));
 // Rouvrir la scène pendant l'écriture ou après un échec montre où elle en est. Ensuite, seul l'utilisateur replie.
 let ouvert = $state(untrack(() => !!enCours || !!erreur));

@@ -14,7 +14,7 @@ import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary, type Reviewed } from '@/lib/quality';
 import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict, videoBatchLabel } from '@/lib/refs';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
-import { estHiggsfield, serviceMessage } from '@/lib/tabs';
+import { estPayant, serviceMessage } from '@/lib/tabs';
 import { voiceSample } from '@/lib/voice';
 import AccountGuide from '../AccountGuide.svelte';
 import ConfirmationMagi from '../ConfirmationMagi.svelte';
@@ -142,10 +142,10 @@ const site = $derived(next.n === 3 ? production.prochainMoteur : 'gpt');
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
 const lancer = () => (confirmBatch ? approval?.open() : next.run());
-const estime = $derived(estHiggsfield(site) ? prixEnviron(batch.reduce((t, j) => t + (j.duration ?? 0), 0)) : '');
+const estime = $derived(estPayant(site) ? prixEnviron(batch.reduce((t, j) => t + (j.duration ?? 0), 0)) : '');
 const detail = $derived(
   batch.length
-    ? `${batch.length} génération${batch.length > 1 ? 's' : ''} sur ${production.service(batch[0])} · ${estHiggsfield(site) ? `Payant${estime ? `, ${estime}` : ''}.` : 'Durée variable selon le service.'}${
+    ? `${batch.length} génération${batch.length > 1 ? 's' : ''} sur ${production.service(batch[0])} · ${estPayant(site) ? `Payant${estime ? `, ${estime}` : ''}.` : 'Durée variable selon le service.'}${
         retries.length === 1
           ? ` Cette étape relance aussi « ${retries[0].label} ».`
           : retries.length
@@ -173,7 +173,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 const pilotLibre = $derived(!late && !problems.length && !prompts.includes(pilot?.n ?? 0) ? pilot : undefined);
 // Première dépense du film : une seule vidéo à regarder passe devant tout le lot. Ensuite, le lot reprend sa place.
 const premier = $derived(
-  estHiggsfield(site) &&
+  estPayant(site) &&
     !aEcrire &&
     !needsApproval &&
     !problems.length &&
