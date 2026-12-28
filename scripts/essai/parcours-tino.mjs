@@ -98,16 +98,15 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await bouton('Passer à l’export').waitFor({ timeout: 60000 });
 
   await photo('M01', 'Montage', 'MontageView');
+  const verifier = page.getByRole('region', { name: 'À vérifier' });
+  await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 60000 });
+  await photo('M11', 'Vérification par l’IA', 'Verifications', { cible: verifier });
   // Tant qu’un problème attend, les sous-titres se rouvrent à la demande.
   const reglerSousTitres = async () => {
     if (await bouton('Régler les sous-titres').isVisible()) await clic('Régler les sous-titres');
   };
   await reglerSousTitres();
   await volet('Sous-titres ·', 'M02', 'Calage des sous-titres', 'SubtitleEditor');
-  const verifier = page.getByRole('region', { name: 'À vérifier' });
-  await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 60000 });
-  await photo('M11', 'Vérification par l’IA', 'Verifications', { cible: verifier });
-  await reglerSousTitres();
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
