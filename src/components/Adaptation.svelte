@@ -73,7 +73,7 @@ function retablir() {
     <div class="flex shrink-0 flex-wrap justify-end gap-2">
       {#if choisi}
         {const current = $derived(choisi)}
-        <Button aria-haspopup="dialog" onclick={() => library.show(current)}><ZoomIn size={16} aria-hidden="true" />Voir le détail</Button>
+        <Button aria-haspopup="dialog" onclick={() => library.show(current)}><ZoomIn size={16} aria-hidden="true" />Voir le style</Button>
       {:else if libre}
         <Button aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={() => description?.ouvrir(ctype)}><PencilLine size={16} aria-hidden="true" />Modifier ma description</Button>
       {/if}

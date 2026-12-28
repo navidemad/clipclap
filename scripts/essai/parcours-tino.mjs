@@ -209,7 +209,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await ecran('Personnages');
   await page.locator('[aria-label="Styles de personnages"] button').first().click();
   await photo('N06', 'Choix du personnage', 'CharacterLibrary');
-  await fenetre('Voir le détail', 'N07', 'Planche de référence', 'CharacterLibrary');
+  await fenetre('Voir le style', 'N07', 'Planche de référence', 'CharacterLibrary');
   await fenetre('Décrire mon personnage', 'N08', 'Description libre', 'create/DecrirePersonnage');
   await ecran('Ambiance');
   await photo('N09', 'Ambiance', 'create/ChoixAmbiance');
