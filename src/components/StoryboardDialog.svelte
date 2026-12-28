@@ -2,6 +2,7 @@
 import AudioLines from '@lucide/svelte/icons/audio-lines';
 import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
+import Images from '@lucide/svelte/icons/images';
 import Pause from '@lucide/svelte/icons/pause';
 import Play from '@lucide/svelte/icons/play';
 import Trees from '@lucide/svelte/icons/trees';
@@ -55,7 +56,7 @@ $effect(() => {
 </script>
 
 {#if plan}
-  <Button {size} aria-haspopup="dialog" onclick={()=>{aller(0);dialog?.showModal()}}>Voir le storyboard</Button>
+  <Button {size} aria-haspopup="dialog" onclick={()=>{aller(0);dialog?.showModal()}}><Images size={16} aria-hidden="true" />Voir le storyboard</Button>
   <Dialog heading="Storyboard" width="image" aria-label="Storyboard" bind:element={dialog} onclose={()=>aller(0)}>
     <div class="grid w-[80vw] gap-cartes">
       <div class="grid h-[56vh] grid-cols-[auto_minmax(0,1fr)] gap-sections">

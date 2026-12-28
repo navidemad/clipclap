@@ -1,4 +1,6 @@
 <script lang="ts">
+import Pause from '@lucide/svelte/icons/pause';
+import Play from '@lucide/svelte/icons/play';
 import { envelope, pauseChoices } from '@/lib/audioCues';
 import { decodeMono } from '@/lib/speech';
 import { timeLabel } from '@/lib/text';
@@ -82,7 +84,7 @@ function play() {
     <span class="tabular-nums">{timeLabel(point)} s</span>
     {#if url}
       <audio bind:this={player} src={url} preload="metadata" ontimeupdate={()=>{if(loop&&player&&player.currentTime>=to)player.currentTime=from}} onended={()=>{if(loop)play()}}></audio>
-      <Button size="sm" onclick={()=>{if(loop){loop=false;player?.pause()}else play()}}>{loop?'Arrêter la boucle':'Écouter autour du repère'}</Button>
+      <Button size="sm" onclick={()=>{if(loop){loop=false;player?.pause()}else play()}}>{#if loop}<Pause size={16} aria-hidden="true" />Arrêter la boucle{:else}<Play size={16} aria-hidden="true" />Écouter autour du repère{/if}</Button>
     {/if}
   </div>
   {#if times.length>1&&pauses.length}

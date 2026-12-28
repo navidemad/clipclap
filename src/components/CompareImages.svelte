@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import ImagePlus from '@lucide/svelte/icons/image-plus';
 import { onDestroy, onMount } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
@@ -89,7 +90,7 @@ const image = 'aspect-[9/16] w-full rounded-md bg-sunk object-contain';
     <p class="text-sm">Si tu prends la variante, tu valideras à nouveau les images.</p>
   {/if}
   <div class="flex flex-wrap items-center gap-bloc">
-    <Button onclick={onclose}>Garder l’image actuelle</Button>
+    <Button onclick={onclose}><Check size={16} aria-hidden="true" />Garder l’image actuelle</Button>
     {#if width}<Button variant="primary" class="ml-auto" disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</Button>{/if}
   </div>
   <!-- Les planches viennent après le choix : elles aident, sans repousser les deux boutons hors de l’écran. -->
