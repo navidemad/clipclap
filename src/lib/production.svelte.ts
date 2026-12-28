@@ -81,7 +81,7 @@ import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { cleSerie, numeroter, type Place, placerFilm, placeSeule, seriesDuStudio } from './serie';
-import { flushSettings, type MoteurVideo, files as prompts, settings, storyWriter, type WritingTask, writingTask } from './settings.svelte';
+import { flushSettings, files as prompts, settings, storyWriter, type WritingTask, writingTask } from './settings.svelte';
 import { brouillonDuFilm } from './sourceFilm';
 import { decodeMono, type Recognition, recognize } from './speech';
 import { dependants, suites } from './suites';
@@ -686,7 +686,7 @@ class Production {
     lancer: (prix: PrixConfirmes) => unknown;
   }>();
   /** Service qui a la demande en cours, sinon celui qui recevra la prochaine. */
-  site(j: Job): 'gpt' | MoteurVideo {
+  site(j: Job): 'gpt' | MoteursVideo[string] {
     if (j.kind === 'image') return 'gpt';
     const s = this.st(j);
     // Pendant l'envoi, la fiche garde encore l'ancienne demande : l'ordre confirmé fait foi.
@@ -694,7 +694,8 @@ class Production {
     if (s.request && (s.st === 'run' || s.pendingResult)) return s.request.moteur ?? 'grok';
     return this.prochainMoteur;
   }
-  get prochainMoteur(): MoteurVideo {
+  /** Un ordre confirmé avec Magi 2 avant son retrait garde son moteur. */
+  get prochainMoteur(): MoteursVideo[string] {
     if (this.lancement) return this.lancement.prix?.moteur ?? 'grok';
     return settings.moteurVideo;
   }

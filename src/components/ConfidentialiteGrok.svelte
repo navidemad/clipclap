@@ -59,7 +59,7 @@ async function copier(texte: string) {
   {/if}
   {#if echec}<p role="alert" class="text-danger">Copie automatique impossible. Sélectionne la commande, puis copie-la avec {modKey()} + C.</p>{/if}
   {#if !pret}
-    <p class="text-fg-muted">Avec Opt in, tu acceptes que Grok conserve tes textes et tes images, et s’en serve pour s’entraîner. Si tu refuses, choisis Happy Wan ou Magi 2 dans « Animer ».</p>
+    <p class="text-fg-muted">Avec Opt in, tu acceptes que Grok conserve tes textes et tes images, et s’en serve pour s’entraîner. Si tu refuses, choisis Happy Wan dans « Animer ».</p>
     <p class="text-fg-muted">La ligne affiche ZDR ou Admin managed ? Le choix revient à l’administrateur de ton équipe. Connecte un compte personnel ou choisis un autre moteur.</p>
   {/if}
 </div>

@@ -50,7 +50,9 @@ class Preparation {
 
   async charger() {
     const { comptes } = (await window.studio.stockage.lire(CLE)) as { comptes?: { verifies?: unknown } };
-    this.verifies = Array.isArray(comptes?.verifies) ? comptes.verifies.filter((s) => Object.hasOwn(production.conn, s)) : [];
+    const connus: Site[] = Array.isArray(comptes?.verifies) ? comptes.verifies.filter((s) => Object.hasOwn(production.conn, s)) : [];
+    // Une clé vérifiée pour Magi 2, qui n’est plus proposé, vaut pour Happy Wan : c’est la même.
+    this.verifies = [...new Set(connus.map((s) => (s === 'magi' ? 'wan' : s)))];
   }
 
   /** Retient le dernier verdict de chaque compte, pour ne pas redemander une vérification à chaque ouverture. */

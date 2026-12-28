@@ -131,14 +131,11 @@ ClipClap joint toujours les planches et l’image de raccord. La première image
 
 ClipClap transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
 
-### Utiliser Happy Wan ou Magi 2
+### Utiliser Happy Wan
 
-Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre compte Higgsfield. Leur prix s’ajoute à tes abonnements.
+Ce modèle est **payant**, à la seconde de vidéo, sur ton propre compte Higgsfield. Son prix s’ajoute à tes abonnements.
 
-| Modèle | Prix annoncé le 23/12/2026 | Accès |
-|---|---|---|
-| **Happy Wan** | 0,10 $ par seconde en 720p, 0,05 $ en 480p | Tout compte avec du crédit |
-| **Magi 2** | 0,08 $ par seconde | Offre Enterprise d’Higgsfield seulement |
+Prix annoncé le 23/12/2026 : 0,10 $ par seconde en 720p, 0,05 $ en 480p. Tout compte Higgsfield avec du crédit y a accès.
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
 2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. ClipClap la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.

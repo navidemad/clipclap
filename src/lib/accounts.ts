@@ -17,7 +17,6 @@ export type Etape = Besoin & { cle: 'ecrire' | 'dessiner' | 'animer'; titre: str
 const animer: Record<MoteurVideo, string> = {
   grok: 'Anime chaque scène. Compris dans ton abonnement.',
   wan: 'Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield.',
-  magi: 'Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield, réservé aux offres Enterprise.',
 };
 /** Les trois étapes d’un film, toujours dans cet ordre, selon l'IA d'écriture et le moteur vidéo choisis. */
 export function etapesDuFilm(writer: Writer, moteur: MoteurVideo): Etape[] {
@@ -48,12 +47,11 @@ export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin &
           },
         ]),
     ...(moteur === 'grok'
-      ? // Une seule clé ouvre Happy Wan et Magi 2 : une carte suffit pour les deux.
-        [
+      ? [
           {
             site: 'wan' as const,
             usage:
-              'Tu animes avec Grok, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan ou Magi 2 dans «\u00a0Animer\u00a0».',
+              'Tu animes avec Grok, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan dans «\u00a0Animer\u00a0».',
           },
         ]
       : []),

@@ -126,7 +126,7 @@ const serieRadar = {
   active: true,
 } satisfies Serie;
 let keepImages = $state(false);
-let moteurChoisi = $state<'grok' | 'wan' | 'magi'>('grok');
+let moteurChoisi = $state<'grok' | 'wan'>('grok');
 let attached = $state(true);
 const cleDemo = {
   etat: async () => ({ cle: false }),
@@ -277,7 +277,6 @@ const COLORS: [string, string][] = [
   ['marque-gpt', 'initiales de ChatGPT'],
   ['marque-grok', 'initiales de Grok'],
   ['marque-wan', 'initiales d’Happy Wan'],
-  ['marque-magi', 'initiales de Magi 2'],
 ];
 const hex = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 const SIZES: [string, string][] = [
@@ -476,7 +475,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <ul class="grid grid-cols-3 gap-cartes">
       <CarteService etape={{ cle: 'ecrire', titre: 'Écrire' }} site="claude" choix={['claude', 'gpt']} usage="Adapte l’histoire, puis rédige les scènes et les répliques." etat="ok" quota={[{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }]} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
       <CarteService etape={{ cle: 'dessiner', titre: 'Dessiner' }} site="gpt" usage="Dessine les personnages, les images et la miniature." etat="checking" />
-      <CarteService etape={{ cle: 'animer', titre: 'Animer' }} site="magi" choix={['grok', 'wan', 'magi']} usage="Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield." etat="panne" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService etape={{ cle: 'animer', titre: 'Animer' }} site="wan" choix={['grok', 'wan']} usage="Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield." etat="panne" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
       <CarteService site="claude" usage="Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans « Écrire »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </ul>
     {@render motif('Confidentialité de Grok')}
@@ -562,8 +561,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     </div>
     <div class="grid gap-3 border-t border-border-subtle pt-3">
       {@render motif('Carte de choix')}
-      <div class="grid w-fit grid-cols-3 gap-4" role="group" aria-label="Exemple de cartes de choix">
-        {#each ['grok', 'wan', 'magi'] as const as site (site)}
+      <div class="grid w-fit grid-cols-2 gap-4" role="group" aria-label="Exemple de cartes de choix">
+        {#each ['grok', 'wan'] as const as site (site)}
           <CarteChoix titre={siteName(site)} conseil="Quand la prendre" recommande={site === 'grok'} resume="Ce que ce choix apporte au film." lignes={[['Compte nécessaire', 'Un abonnement'], ['Coût', 'Compris']]} choisi={moteurChoisi === site} onclick={() => (moteurChoisi = site)}>
             {#snippet marque()}<MarqueIA {site} />{/snippet}
           </CarteChoix>

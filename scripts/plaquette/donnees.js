@@ -32,8 +32,7 @@ window.studio.outils = {
 };
 window.studio.comptes = { connecter: async () => {} };
 // Seule la vue de la préparation part de comptes jamais vérifiés.
-if (!location.search.includes('premier'))
-  void window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok', 'wan', 'magi'] } });
+if (!location.search.includes('premier')) void window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok', 'wan'] } });
 window.studio.bureau = {
   archive: async () => null,
   destination: async () => null,

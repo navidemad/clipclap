@@ -16,7 +16,7 @@ import { field, hint, voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 
-// Le prompt de la scène, commun à Happy Wan et à Magi 2 : écrit d'après ses images, relu ici, jamais envoyé depuis ce panneau.
+// Le prompt de la scène, pour Happy Wan : écrit d'après ses images, relu ici, jamais envoyé depuis ce panneau.
 let { n }: { n: number } = $props();
 const uid = $props.id();
 const projet = $derived(production.pkg?.id);

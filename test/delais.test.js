@@ -28,8 +28,20 @@ test('les réglages retirés disparaissent au chargement et à la prochaine sauv
 test('les tarifs des cartes sont ceux du guide', () => {
   const guide = read('SETUP.md');
   const prix = (n) => n.toFixed(2).replace('.', ',') + ' $';
-  expect(guide).toContain(`| ${prix(tarifsSeconde.wan['720p'])} par seconde en 720p, ${prix(tarifsSeconde.wan['480p'])} en 480p |`);
-  expect(guide).toContain(`| ${prix(tarifsSeconde.magi)} par seconde |`);
+  expect(guide).toContain(`${prix(tarifsSeconde.wan['720p'])} par seconde en 720p, ${prix(tarifsSeconde.wan['480p'])} en 480p`);
+});
+
+// Magi 2 et Happy Wan partagent la clé Higgsfield. Revenir à Grok, le moteur par défaut, demanderait un abonnement de plus.
+test('un réglage Magi 2 passe à Happy Wan, un moteur inconnu revient au défaut', async () => {
+  vi.stubGlobal('fetch', async () => new Response('miniature'));
+  for (const [lu, attendu] of [
+    ['magi', 'wan'],
+    ['inconnu', DEF.moteurVideo],
+  ]) {
+    vi.stubGlobal('studio', { stockage: { lire: async () => ({ settings: { moteurVideo: lu } }) } });
+    await loadSettings();
+    expect(settings.moteurVideo).toBe(attendu);
+  }
 });
 
 test('la définition des essais survit au redémarrage, et une valeur inconnue revient au 720p', async () => {
