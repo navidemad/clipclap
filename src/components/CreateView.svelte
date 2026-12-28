@@ -79,6 +79,7 @@ async function placer() {
   (champ ?? document.getElementById('tEcran'))?.focus({ preventScroll: true });
 }
 onMount(() => {
+  void draft.chargerRetours();
   if (ecran === 'source' && document.activeElement === document.body) void placer();
 });
 

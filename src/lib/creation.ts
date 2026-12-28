@@ -5,6 +5,7 @@ import type { Draft } from './draft.svelte';
 import { catalogue } from './musiques';
 import { nombreDeMots } from './recommandation';
 import { ambiances } from './regie';
+import { ENTETE_RETOURS, type RetourTikTok } from './retoursTikTok';
 import { FILM_SCRIPT } from './sourceFilm';
 
 /* La création est une suite d’écrans courts, une décision par écran. Le bandeau garde ses étapes :
@@ -120,7 +121,7 @@ export type Retrait = 'roles' | 'precision' | 'radar';
 export const tonLibre = (d: Pick<Draft, 'idea'>) => (d.idea != null ? 'Selon ton idée' : 'Fidèle à la source');
 
 /** Ce que le créateur a décidé, dans l’ordre des écrans. Un choix laissé libre dit ce que l’app fera. */
-export function choixDe(d: Draft, writer: string): Choix[] {
+export function choixDe(d: Draft, writer: string, retours: RetourTikTok[] = []): Choix[] {
   const style = characterStyle(d.styleId);
   const mots = nombreDeMots(d.transcript);
   const roles = d.regie?.roles ?? [];
@@ -203,6 +204,18 @@ export function choixDe(d: Draft, writer: string): Choix[] {
         ]
       : []),
     ...(d.changes.trim() ? [{ nom: 'Précision', valeur: d.changes.trim(), retrait: 'precision' as const }] : []),
+    // Une fois la demande partie, un nouveau relevé change les chiffres : seul ce qui est parti compte.
+    ...(d.turns[0]?.text.includes(ENTETE_RETOURS) ? [{ nom: 'Chiffres TikTok', valeur: 'Envoyés avec ta demande' }] : []),
+    ...(retours.length && !d.sansRetours && !d.turns.length
+      ? [
+          {
+            ecran: 'source' as const,
+            nom: 'Chiffres TikTok',
+            valeur: retours.map((r) => `Épisode ${r.episode}`).join(' · '),
+            detail: [...new Set(retours.flatMap((r) => [...r.garder, ...r.essayer]))].join(' ') || 'Résultats habituels, rien à changer',
+          },
+        ]
+      : []),
     ...(d.pistesRadar?.actions.length
       ? [
           {

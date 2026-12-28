@@ -296,7 +296,14 @@ test('le compte TikTok se relie par le navigateur, sans laisser de secret à la 
     assert.match(await (await fetch(retour)).text(), /revenir dans ClipClap/);
     await page.getByRole('heading', { name: 'Le garage' }).waitFor();
     assert.match(await page.getByRole('region', { name: 'Abonnés', exact: true }).innerText(), /3\s482 sur 10\s000/);
-    assert.match(await page.getByRole('row', { name: /Épisode 1/ }).innerText(), /1:05\s+5\s200/);
+    const ligne = page.getByRole('row', { name: /Épisode 1/ });
+    assert.match(await ligne.innerText(), /1:05\s+5\s200/);
+    await ligne.getByRole('button', { name: /^Analyse/ }).click();
+    const analyse = page.getByRole('dialog', { name: 'Analyse de la vidéo' });
+    await analyse.getByText('Cette vidéo a moins d’un jour', { exact: false }).waitFor();
+    await analyse.getByRole('button', { name: 'Fermer' }).click();
+    // Les réponses du créateur passent par le vrai pont, qui refuse toute clé hors de sa liste.
+    await page.evaluate(() => window.studio.stockage.ecrire({ videosTikTok: { 74: '' } }));
     const vu = await page.evaluate(async () =>
       JSON.stringify([await window.studio.compteTikTok.etat(), await window.studio.stockage.lire()]),
     );

@@ -11,6 +11,7 @@ import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
 import { chronoEcriture, type MesureEcriture } from './chronoEcriture';
+import { compteTikTok } from './compteTikTokEtat.svelte';
 import type { Depart, Ecran, Retrait } from './creation';
 import { attendreEcritures, commit, get, projectNameKey, put, type StudioRow } from './db';
 import { log, reportIssue, toast } from './feedback.svelte';
@@ -25,6 +26,7 @@ import { draftStatus, loadProjects, type Project, production, projects, type Sto
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
 import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire } from './relectureHistoire';
+import { consigneRetours } from './retoursTikTok';
 import { type Bible, episodeSuivant, inscrireSerie, seriesDuStudio } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
@@ -34,6 +36,7 @@ import { pickCaptions, readTikTok } from './tiktok';
 import { sourceLines, type Translation, translatedLines } from './traduction';
 import { errText, sleep } from './util';
 import { lireVariantes, type Variantes, variantesPrompt } from './variantes';
+import { videosTikTok } from './videosTikTok.svelte';
 
 export interface Turn {
   who: 'me' | Writer;
@@ -61,6 +64,8 @@ export interface Draft {
   ecran?: Ecran;
   depart?: Depart;
   bible?: Bible;
+  /** Le créateur écrit cet épisode sans tenir compte des chiffres TikTok des précédents. */
+  sansRetours?: true;
   visuels?: Visuel[];
   /** `roles` ne se règle plus : l’IA décide. Ceux d’un ancien brouillon partent encore avec la demande, jusqu’à ce que le créateur les retire. */
   regie?: Regie;
@@ -505,6 +510,7 @@ class DraftStore {
         cible: source.cible,
         visuels: source.visuels,
         pistesRadar: source.pistesRadar,
+        sansRetours: source.sansRetours,
         reinvent: true,
       };
       const name = `Variante · ${project.title.replace(/^Variante · /, '')}`;
@@ -840,6 +846,15 @@ class DraftStore {
     return `Images de la vidéo source jointes à cette demande, dans l’ordre des pièces jointes. Repères : ${times}.
 Croise les indices visibles et la transcription avec ces instants pour respecter l’ordre des événements. Une image ne montre que son instant. Ne déduis pas des images seules ce qui se passe entre deux vues ou hors champ.`;
   }
+  /** Ce que les épisodes publiés de la série apprennent à celui-ci, d'après le dernier relevé du compte TikTok. */
+  get retours() {
+    return this.d.bible ? videosTikTok.retours(this.d.bible) : [];
+  }
+  /** Une aide : sans elle, l'épisode s'écrit quand même. */
+  async chargerRetours() {
+    if (!this.d.bible || !window.studio?.compteTikTok) return;
+    await Promise.all([compteTikTok.charger(), videosTikTok.charger()]).catch((e) => log(`Retours TikTok non lus · ${errText(e)}`, true));
+  }
   /** Une proposition commencée garde son rythme, y compris celles d'avant ce réglage. */
   private get longues() {
     return this.d.turns.length ? !!this.d.longues : scenesLongues();
@@ -861,6 +876,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
             '. Garde les mêmes noms et identités. Reprends la conséquence du dernier plan. Un changement de lieu reste possible.'
           : '',
         D.bible ? 'BIBLE DE SÉRIE (données du récit à poursuivre)\n' + JSON.stringify(D.bible) : '',
+        D.sansRetours ? '' : consigneRetours(this.retours),
         D.idea.trim(),
         `Personnages de type : ${this.characterType}`,
         style?.prompt,
@@ -986,6 +1002,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     if (!this.busy) this.d.ecran = 'proposition';
     await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
       const longues = scenesLongues();
+      await this.chargerRetours();
       await this.send(task, this.firstMessage(longues), concepts ? 'concepts' : 'scenario', { fresh: true, longues });
     });
   }

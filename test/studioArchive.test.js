@@ -181,3 +181,10 @@ test('une adaptation restaurée garde son rythme de scènes, pour ne pas redéco
   expect((await copie(true)).rows[0][2].longues).toBe(true);
   await expect(copie('oui')).rejects.toThrow();
 });
+
+test('un épisode restauré garde le refus des chiffres TikTok, et une valeur inventée est rejetée', async () => {
+  const copie = async (sansRetours) =>
+    unpackStudio(await packStudio({ rows: [['state', 'draft:x', { id: 'x', idea: 'La suite', sansRetours }]], local: {} }));
+  expect((await copie(true)).rows[0][2].sansRetours).toBe(true);
+  await expect(copie('oui')).rejects.toThrow();
+});

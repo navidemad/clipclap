@@ -29,6 +29,10 @@ class CompteTikTokEtat {
     }
   }
 
+  /** Le dernier relevé gardé par le bureau, sans rien demander à TikTok. */
+  async charger() {
+    if (!this.occupe) this.etat = (await window.studio?.compteTikTok?.etat()) ?? this.etat;
+  }
   async ouvrir() {
     const service = window.studio?.compteTikTok;
     if (!service || this.occupe) return;
@@ -60,6 +64,7 @@ class CompteTikTokEtat {
       this.message = revoque
         ? 'Compte déconnecté. ClipClap a effacé ta clé et tes relevés de cet ordinateur.'
         : 'Ta clé et tes relevés sont effacés de cet ordinateur, mais TikTok n’a pas confirmé. Retire aussi l’accès de ton app dans les réglages de sécurité de TikTok.';
+    return fait;
   }
 }
 export const compteTikTok = new CompteTikTokEtat();

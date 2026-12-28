@@ -4,7 +4,9 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
 import { onMount } from 'svelte';
 import { SEUILS, vuesRestantes } from '@/lib/compteTikTok';
 import { compteTikTok } from '@/lib/compteTikTokEtat.svelte';
+import { reportIssue } from '@/lib/feedback.svelte';
 import { nombre } from '@/lib/radar';
+import { videosTikTok } from '@/lib/videosTikTok.svelte';
 import { card, hint } from '../ui';
 import ActionMenu from '../ui/ActionMenu.svelte';
 import Button from '../ui/Button.svelte';
@@ -14,7 +16,10 @@ import Seuil from './Seuil.svelte';
 import VideosTikTok from './VideosTikTok.svelte';
 
 // Où en est le compte du créateur. Tout vient de ses relevés : une mesure absente se dit, elle ne se devine pas.
-onMount(() => void compteTikTok.ouvrir());
+onMount(() => {
+  void compteTikTok.ouvrir();
+  videosTikTok.charger().catch(() => reportIssue('Films confirmés non lus. Rouvre cette page pour réessayer.'));
+});
 let changer = $state(false);
 const etat = $derived(compteTikTok.etat);
 const releve = $derived(etat?.releve);
@@ -27,13 +32,15 @@ const horodatage = (ms: number) =>
   new Date(ms).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const item =
   'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-card-hover disabled:cursor-not-allowed disabled:text-disabled-fg';
-function oublier() {
+async function oublier() {
   if (
-    window.confirm(
+    !window.confirm(
       'Déconnecter ton compte TikTok ? ClipClap efface ta clé et tous tes relevés de cet ordinateur. Le calcul des vues sur 30 jours repartira de zéro.',
     )
   )
-    void compteTikTok.oublier();
+    return;
+  if (await compteTikTok.oublier())
+    await videosTikTok.oublier().catch(() => reportIssue('Films confirmés non effacés. Vérifie l’espace libre et réessaie.'));
 }
 </script>
 

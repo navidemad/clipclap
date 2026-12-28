@@ -326,6 +326,8 @@ Un rôle ou une largeur qui change se change aux deux endroits : le test les com
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale.
 - **Mon TikTok** (`MonTikTok`) prend toute la largeur : le nom du compte et l’heure du relevé, trois cartes (abonnés, vues sur 30 jours, abonnés gagnés pour 1 000 vues), puis le tableau des vidéos publiques.
+  Le tableau nomme le film de ClipClap reconnu (« ! À confirmer » dans le doute) et un verdict : « ↑ Au-dessus », « ↓ En dessous », « ↕ Contrastée », « = Habituelle », ou « Pas encore ».
+  « Détail » ouvre la fiche (dialogue `wide`) : le film, à confirmer ou à changer, chaque mesure face à l’habitude, puis « À garder » et « À essayer ». On écrit « pistes », jamais « défauts » ni « causes ».
   Un total que les relevés ne couvrent pas encore s’écrit « Au moins 41 250 », et ce qui manque « au plus ». Une barre `info` suit chaque seuil, `success` avec « ✓ Atteint » ensuite.
   Sans clé, la page montre les étapes à gauche et le formulaire à droite. Un accès retiré garde les relevés à l’écran, avec « Reconnecter mon compte » en action principale.
 - La barre latérale (240 px, ou 96 px réduite) garde Projets, Radar, Miniatures et Mon TikTok en haut, les films récents au milieu, Comptes, Réglages, Debug et la version en bas. Le bandeau garde le nom du film, son crayon, son dossier, les cinq étapes et le badge à régler sur une ligne.

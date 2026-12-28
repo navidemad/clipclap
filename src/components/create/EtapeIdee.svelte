@@ -4,6 +4,7 @@ import { reportIssue } from '@/lib/feedback.svelte';
 import { card, field, sectionHead } from '../ui';
 import Switch from '../ui/Switch.svelte';
 import BibleSerie from './BibleSerie.svelte';
+import RetoursTikTok from './RetoursTikTok.svelte';
 
 // L’idée de départ, ou la suite d’une série avec sa bible et ses références.
 let { chat, writer }: { chat: boolean; writer: string } = $props();
@@ -35,6 +36,7 @@ const exemples = [
           {/each}
         </div>
       {/if}
+      <RetoursTikTok locked={verrou} {writer} onchange={() => void save()} />
     </section>
   {:else if !verrou}
     <section class="grid gap-bloc" aria-labelledby="tExemples">

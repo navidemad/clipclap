@@ -125,7 +125,11 @@ paths:
   (`invalid_request`, « parameters are malformed »). Écrire l’en-tête soi-même. Ses refus arrivent en HTTP 200, ceux de `/v2/user/` et `/v2/video/` en 401.
   Le jeton dure 2 h. Celui de renouvellement dure 180 jours et change à chaque usage : l’enregistrer avant tout autre appel, une opération à la fois.
   L’API ne donne que des totaux publics : ni durée moyenne de lecture, ni abonnés par vidéo. Les vues sur 30 jours se déduisent d’un relevé par jour
-  gardé 35 jours (`bilan`). Hors paquet, `STUDIO_TIKTOK` désigne un faux serveur. Aucun test ne doit joindre TikTok.
+  gardé 35 jours (`bilan`). Aucun droit (« scope ») du portail ne donne la rétention, liste relue le 28 décembre 2026. L’API qui la donne (TikTok API for Business, « Accounts »)
+  exige une société, et un compte TikTok Entreprise n’entre pas dans le Programme de récompenses : ne propose ni l’un ni l’autre. Hors paquet, `STUDIO_TIKTOK` désigne un faux serveur. Aucun test ne doit joindre TikTok.
+- **Analyse des vidéos du compte** : `analyseTikTok.ts` compare chaque vidéo à la médiane des autres, les vues au même âge (relevés à deux jours d’écart au plus), les réactions pour 1 000 vues.
+  Sous les minimums, elle dit ce qui manque plutôt que de juger. `liensTikTok.ts` reconnaît le film derrière une vidéo ; seules les réponses du créateur s’enregistrent (`videosTikTok`, hors sauvegarde).
+  `retoursTikTok.ts` ajoute à la demande d’un épisode les résultats des trois derniers de sa série. L’IA ne reçoit que des mesures et nos phrases, jamais un texte lu sur TikTok, et rien d’un film à confirmer.
 
 Dans `scripts/acp/gardes.mjs`, conserver la distinction entre compte incertain,
 dépassement payant possible et quota inclus indisponible. Un contrôle incomplet ne permet
