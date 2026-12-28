@@ -19,7 +19,6 @@ import CreateView from './CreateView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import StudioLibre from './miniatures/StudioLibre.svelte';
-import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import ProduceView from './ProduceView.svelte';
 import type { ActionProjet } from './ProjectCard.svelte';
@@ -209,10 +208,9 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   {/if}
   <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col {view === 'prod' ? '' : 'pb-3'}" style:--bandeau="{bandeau}px">
     <Bandeau title={ready ? title : 'ClipClap'} film={ready && !!current} onrename={ready && project ? () => edition?.renommer(project) : undefined} nomFixe={project?.publie ? NOM_FIXE.film : undefined}
-      ondossier={ready && view === 'prod' && production.pkg ? () => production.ouvrirDossier() : undefined} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
+      ondossier={ready && view === 'prod' && production.pkg ? () => production.ouvrirDossier() : undefined} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onglets={view === 'create' ? createView?.onglets() : produceView?.onglets()} onreview={reviewStep} ononglet={(cle) => (typeof cle === 'number' ? reviewStep(cle) : createView?.goToStep(cle))} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mt-3 w-full gap-cartes px-page {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'}">
       <ProjectStatus {ready} {failure} bind:restored />
-      {#if steps && (view === 'prod' ? produceView?.onglets() !== false : reached >= 2)}<Onglets current={step} {reached} aVerifier={view === 'prod' ? produceView?.aVerifier() : undefined} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
         <OuvertureImpossible {failure} onrestore={demarrer} />
       {:else if ready}

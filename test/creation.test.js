@@ -8,6 +8,7 @@ import {
   enTete,
   etatAdaptation,
   facons,
+  ongletsCreation,
   parcoursDe,
   precedent,
   repere,
@@ -72,6 +73,36 @@ test('un épisode de série garde ses personnages : leur écran se saute, et rie
   expect(precedent('source', { turns: [{}] })).toBeUndefined();
   expect(suivant('demande', vide)).toBeUndefined();
   expect(parcoursDe(vide)).toEqual(['source', 'personnages', 'ambiance', 'camera', 'duree', 'ton', 'demande']);
+});
+
+// Trois rangées de navigation s’empilaient et la caméra se réglait sous un onglet « Personnages » : une seule ligne nomme chaque partie.
+test('chaque choix de l’histoire a sa partie, et la coche suit les réponses du créateur, pas l’ordre des écrans', () => {
+  const d = { ...vide, turns: [], transcript: 'Une clé', regles: ['camera'] };
+  const lire = (ecran, brouillon, etat) =>
+    ongletsCreation(ecran, brouillon, { current: stadeDe(ecran), reached: 1, pret: true, contenu: true, ...etat });
+  const histoire = lire('ton', d);
+  expect(histoire.map((o) => o.nom)).toEqual(['Personnages', 'Ambiance', 'Caméra', 'Durée', 'Ton', 'Demande', 'Adaptation', 'Scénario']);
+  expect(histoire.filter((o) => o.ici).map((o) => o.nom)).toEqual(['Ton']);
+  expect(histoire.filter((o) => o.fait).map((o) => o.nom)).toEqual(['Caméra']);
+  // Rien à relire avant la réponse de l’IA : les deux dernières parties restent fermées et disent quoi faire.
+  expect(histoire.filter((o) => !o.ouvert).map((o) => o.nom)).toEqual(['Adaptation', 'Scénario']);
+  expect(histoire.every((o) => o.ouvert || o.raison)).toBe(true);
+  // Demande partie : tous les choix sont faits, et l’adaptation se rouvre depuis n’importe lequel.
+  const relue = lire('proposition', { ...d, turns: [{ who: 'claude' }] }, { current: 2, reached: 2 });
+  expect(relue.filter((o) => o.fait)).toHaveLength(6);
+  expect(relue.find((o) => o.ici).nom).toBe('Adaptation');
+  // Un épisode de série saute ses personnages, sauf quand on revient les changer.
+  expect(lire('ton', { ...d, bible })[0].nom).toBe('Ambiance');
+  expect(lire('personnages', { ...d, bible })[0].nom).toBe('Personnages');
+});
+
+test('la ligne de la source ramène au point de départ tant qu’il peut encore changer', () => {
+  const lire = (ecran, d, contenu = true) =>
+    ongletsCreation(ecran, { ...vide, turns: [], ...d }, { current: 0, reached: 0, pret: false, contenu }).map((o) => o.nom);
+  expect(lire('depart', {}, false)).toEqual(['Point de départ']);
+  expect(lire('source', { url: 'https://www.tiktok.com/' })).toEqual(['Point de départ', 'Vidéo TikTok']);
+  expect(lire('source', { idea: 'Un match', turns: [{}] })).toEqual(['Ton idée']);
+  expect(lire('source', { idea: 'La suite', bible })).toEqual(['Ton idée']);
 });
 
 test('les écrans restent dans les deux premières étapes du bandeau, la proposition ouvre la suivante', () => {

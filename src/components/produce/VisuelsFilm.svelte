@@ -69,9 +69,9 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
 
 <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
   <div class="grid min-w-0 gap-cartes">
-    <StepHead path="Visuels" title={production.imagesReady ? 'Tes visuels sont prêts' : 'Tes visuels'} sub="Choisis une image pour la refaire{prises ? ', la corriger ou reprendre une ancienne prise' : ' ou la corriger'}.">
-      {#if !fini}<StoryboardDialog size="md" />{/if}
-      <Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{libelleRetour(stepOf(fini ? 'Montage' : 'Vidéos'))}</Button>
+    <StepHead title={production.imagesReady ? 'Tes visuels sont prêts' : 'Tes visuels'} sub="Choisis une image pour la refaire{prises ? ', la corriger ou reprendre une ancienne prise' : ' ou la corriger'}.">
+      {#if !fini}<StoryboardDialog />{/if}
+      <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{libelleRetour(stepOf(fini ? 'Montage' : 'Vidéos'))}</Button>
     </StepHead>
     <!-- Côte à côte : la miniature reste visible sans défiler, même sous une longue liste d’images. -->
     <div class="flex items-start gap-sections">

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { conceptsConseilles } from '@/lib/conseilConcept';
-import { type Ecran, parcoursDe } from '@/lib/creation';
+import { type Ecran, ongletsCreation, stadeDe } from '@/lib/creation';
+import { stepOf } from '@/lib/filmSteps';
 import { conseiller } from '@/lib/recommandation';
 import Adaptation from '../Adaptation.svelte';
 import ChoixDuree from '../create/ChoixDuree.svelte';
@@ -9,14 +10,27 @@ import CorrigerTexte from '../create/CorrigerTexte.svelte';
 import EtapeDemande from '../create/EtapeDemande.svelte';
 import FaconDeFaire from '../create/FaconDeFaire.svelte';
 import ListeConcepts from '../create/ListeConcepts.svelte';
-import SuiteEcrans from '../create/SuiteEcrans.svelte';
 import TexteCourt from '../create/TexteCourt.svelte';
 import TypesImport from '../create/TypesImport.svelte';
+import Onglets from '../Onglets.svelte';
 import { card } from '../ui';
 import { sections } from './exemples';
 import { motif } from './Legendes.svelte';
 
 let demoEcran = $state<Ecran>('ambiance');
+const demoBrouillon = {
+  turns: [],
+  url: 'https://www.tiktok.com/',
+  transcript: '',
+  frames: [],
+  options: [],
+  ctype: '',
+  changes: '',
+  regles: ['personnages' as const],
+};
+const demoOnglets = $derived(
+  ongletsCreation(demoEcran, demoBrouillon, { current: stadeDe(demoEcran), reached: stepOf('Personnages'), pret: true, contenu: true }),
+);
 const demoConseil = conseiller({
   idee: 'Le téléphone de ma sœur affiche un message : elle a menti et trahi son mari. Un seul écran suffit.',
   duree: 45,
@@ -33,7 +47,7 @@ const demoPistes = conceptsConseilles(
   </div>
   <Adaptation conseil={demoConseil.personnage} />
   {@render motif('Écrans de la création')}
-  <SuiteEcrans ecrans={parcoursDe({})} ecran={demoEcran} ouverts onaller={(e) => (demoEcran = e)} />
+  <div class="bg-partie px-cartes"><Onglets etape="Histoire" onglets={demoOnglets} onaller={(cle) => (demoEcran = cle as Ecran)} /></div>
   {@render motif('Façon de faire')}
   <FaconDeFaire />
   {@render motif('Texte trop court')}

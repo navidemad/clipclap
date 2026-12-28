@@ -78,7 +78,12 @@ try {
   assert.equal(suivi.model, 'Qwen3-ASR 1.7B');
   if (cache) copierPoids(ici('qwen'), cache);
   console.log('✔ MP4 importé et transcrit');
-  await page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: 'Demande', exact: true }).click();
+  // La source prête ouvre l’étape Histoire, puis sa partie Demande.
+  await page
+    .getByRole('list', { name: 'Étapes du film' })
+    .getByRole('button', { name: /2 Histoire/ })
+    .click();
+  await page.getByRole('navigation', { name: 'Onglets : Histoire' }).getByRole('button', { name: 'Demande', exact: true }).click();
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await bouton('Générer les planches').click();
