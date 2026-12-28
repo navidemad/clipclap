@@ -9,6 +9,8 @@ export interface Clip {
   expected: number;
   line: string;
   url?: string;
+  /** Changements de plan demandés par le prompt de cette vidéo, en secondes. */
+  coupes?: number[];
 }
 export interface Report {
   warnings: string[];
@@ -96,6 +98,18 @@ export function sauts(ecarts: number[], instants: number[]) {
     return ecarts[i] >= 20 && ecarts[i] >= 2 * (Math.max(0, ...autour) + 1);
   });
 }
+/** Happy Wan coupe à moins de 0,1 s de l’instant demandé, mesuré sur les 25 changements de plan du « Garage de Tino ». */
+const ECART_COUPE = 0.3;
+/** Sauts qu’aucun plan demandé n’explique. Un plan demandé n’en explique qu’un, le plus proche. */
+export function sautsImprevus(vus: number[], prevues: number[]) {
+  const voulus = new Set(
+    prevues.map(
+      (prevue) =>
+        vus.filter((vu) => Math.abs(vu - prevue) <= ECART_COUPE).toSorted((a, b) => Math.abs(a - prevue) - Math.abs(b - prevue))[0],
+    ),
+  );
+  return vus.filter((vu) => !voulus.has(vu));
+}
 export function avisSauts(instants: number[]) {
   if (!instants.length) return;
   const temps = instants.map((t) => `${t.toFixed(1).replace('.', ',')} s`);
@@ -168,7 +182,7 @@ async function inspect(input: Input, clip: Clip, report: Report) {
   const vues = visualWarnings(samples, seconds);
   if (vues.includes(NOIR)) report.refaire = true;
   for (const vue of vues) signaler(report, vue, CORRECTIONS_VUES[vue]);
-  const saut = avisSauts(sauts(ecarts, instants));
+  const saut = avisSauts(sautsImprevus(sauts(ecarts, instants), clip.coupes ?? []));
   if (saut)
     signaler(report, saut, 'Après chaque changement de plan, les mêmes personnages, tenues, objets et décor. Aucune coupe imprévue.');
 }

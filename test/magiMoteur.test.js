@@ -234,6 +234,15 @@ test('reprendre une prise lui rend son service, même après une relance échou�
   expect(p.st(p.producer('video:1')).manual).toBe(true);
 });
 
+test('seule une vidéo née de la consigne en suit le découpage : ailleurs, une coupe reste à vérifier', async () => {
+  // Un fichier importé ou une vidéo Grok n’a jamais reçu ces plans. Les excuser cacherait une coupe que personne n’a demandée.
+  await p.modifierMagi(1, 'TIMELINE:\n[0-1.5s] Wide shot of @Image1.\n[1.5-4.4s] Close-up.\n[4.4-6s] Low angle.\nSOUND: wind.');
+  await p.runOne('vid:1', prixWan);
+  expect(p.coupesPrevues(1)).toEqual([1.5, 4.4]);
+  await p.replaceMedia('video:1', new Blob(['tournée']));
+  expect(p.coupesPrevues(1)).toEqual([]);
+});
+
 test('un film d’avant garde l’origine de ses vidéos à l’ouverture', async () => {
   const etat = records.get(`state${p.pkg.id}`);
   etat.jobs = {

@@ -108,6 +108,11 @@ export function bordsMuets(texte = ''): Bords {
 }
 /** Moments où le prompt prévoit une réplique, en secondes. */
 export const plansParles = (texte = ''): Timing[] => plansPrevus(texte).flatMap(({ parle, start, end }) => (parle ? [{ start, end }] : []));
+/** Instants où le prompt demande de changer de plan, en secondes. */
+export const coupesPrevues = (texte = '') =>
+  plansPrevus(texte)
+    .slice(1)
+    .map(({ start }) => start);
 
 export function promptsValides(value: unknown) {
   return (

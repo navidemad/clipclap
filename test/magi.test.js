@@ -1,5 +1,15 @@
 import { expect, test } from 'vitest';
-import { bordsMuets, donneesMagi, erreurPrompt, lirePrompt, plansParles, promptsValides, TEXTE_MAX, voixParlees } from '../src/lib/magi';
+import {
+  bordsMuets,
+  coupesPrevues,
+  donneesMagi,
+  erreurPrompt,
+  lirePrompt,
+  plansParles,
+  promptsValides,
+  TEXTE_MAX,
+  voixParlees,
+} from '../src/lib/magi';
 import { fixture, parse, read } from './load';
 
 const pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
@@ -171,6 +181,10 @@ test('un premier ou un dernier plan sans réplique est un geste demandé, pas un
   expect(bordsMuets(plans(parle('0-2s'), geste('2-4s'), parle('4-6s')))).toEqual({ debut: false, fin: false });
   expect(plansParles(plans(geste('0-1.5s'), parle('1.5-4.4s'), geste('4.4-6s')))).toEqual([{ start: 1.5, end: 4.4 }]);
   expect(plansParles('Texte libre "Ma robe ?!"')).toEqual([]);
+  // Chaque plan après le premier commence par une coupe voulue : le contrôle de la vidéo ne doit pas la signaler.
+  expect(coupesPrevues(plans(geste('0-1.5s'), parle('1.5-4.4s'), geste('4.4-6s')))).toEqual([1.5, 4.4]);
+  expect(coupesPrevues(plans(parle('0-6s')))).toEqual([]);
+  expect(coupesPrevues('Texte libre @Image1')).toEqual([]);
   // Un prompt réécrit à la main sans plans ne dit rien des gestes.
   for (const texte of [undefined, '', 'Texte libre @Image1']) expect(bordsMuets(texte)).toEqual({ debut: false, fin: false });
 });
