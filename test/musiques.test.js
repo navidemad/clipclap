@@ -10,6 +10,7 @@ import {
   retenirIdees,
   retenirSon,
   sonImporte,
+  styleDe,
   suggestions,
 } from '../src/lib/musiques';
 
@@ -116,4 +117,7 @@ test('les idées de ChatGPT restent avec le film : les perdre ferait payer une s
 test('un son repris d’une vidéo se distingue du catalogue : il n’est jamais présenté comme sûr', () => {
   expect(horsCatalogue(sonImporte({ id: '1', titre: 'Son original', artiste: 'Jean' }))).toBe(true);
   expect(catalogue.some(horsCatalogue)).toBe(false);
+  // Tout le catalogue dit son style. Un son importé n’en reçoit pas un au hasard.
+  expect(catalogue.filter((s) => !s.style)).toEqual([]);
+  expect(styleDe(sonImporte({ id: '1', titre: 'Son original', artiste: 'Jean' }))).toContain('inconnu');
 });

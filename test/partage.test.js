@@ -116,7 +116,7 @@ test('un titre ou une description écrits par une IA restent du texte sur le té
   expect(entetes['content-security-policy']).toMatch(/default-src 'none'.*script-src 'nonce-/);
 });
 
-test('fermer la fenêtre, demander un autre code ou attendre 15 minutes coupe l’ancien lien', async () => {
+test('quitter la publication, demander un autre code ou attendre 30 minutes coupe l’ancien lien', async () => {
   const premier = await partage.ouvrir('film');
   const second = await partage.ouvrir('film');
   await expect(lire(premier.adresse)).rejects.toThrow();
@@ -126,13 +126,13 @@ test('fermer la fenêtre, demander un autre code ou attendre 15 minutes coupe l�
 
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   const { adresse, expire } = await partage.ouvrir('film');
-  expect(expire - Date.now()).toBe(15 * 60_000);
-  vi.advanceTimersByTime(15 * 60_000);
+  expect(expire - Date.now()).toBe(30 * 60_000);
+  vi.advanceTimersByTime(30 * 60_000);
   vi.useRealTimers();
   await expect(lire(adresse)).rejects.toThrow();
 });
 
-test('une fenêtre fermée pendant la préparation ne laisse aucun accès ouvert', async () => {
+test('un écran quitté pendant la préparation ne laisse aucun accès ouvert', async () => {
   let pret;
   const lent = new Partage(
     () => new Promise((ok) => (pret = () => ok(envoi))),

@@ -121,15 +121,6 @@ async function exportFilm(dir, ancien = false) {
     await page.getByRole('button', { name: 'Arrêter la boucle' }).click();
     await page.getByText('Enregistrer les temps', { exact: true }).click();
     await page.getByText('Sous-titres · temps enregistrés').waitFor();
-    let titre;
-    if (!ancien) {
-      // La suggestion doit survivre au changement d’écran sans devenir un fichier du montage.
-      const musique = page.getByRole('region', { name: 'Musique TikTok' });
-      assert.equal(await musique.getByRole('list', { name: 'Autres musiques proposées' }).getByRole('listitem').count(), 2);
-      titre = await musique.getByRole('group', { name: 'Musique proposée' }).getByRole('link').innerText();
-      await musique.getByRole('button', { name: 'Choisir cette musique' }).click();
-      await musique.getByRole('group', { name: 'Musique du film' }).waitFor();
-    }
     if (ancien) {
       // Un film réglé avant décembre 2026 : une musique très audible, enregistrée avec lui.
       await installerSeed(page);
@@ -166,49 +157,31 @@ async function exportFilm(dir, ancien = false) {
     // La vidéo 2 n’a pas de voix : c’est la seule scène à nommer.
     const alerte = page.getByRole('group', { name: 'À corriger au montage' });
     assert.match(await alerte.innerText(), /voix non repérée dans la scène 2$/m);
+    assert.equal(await page.getByText(/montage manuel/).count(), 0, 'le film se monte dans ClipClap');
+    // Le vrai rendu a son propre essai (`film.mjs`). Ici, son annonce suffit à ouvrir la publication.
+    const projet = await page.evaluate(async () => (await window.studio.projets.cles('pkgs'))[0]);
+    await app.evaluate(({ BrowserWindow }, projet) => {
+      const film = { jeton: 'essai', relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' };
+      for (const w of BrowserWindow.getAllWindows()) w.webContents.send('studio:montage', { projet, film });
+    }, projet);
+    await page.getByRole('button', { name: 'Passer à la publication' }).click();
     if (!ancien) {
-      // La musique choisie se retrouve au montage, où elle se change.
-      await page.getByRole('button', { name: 'Retour au montage' }).click();
-      const musique = page.getByRole('region', { name: 'Musique TikTok' });
-      await musique.getByText('Choisie pour ce film').waitFor();
-      assert.equal(await musique.getByRole('link', { name: titre, exact: true }).innerText(), titre);
-      assert.match(await musique.innerText(), /Temps fort · Scène/);
-      await action.click();
+      // La musique se choisit après l’export, avec son style, sans devenir un fichier du montage.
+      const musique = page.getByRole('region', { name: 'Musique', exact: true });
+      const autres = musique.getByRole('list', { name: 'Autres musiques proposées' }).getByRole('listitem');
+      assert.equal(await autres.count(), 2);
+      const proposee = musique.getByRole('group', { name: 'Musique proposée' });
+      assert.match(await proposee.innerText(), /Pop russe, lente et mélancolique/);
+      const titre = await proposee.getByRole('link').innerText();
+      await musique.getByRole('button', { name: 'Choisir cette musique' }).click();
+      const choisie = musique.getByRole('group', { name: 'Musique du film' });
+      await choisie.getByText('Choisie pour ce film').waitFor();
+      assert.equal(await choisie.getByRole('link').innerText(), titre);
+      assert.match(await choisie.innerText(), /Temps fort · Scène/);
     }
-    const exporter = page.getByText('Exporter les fichiers pour un montage manuel', { exact: true });
-    assert.equal(await exporter.isVisible(), false, 'la voie manuelle attend derrière sa ligne');
-    await page.getByText('Une autre façon de monter le film', { exact: true }).click();
-    await exporter.click();
-    // Le volet reste ouvert pendant la préparation : les étapes arrivent là où le créateur a cliqué.
-    await page.getByRole('button', { name: 'Afficher sous-titres.srt' }).click();
-    assert.match(await page.locator('#tMontage ~ pre').innerText(), /-->/);
-    await page.locator('#tMontage').waitFor();
-    // Intercepter uniquement l'affichage dans le Finder. Le registre et sa validation sont réels.
-    await app.evaluate(({ shell }) => {
-      globalThis.selection = new Promise((resolve) => {
-        shell.showItemInFolder = resolve;
-      });
-    });
-    await page.getByRole('button', { name: /Montrer montage/ }).click();
-    const selected = await app.evaluate(() =>
-      Promise.race([globalThis.selection, new Promise((_, reject) => setTimeout(() => reject(new Error('Script non retrouvé')), 5000))]),
-    );
-    assert.ok(selected.endsWith(process.platform === 'win32' ? 'montage.bat' : 'montage.sh'), selected);
-    if (process.platform === 'darwin') {
-      await page.evaluate(() => {
-        navigator.clipboard.writeText = async (text) => {
-          window.command = text;
-        };
-      });
-      await page.getByText('Copier la commande de montage').click();
-      await page.waitForFunction(() => window.command, null, { timeout: 3000 });
-      assert.equal(await page.evaluate(() => window.command), `bash '${selected}'`);
-    }
-    assert.equal(
-      await page.locator('section[aria-label="Montage manuel"] ol li').count(),
-      3,
-      'les consignes sont visibles une fois les fichiers prêts',
-    );
+    // Les scripts de secours partent avec la copie des fichiers : plus d’écran, mais toujours un dossier qui se remonte sans ClipClap.
+    await page.getByRole('button', { name: 'Copier les images et vidéos' }).click();
+    await page.getByText('Images, vidéos, sous-titres et script de montage copiés dans le dossier du film').first().waitFor();
   } catch (error) {
     console.error('Fichiers reçus', await readdir(downloads, { recursive: true }));
     throw error;

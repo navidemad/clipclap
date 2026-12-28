@@ -145,7 +145,7 @@ Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si
 
 ## Pour assembler le film sur ton ordinateur
 
-1. Quand toutes les vidéos sont prêtes, vérifie les alertes et les sous-titres. Le MP4 garde le son des scènes : ajoute la musique dans TikTok à la publication.
+1. Quand toutes les vidéos sont prêtes, vérifie les alertes et les sous-titres. Le MP4 garde le son des scènes : la musique se choisit après l’export et s’ajoute dans TikTok.
 2. Clique sur **Créer le MP4**. ClipClap utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
 3. Clique sur **Regarder le film** pour le contrôler, puis sur **Montrer le fichier** pour retrouver le MP4. Tu peux lancer **Recréer le MP4** après une correction.
 
@@ -161,21 +161,20 @@ ClipClap utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, s
 
 ### Utiliser un script de montage
 
-Pour assembler le film séparément, utilise **Préparer le montage**. Les scripts ont besoin de FFmpeg et de ffprobe sur l’ordinateur qui les exécute.
+ClipClap crée le film lui-même. Pour le remonter ailleurs, ouvre **Publication sur TikTok**, puis clique sur **Copier les images et vidéos** : le dossier du film reçoit aussi les sous-titres, `montage.sh` pour Mac et `montage.bat` pour Windows. Les scripts ont besoin de FFmpeg et de ffprobe sur l’ordinateur qui les exécute.
 
+- **Mac** — ouvre le Terminal, tape `bash` suivi d’un espace, glisse `montage.sh` dans la fenêtre, puis appuie sur Entrée.
 - **Windows** — dans le terminal, lance `winget install Gyan.FFmpeg`. Dans le dossier du film, double-clique ensuite sur `montage.bat`.
 
-Prépare à nouveau le montage après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 1 080 × 1 920 à 30 images par seconde. Il coupe aussi les blancs avant et après les voix, dans les scènes de dialogue. Pour garder les vidéos entières, décoche **Couper les blancs au début et à la fin des scènes** : à l’étape Montage, clique sur **Modifier** à côté de **Sous-titres et coupe**. Prévois de la place pour les copies temporaires.
+Copie à nouveau les fichiers après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 1 080 × 1 920 à 30 images par seconde. Il coupe aussi les blancs avant et après les voix, dans les scènes de dialogue. Pour garder les vidéos entières, décoche **Couper les blancs au début et à la fin des scènes** : à l’étape Montage, clique sur **Modifier** à côté de **Sous-titres et coupe**. Prévois de la place pour les copies temporaires.
 
 Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg avec libass. Si le script produit `film-sous-titres-separes.mp4`, tu peux aussi importer `sous-titres.srt` dans ton logiciel de montage.
-
-Si tu utilises le dossier Téléchargements, le studio peut te montrer le script dans son dossier. Dans ce cas, double-clique sur le fichier **montage.bat** sélectionné. Si tu as choisi un autre dossier dans les réglages du studio, suis les étapes manuelles ci-dessus.
 
 </details>
 
 ## Sauvegarder un film ou le transférer
 
-Dans **Export**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
+Une fois le MP4 créé, ouvre **Publication sur TikTok** et clique sur **Sauvegarder le projet (.studio)** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
 
 Ouvre **Réglages**, puis **Sauvegarde**. Dans **Importer un film ou un scénario IA**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
 

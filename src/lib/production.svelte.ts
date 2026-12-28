@@ -2475,7 +2475,6 @@ class Production {
         }
         const windows = await dl(BAT, 'montage.bat');
         const mac = await dl(SH, 'montage.sh');
-        // La suite se passe hors du studio : la marche à suivre reste affichée, un message éphémère ne suffit pas
         show('Enregistrement du dossier de montage dans le projet');
         const next = $state.snapshot(this.state);
         next.clipSeconds = clipSeconds;
@@ -2484,7 +2483,7 @@ class Production {
         next.exportFolder = `${target.dir?.name ?? `Téléchargements/${target.root}`}/${target.folder}`;
         await put('state', this.pkg.id, next);
         this.state = next;
-        toast('Fichiers de montage prêts : la marche à suivre est affichée en bas de la page');
+        toast('Images, vidéos, sous-titres et script de montage copiés dans le dossier du film');
         this.logFilm('Montage préparé : sous-titres, montage.bat (Windows) et montage.sh (Mac)');
       } catch (error) {
         this.montageError = `${live.stage} · ${errText(error)}`;

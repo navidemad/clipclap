@@ -237,7 +237,7 @@ function historiqueDemo(ids) {
           return { erreur: 'Aucun réseau local trouvé. Connecte cet ordinateur au même Wi-Fi que ton téléphone, puis réessaie.' };
         return {
           adresse: 'http://192.168.1.24:52011/exemple-sans-serveur/',
-          expire: Date.now() + (etat === 'expire' ? 0 : 15 * 60000),
+          expire: Date.now() + (etat === 'expire' ? 0 : 30 * 60000),
           miniature: true,
           texte: etat === 'complet',
           ...(etat === 'complet' && {

@@ -1,4 +1,5 @@
 <script lang="ts">
+import FolderOpen from '@lucide/svelte/icons/folder-open';
 import type { Snippet } from 'svelte';
 import type { Film } from '@/lib/platform/montage';
 import { durationLabel } from '@/lib/text';
@@ -28,7 +29,7 @@ async function montrer() {
       <video hidden preload="metadata" src={'/films/' + film.jeton} onloadedmetadata={({ currentTarget: v }) => { lu = { jeton: film.jeton, secondes: v.duration, largeur: v.videoWidth, hauteur: v.videoHeight }; }}></video>
     </div>
     {@render children?.()}
-    <Button size="sm" onclick={montrer}>Montrer le fichier</Button>
+    <Button size="sm" onclick={montrer}><FolderOpen size={16} aria-hidden="true" />Montrer le fichier</Button>
   </div>
   {#if introuvable}<p role="alert" class="text-sm text-danger">Film introuvable. Relance le montage.</p>{/if}
   {#if film.mode === 'separes'}<p class="text-sm text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
