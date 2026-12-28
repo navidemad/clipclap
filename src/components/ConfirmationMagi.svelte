@@ -5,7 +5,7 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import { untrack } from 'svelte';
 import { prixAffiche, prixDollars } from '@/lib/bilan';
-import { prixExact } from '@/lib/estimation';
+import { prixExact, RISQUES_LOT } from '@/lib/estimation';
 import { log } from '@/lib/feedback.svelte';
 import { cause } from '@/lib/platform/electron';
 import { montants, type PrixConfirmes, prixMinimum } from '@/lib/platform/travaux';
@@ -25,14 +25,6 @@ const enAttente = $derived(demande?.taches.some((j) => production.st(j).pendingR
 const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
 const nombre = $derived(demande?.taches.length ?? 0);
 const choix = [1, 2, 3, 4] as const;
-// Ce qu’on risque, en une ligne. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
-// qui déçoit, autant de vidéos que le nombre choisi sont déjà parties.
-const risques = {
-  1: 'Le plus long. Si une scène te déçoit, une seule autre vidéo est déjà payée.',
-  2: 'Plus rapide. Si une scène te déçoit, deux autres vidéos peuvent déjà être payées.',
-  3: 'Si une scène te déçoit, trois autres vidéos peuvent déjà être payées.',
-  4: 'Si une scène te déçoit, quatre autres vidéos peuvent déjà être payées.',
-} as const;
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
 const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches, prix?.decors) : 1);
@@ -122,9 +114,12 @@ async function chiffrer() {
     log(`Prix ${siteName(pour.moteur)} : ${erreur}`, true);
   }
 }
+// À part du calcul : il repart à chaque changement du film, et rouvrait la fenêtre qui venait d’être fermée par « Payer ».
+$effect(() => {
+  if (demande) dialog?.showModal();
+});
 $effect(() => {
   if (!demande) return;
-  dialog?.showModal();
   void chiffrer();
   return () => {
     controle++;
@@ -140,6 +135,13 @@ function choisirDecor(id: string, accord: string, actif: boolean) {
   }
   relu = false;
 }
+// Le navigateur annonce la fermeture après coup : une autre demande a pu ouvrir la fenêtre entre-temps.
+function fermee() {
+  if (dialog?.open) return;
+  if (ecriture) production.arreterMagi();
+  corrigee = undefined;
+  production.aConfirmer = undefined;
+}
 function confirmer() {
   if (!autorise) return;
   const lancer = demande?.lancer;
@@ -150,7 +152,7 @@ function confirmer() {
 }
 </script>
 
-<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={() => { if (ecriture) production.arreterMagi(); corrigee = undefined; production.aConfirmer = undefined; }}>
+<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={fermee}>
   <div class="grid gap-4 text-sm">
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
@@ -205,7 +207,7 @@ function confirmer() {
             {#if prix.simultanees === 4}
               La quatrième place est réservée aux scènes les moins chères du lot ({prixDollars(prixMinimum(prix))} par scène).
             {/if}
-            {risques[prix.simultanees ?? 1]}
+            {RISQUES_LOT[prix.simultanees ?? 1]}
           </p>
         </div>
       {/if}

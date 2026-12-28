@@ -10,7 +10,7 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await seedImages(page, { validees: true });
   // Les deux IA ne trouvent rien : seules les mesures de l’app signalent des vidéos trop courtes et sans son.
   await page.evaluate(() => {
-    window.simuler = ({ text }, reply) => {
+    window.relireImages = window.simuler = ({ text }, reply) => {
       const json = text.slice(text.lastIndexOf('\n{') + 1);
       const relus = json.includes('"a_relire"') ? JSON.parse(json).a_relire : undefined;
       const avis = relus?.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' }));
@@ -173,7 +173,7 @@ test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien
   // `localiser` : le modèle d’écoute est injoignable, la réponse des deux IA est simulée.
   const simuler = () => {
     window.demandes = [];
-    window.simuler = ({ agent, text, images }, reply) => {
+    window.relireImages = window.simuler = ({ agent, text, images }, reply) => {
       window.demandes.push(agent);
       const json = text.slice(text.lastIndexOf('\n{') + 1);
       if (json.includes('"a_relire"')) {

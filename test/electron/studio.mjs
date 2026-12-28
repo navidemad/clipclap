@@ -104,7 +104,8 @@ test('les essais occupent tout l’écran de la machine sans montrer la fenêtre
       return { zone: screen.getPrimaryDisplay().workArea, contenu: w.getContentBounds(), cadre: w.getBounds() };
     });
     // Comparer le contenu : sous Windows, les bordures d’une fenêtre agrandie sortent de l’écran.
-    assert.equal(contenu.width, Math.max(zone.width, 1180));
+    // La largeur minimale de 1180 compte ces bordures : un poste Windows de la CI, large de 1024, garde 1164 de contenu.
+    assert.equal(contenu.width, Math.max(zone.width, 1180 - (cadre.width - contenu.width)));
     assert.ok(cadre.height >= zone.height, 'la hauteur suit l’écran, barre des tâches ou Dock déduits');
     assert.equal(await page.evaluate(() => innerWidth), contenu.width);
     await verifierDiscretion(app, 1);
