@@ -89,13 +89,15 @@ test('avant tout clic, une image dit ce que coûte une nouvelle version et ce qu
   const texte = () => fiche().textContent.replace(/\s+/g, ' ');
   expect(texte()).toMatch(/Refaire ou Corriger avec l’IA · 1 génération sur ChatGPT/);
   expect(texte()).toMatch(/Si tu changes cette image · Le film perdra aussi .*vidéo.*dans les prises/);
-  production.ready = Object.fromEntries(Object.entries(production.ready).filter(([k]) => !k.startsWith('video:')));
-  await tick();
-  // Rien n’en dépend encore : l’avertissement n’a plus lieu d’être.
+  // Rien n’en dépend : l’avertissement n’a pas lieu d’être.
+  vi.spyOn(production, 'suites').mockReturnValue(undefined);
+  await unmount(app);
+  target.remove();
+  film();
+  await ouvrir(5);
   expect(texte()).not.toContain('Si tu changes cette image');
 });
 
-// Remarque d’un créateur : avec de la place, un menu « … » coûte un clic pour rien.
 test('à côté d’un grand visuel, chaque action est un bouton visible et aucun menu ne la cache', async () => {
   film();
   await ouvrir(5);
