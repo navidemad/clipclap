@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { directions } from '../src/lib/adaptation';
+import { tons as proposes } from '../src/lib/adaptation';
 import { characterStyle } from '../src/lib/characterStyles';
 import { conseiller, suivreConseil, tempsDeParole } from '../src/lib/recommandation';
 
@@ -50,8 +50,16 @@ test('la durée conseillée suit la vidéo, sinon le temps de lecture des dialog
   expect(format(0, 'mot '.repeat(20))).toBeUndefined();
 });
 
-test('une source en plusieurs parties propose une fin ouverte', () => {
-  expect(tons(conseiller({ legende: 'La revanche, partie 3 #drama' }))).toContain('suite');
+test('une source en plusieurs parties conseille « À suivre », sauf dans un épisode qui finit déjà ainsi', () => {
+  const c = conseiller({ legende: 'La revanche, partie 3 #drama' });
+  expect(c.fin).toContain('série');
+  expect(c.tons).toEqual([]);
+  expect(conseiller({ idee: 'La revanche, partie 3', serie: true }).fin).toBeUndefined();
+});
+
+// Le metaprompt prévoit déjà un retournement : le conseiller en plus en empilerait deux.
+test('un secret dans l’histoire ne fait plus conseiller un retournement', () => {
+  expect(tons(conseiller({ idee: 'Il cache un secret. Elle découvre la vérité dans une lettre secrète.' }))).toEqual([]);
 });
 
 test('chaque conseil mène à un style et à un ton qui existent', () => {
@@ -66,20 +74,23 @@ test('chaque conseil mène à un style et à un ton qui existent', () => {
   ])
     expect(characterStyle(conseiller({ idee: mots }).personnage?.styleId), mots).toBeTruthy();
   const c = conseiller({ idee: 'secret caché, menti trahi, blague drôle, partie 2' });
-  for (const id of tons(c)) expect(directions.some((d) => d.id === id)).toBe(true);
-  expect(tons(c)).toHaveLength(4);
+  // Un ton conseillé que l’écran ne montre pas se garderait en un clic sans que le créateur le voie.
+  for (const id of tons(c)) expect(proposes.some((d) => d.id === id)).toBe(true);
+  expect(tons(c)).toHaveLength(2);
 });
 
 // « Garder le conseil » est l’action principale de l’écran : elle ne doit jamais défaire un choix du créateur.
 test('suivre le conseil ajoute ce qui manque et n’écrase aucun choix déjà fait', () => {
-  const conseil = { tons: [{ id: 'drama' }, { id: 'twist' }], duree: { format: 'longue' } };
+  const conseil = { tons: [{ id: 'drama' }, { id: 'humour' }], fin: 'Partie 2', duree: { format: 'longue' } };
   expect(suivreConseil('duree', conseil, { options: ['drama'] })).toEqual({ options: ['drama', 'longue'] });
   expect(suivreConseil('duree', { tons: [], duree: { format: 65 } }, { options: [] })).toEqual({ options: [], cible: 65 });
-  expect(suivreConseil('ton', conseil, { options: ['longue'], cible: undefined }).options).toEqual(['longue', 'drama', 'twist']);
+  expect(suivreConseil('ton', conseil, { options: ['longue'], cible: undefined }).options).toEqual(['longue', 'drama', 'humour', 'suite']);
   // Une durée ou un ton déjà choisis, un conseil déjà en place, un autre écran : rien à proposer.
   for (const reglages of [{ options: [], cible: 45 }, { options: ['courte'] }, { options: ['longue'] }])
     expect(suivreConseil('duree', conseil, reglages)).toBeUndefined();
-  expect(suivreConseil('ton', conseil, { options: ['humour'] })).toBeUndefined();
+  expect(suivreConseil('ton', { tons: [], fin: 'Partie 2' }, { options: [] }).options).toEqual(['suite']);
+  // Le ton d’un ancien brouillon et une fin déjà choisie comptent aussi comme une réponse.
+  for (const option of ['humour', 'twist', 'suite']) expect(suivreConseil('ton', conseil, { options: [option] })).toBeUndefined();
   expect(suivreConseil('duree', { tons: [], duree: { format: 'auto' } }, { options: [] })).toBeUndefined();
   expect(suivreConseil('ambiance', conseil, { options: [] })).toBeUndefined();
 });

@@ -7,7 +7,7 @@ import BibleSerie from './BibleSerie.svelte';
 import RetoursTikTok from './RetoursTikTok.svelte';
 
 // L’idée de départ, ou la suite d’une série avec sa bible et ses références.
-let { chat, writer }: { chat: boolean; writer: string } = $props();
+let { chat }: { chat: boolean } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const verrou = $derived(chat || dis);
@@ -29,14 +29,14 @@ const exemples = [
     <section class="{card} grid gap-bloc" aria-label="Suite de la série">
       <BibleSerie bible={D.bible} locked={verrou} />
       {#if D.visuels?.length}
-        <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom et l’affiche de la série sont reprises dans le film." disabled={verrou} bind:checked={draft.d.useFrames} onchange={() => void save()} />
+        <Switch label="Reprendre les images de l’épisode précédent" description="L’IA reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom et l’affiche de la série sont reprises dans le film." disabled={verrou} bind:checked={draft.d.useFrames} onchange={() => void save()} />
         <div class="flex flex-wrap gap-2">
           {#each D.visuels as v (v)}
             <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.affiche !== undefined ? 'Affiche de la série' : (v.nom ?? 'Dernier plan')}</figcaption></figure>
           {/each}
         </div>
       {/if}
-      <RetoursTikTok locked={verrou} {writer} onchange={() => void save()} />
+      <RetoursTikTok locked={verrou} onchange={() => void save()} />
     </section>
   {:else if !verrou}
     <section class="grid gap-bloc" aria-labelledby="tExemples">

@@ -4,7 +4,7 @@ import { hint } from '../ui';
 import Switch from '../ui/Switch.svelte';
 
 // Ce que les épisodes publiés apprennent à celui-ci. Le créateur le lit avant l'IA, et peut l'écarter.
-let { locked, writer, onchange }: { locked: boolean; writer: string; onchange: () => void } = $props();
+let { locked, onchange }: { locked: boolean; onchange: () => void } = $props();
 const retours = $derived(draft.retours);
 function regler(actif: boolean) {
   if (actif) delete draft.d.sansRetours;
@@ -16,7 +16,7 @@ function regler(actif: boolean) {
 <!-- Une fois la demande partie, un nouveau relevé montrerait des chiffres que l’IA n’a pas reçus. -->
 {#if retours.length && !draft.d.turns.length}
   <div class="grid gap-bloc border-t border-border-subtle pt-bloc text-sm">
-    <Switch label="Tenir compte de tes chiffres TikTok" description="{writer} reçoit les résultats et les pistes ci-dessous avec ton idée. Ton idée passe toujours avant." disabled={locked}
+    <Switch label="Tenir compte de tes chiffres TikTok" description="L’IA reçoit les résultats et les pistes ci-dessous avec ton idée. Ton idée passe toujours avant." disabled={locked}
       checked={!draft.d.sansRetours} onchange={regler} />
     {#if !draft.d.sansRetours}
       {#each retours as r (r)}

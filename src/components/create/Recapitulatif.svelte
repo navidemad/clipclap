@@ -8,8 +8,8 @@ import { durationLabel } from '@/lib/text';
 import Button from '../ui/Button.svelte';
 
 // Les choix faits, dans l’ordre des écrans, une ligne chacun. En colonne étroite à côté de la proposition.
-let { writer, etroit = false, onmodifier }: { writer: string; etroit?: boolean; onmodifier: (e: Ecran) => void } = $props();
-const choix = $derived(choixDe(draft.d, writer, draft.retours));
+let { etroit = false, onmodifier }: { etroit?: boolean; onmodifier: (e: Ecran) => void } = $props();
+const choix = $derived(choixDe(draft.d, draft.retours));
 const retirer = (quoi: Retrait) => draft.retirer(quoi).catch(() => reportIssue('Réglage non retiré. Vérifie l’espace libre et réessaie.'));
 </script>
 

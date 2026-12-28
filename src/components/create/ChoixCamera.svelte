@@ -3,7 +3,7 @@ import { type Camera, cameras, exemplesCamera } from '@/lib/camera';
 import Vignette from './Vignette.svelte';
 
 // Le mouvement de caméra du film, montré par trois instants du même plan.
-let { value, writer, busy, onchoisir }: { value?: Camera; writer: string; busy?: string; onchoisir: (camera?: Camera) => void } = $props();
+let { value, busy, onchoisir }: { value?: Camera; busy?: string; onchoisir: (camera?: Camera) => void } = $props();
 </script>
 
 {#snippet plans(cadres: readonly string[])}
@@ -15,7 +15,7 @@ let { value, writer, busy, onchoisir }: { value?: Camera; writer: string; busy?:
 {/snippet}
 
 <div class="grid grid-cols-4 gap-bloc" role="group" aria-label="Caméra">
-  <Vignette titre="Automatique" detail="{writer} adapte le cadre au rythme de chaque scène." choisi={!value} conseil="Une dispute et un aveu ne se filment pas pareil." {busy} onclick={() => onchoisir(undefined)}>
+  <Vignette titre="Automatique" detail="L’IA adapte le cadre au rythme de chaque scène." choisi={!value} conseil="Une dispute et un aveu ne se filment pas pareil." {busy} onclick={() => onchoisir(undefined)}>
     {#snippet visuel()}{@render plans([exemplesCamera.Stable.cadres[0], exemplesCamera['Cinéma'].cadres[1], exemplesCamera.Dynamique.cadres[2]])}{/snippet}
   </Vignette>
   {#each cameras as camera (camera)}

@@ -125,7 +125,7 @@ const attente = $derived(
 const occupe = $derived(dis ? draft.status || 'Opération en cours' : undefined);
 const conseil = $derived(
   original
-    ? conseiller({ idee: D.idea })
+    ? conseiller({ idee: D.idea, serie: !!D.bible })
     : conseiller({ dialogues: draft.translation?.lines.join('\n') ?? D.transcript, legende: D.desc, duree: D.duration }),
 );
 const enregistrer = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
@@ -157,7 +157,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   <section class="grid gap-cartes" aria-labelledby="tHero">
     <div class="grid gap-2">
       <h2 id="tHero" class="text-xl font-semibold">D’où part ton film ?</h2>
-      <p class="text-fg-muted">Choisis ce que tu as sous la main. {writer} imagine ensuite les personnages et l’histoire avec toi.</p>
+      <p class="text-fg-muted">Choisis ce que tu as sous la main. L’IA imagine ensuite les personnages et l’histoire avec toi.</p>
     </div>
     {#if dis}<p role="status" class="font-semibold text-info">{draft.status}</p>{/if}
     <PointDepart busy={occupe} onchoisir={(d) => { draft.partirDe(d); void placer(); }}
@@ -186,17 +186,17 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   </StepHead>
 
   {#if ecran === 'source'}
-    {#if original}<EtapeIdee {chat} {writer} />{:else}<EtapeSource {chat} {writingStatus} {modelSize} />{/if}
+    {#if original}<EtapeIdee {chat} />{:else}<EtapeSource {chat} {writingStatus} {modelSize} />{/if}
   {:else if ecran === 'personnages'}
     <Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} conseil={conseil.personnage} busy={occupe} onchange={enregistrer} />
   {:else if ecran === 'ambiance'}
-    <ChoixAmbiance value={D.regie?.ambiance} {writer} busy={occupe} onchoisir={(ambiance) => saveStyle({ ambiance })} />
+    <ChoixAmbiance value={D.regie?.ambiance} busy={occupe} onchoisir={(ambiance) => saveStyle({ ambiance })} />
   {:else if ecran === 'camera'}
-    <ChoixCamera value={D.regie?.camera} {writer} busy={occupe} onchoisir={(camera) => saveStyle({ camera })} />
+    <ChoixCamera value={D.regie?.camera} busy={occupe} onchoisir={(camera) => saveStyle({ camera })} />
   {:else if ecran === 'duree'}
     <ChoixDuree bind:options={draft.d.options} bind:cible={draft.d.cible} longues={scenesLongues()} moteur={siteName(settings.moteurVideo)} conseil={conseil.duree} busy={occupe} onchange={changer} />
   {:else if ecran === 'ton'}
-    <ChoixTon bind:options={draft.d.options} libre={tonLibre(D)} conseils={conseil.tons} busy={occupe} onchange={changer} />
+    <ChoixTon bind:options={draft.d.options} libre={tonLibre(D)} conseils={conseil.tons} conseilFin={conseil.fin} idee={original} serie={!!D.bible} busy={occupe} onchange={changer} />
   {:else if ecran === 'demande'}
     <EtapeDemande {chat} {writer} {writingStatus} onmodifier={aller} />
   {:else}
@@ -209,7 +209,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <aside class="sticky top-sous-bandeau {card} grid gap-bloc" aria-labelledby="tChoix">
         <h2 id="tChoix" class="text-lg font-semibold">Ta demande</h2>
         {#if chat}<p class="text-sm text-fg-muted">Un choix modifié compte à la prochaine demande envoyée à {writer}.</p>{/if}
-        <Recapitulatif {writer} etroit onmodifier={aller} />
+        <Recapitulatif etroit onmodifier={aller} />
       </aside>
     </div>
   {/if}

@@ -16,7 +16,7 @@ const busy = $derived(draft.busy ? draft.status || 'Opération en cours' : undef
 const facons = $derived(
   D.idea != null
     ? [
-        { libre: false, titre: 'Développer mon idée', detail: `${writer} propose directement les personnages et le déroulé.` },
+        { libre: false, titre: 'Développer mon idée', detail: 'L’IA propose directement les personnages et le déroulé.' },
         { libre: true, titre: 'Explorer trois pistes', detail: 'Choisis une piste avant de détailler les scènes.' },
       ]
     : [
@@ -31,7 +31,7 @@ function choisir(libre: boolean) {
 </script>
 
 <section class="{card} grid max-w-[960px] gap-bloc" aria-label="Ta demande">
-  <Recapitulatif {writer} {onmodifier} />
+  <Recapitulatif {onmodifier} />
   <div class="flex items-center gap-bloc border-t border-border-subtle pt-bloc">
     <p id="tFacon" class="w-32 shrink-0 text-xs text-fg-muted">Façon de faire</p>
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">

@@ -78,7 +78,7 @@ test('la consigne de la source parle de ce que le créateur a apporté', () => {
 });
 
 test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
-  const valeurs = (d) => Object.fromEntries(choixDe({ ...vide, ...d }, 'Claude').map((c) => [c.nom, c.valeur]));
+  const valeurs = (d) => Object.fromEntries(choixDe({ ...vide, ...d }).map((c) => [c.nom, c.valeur]));
   expect(valeurs({ transcript: 'Une clé' })).toEqual({
     Source: 'Tes dialogues',
     Personnages: 'Fruits humanoïdes',
@@ -86,6 +86,7 @@ test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
     Caméra: 'Automatique',
     Durée: 'Automatique · 70 à 80 s',
     Ton: 'Fidèle à la source',
+    Fin: 'Histoire complète',
   });
   const choisi = valeurs({ idea: 'Un match', ctype: 'parfum', options: ['twist', 'longue'], regie: { roles: [], ambiance: 'Suspense' } });
   expect(choisi).toMatchObject({
@@ -93,13 +94,34 @@ test('la demande dit ce que l’app fera d’un choix laissé libre', () => {
     Personnages: 'parfum',
     Ambiance: 'Suspense',
     Durée: 'Version longue · 90 à 110 s',
+    // Ce ton n’est plus proposé, mais il part encore : la demande le montre, et « Modifier » mène à l’écran qui le retire.
     Ton: 'Gros retournement final',
   });
 });
 
+// Le metaprompt impose un cliffhanger à une suite ou à une série : annoncer une fin fermée ferait promettre ce que l’IA n’écrira pas.
+test('la demande annonce la fin que l’IA écrira, à part du ton', () => {
+  const fin = (d) => choixDe({ ...vide, ...d }).find((c) => c.nom === 'Fin');
+  expect(fin({ options: ['humour', 'suite'] })).toEqual({ ecran: 'ton', nom: 'Fin', valeur: 'À suivre' });
+  expect(choixDe({ ...vide, options: ['humour', 'suite'] }).find((c) => c.nom === 'Ton').valeur).toBe('Avec de l’humour');
+  expect(fin({ transcript: 'Une clé' }).detail).toMatch(/source finit en suspens/);
+  expect(fin({ idea: 'Un match' }).detail).toMatch(/idée annonce une suite/);
+  // Rien à choisir dans un épisode : ni « Histoire complète », ni bouton qui mènerait à un écran sans réglage.
+  expect(fin({ idea: 'La suite', bible })).toMatchObject({ valeur: 'À suivre', detail: expect.stringMatching(/épisode/) });
+  expect(fin({ idea: 'La suite', bible }).ecran).toBeUndefined();
+  expect(enTete('ton', { depart: 'idee', video: false, writer: 'Claude', serie: true }).title).not.toContain('fin');
+});
+
+// Le nom du service ne sert que là où la demande part vers lui : avant, il fait croire que l’app travaille déjà.
+test('avant l’envoi, un choix automatique parle de l’IA sans la nommer', () => {
+  expect(JSON.stringify(choixDe({ ...vide, transcript: 'Une clé' }))).toContain('L’IA');
+  const noms = ecrans.filter((e) => e !== 'demande').map((e) => enTete(e, { depart: 'lien', video: false, writer: 'Claude' }));
+  expect(JSON.stringify(noms)).not.toContain('Claude');
+});
+
 // Ces réglages n’ont plus d’écran. Ils partent encore avec la demande : les taire ferait écrire l’IA sur des consignes que le créateur ne voit pas.
 test('un ancien réglage sans écran se lit dans la demande et peut s’y retirer', () => {
-  const retirables = (d) => choixDe({ ...vide, transcript: 'Une clé', ...d }, 'Claude').filter((c) => c.retrait);
+  const retirables = (d) => choixDe({ ...vide, transcript: 'Une clé', ...d }).filter((c) => c.retrait);
   expect(retirables({})).toEqual([]);
   const role = { nom: 'Le juge', styleId: 'humains-comedie', accent: 'Québécois', debit: 'Posé' };
   const [roles, precision, radar] = retirables({
@@ -115,7 +137,7 @@ test('un ancien réglage sans écran se lit dans la demande et peut s’y retire
 
 test('les chiffres TikTok se lisent avant l’envoi, puis la demande dit seulement s’ils sont partis', () => {
   const retour = { episode: 2, comparees: 5, mesures: [], garder: ['Garde ce ton.'], essayer: ['Ouvre plus vite.'] };
-  const ligne = (d) => choixDe({ ...vide, idea: 'La suite', ...d }, 'Claude', [retour]).find((c) => c.nom === 'Chiffres TikTok');
+  const ligne = (d) => choixDe({ ...vide, idea: 'La suite', ...d }, [retour]).find((c) => c.nom === 'Chiffres TikTok');
   expect(ligne({})).toMatchObject({ valeur: 'Épisode 2', detail: 'Garde ce ton. Ouvre plus vite.', ecran: 'source' });
   expect(ligne({ sansRetours: true })).toBeUndefined();
   // Un relevé reçu après l’envoi change les pistes : les afficher ferait croire que l’IA les a reçues.
