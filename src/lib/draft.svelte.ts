@@ -10,6 +10,7 @@ import { acp } from './acp';
 import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
+import { chronoEcriture, type MesureEcriture } from './chronoEcriture';
 import type { Depart, Ecran, Retrait } from './creation';
 import { attendreEcritures, commit, get, projectNameKey, put, type StudioRow } from './db';
 import { log, reportIssue, toast } from './feedback.svelte';
@@ -39,8 +40,8 @@ export interface Turn {
   text: string;
   html?: string;
   cut?: boolean;
-  // Mesures locales des réponses au package. L’historique envoyé ne reprend que who et text.
-  ecriture?: { dureeMs: number; premierFragmentMs?: number; caracteresRecus: number; compact: boolean };
+  // Mesures locales. L’historique envoyé ne reprend que who et text.
+  ecriture?: MesureEcriture;
   characterType?: string;
 }
 export interface Draft {
@@ -905,17 +906,27 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       .replace(/\n— /g, '\n\n— ');
   }
   private async send(
-    { writer, agent, writing }: WritingTask,
+    task: WritingTask,
     text: string,
     profil: ProfilEcriture,
     {
+      chrono,
       fresh,
       longues,
       progress,
       redaction,
-    }: { redaction?: Redaction; fresh?: boolean; longues?: boolean; progress?: WritingProgress['package'] } = {},
+    }: {
+      chrono?: ReturnType<typeof chronoEcriture>;
+      redaction?: Redaction;
+      fresh?: boolean;
+      longues?: boolean;
+      progress?: WritingProgress['package'];
+    } = {},
   ) {
     this.checkStop();
+    const { writer } = task;
+    const etape = profil === 'concepts' ? 'Pistes' : fresh || this.d.phase === 'concepts' ? 'Adaptation' : 'Modification';
+    const demander = chrono ?? chronoEcriture(etape, fresh ? undefined : this.d.turns.at(-1));
     this.live = { writer, since: this.live?.since ?? Date.now(), phase: 'connecting', text: '', package: progress };
     const live = this.live;
     const concepts = profil === 'concepts';
@@ -939,23 +950,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       .join('\n\n');
     this.writingRequest = new AbortController();
     const images = frames?.map((f) => f.data) ?? this.refsSerie.map((v) => v.data);
-    let premierFragmentMs: number | undefined;
-    const debut = performance.now();
-    const { data, cut } = await acp(
-      agent,
-      { writing, text: message, images },
-      {
-        signal: this.writingRequest.signal,
-        started: (stream) => {
-          live.phase = stream ? 'waiting' : 'legacy';
-        },
-        part: (part) => {
-          if (redaction && part && live.phase === 'waiting') premierFragmentMs ??= Math.round(performance.now() - debut);
-          live.text += part;
-        },
-      },
-    );
-    const dureeMs = Math.round(performance.now() - debut);
+    const { data, cut, mesure, terminer } = await demander(task, message, images, this.writingRequest.signal, live);
     this.checkStop();
     if (!fresh && !concepts && this.d.phase === 'concepts' && (cut || !data.trim() || parseConcepts(data).length)) {
       throw new Error('Adaptation incomplète. Choisis à nouveau ton concept pour obtenir les scènes.');
@@ -972,14 +967,11 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     this.d.phase = concepts ? 'concepts' : 'chat';
     this.d.pkgHtml = '';
     this.d.turns.push({ who: 'me', text, ...(fresh && { characterType: this.characterType }) });
-    const tour: Turn = { who: writer, ...res };
-    if (redaction) {
-      tour.ecriture = { dureeMs, caracteresRecus: [...data].length, compact: reponse !== data };
-      if (premierFragmentMs !== undefined) tour.ecriture.premierFragmentMs = premierFragmentMs;
-    }
-    this.d.turns.push(tour);
+    mesure.compact = reponse !== data;
+    this.d.turns.push({ who: writer, ...res, ecriture: mesure });
     await this.save();
     this.checkStop();
+    terminer(redaction ? undefined : this.d.turns.at(-1));
     return res;
   }
   async startAdaptation() {
@@ -995,7 +987,6 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
       const longues = scenesLongues();
       await this.send(task, this.firstMessage(longues), concepts ? 'concepts' : 'scenario', { fresh: true, longues });
-      log(`${writerName(writer)} a répondu à la demande ${concepts ? 'de concepts' : 'd’adaptation'}`);
     });
   }
   get concepts() {
@@ -1029,17 +1020,15 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const last = this.d.turns.at(-1);
     if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
     let options: Variantes | undefined;
-    const { writer, agent, writing } = writingTask('changeWriter');
-    await this.job(`${writerName(writer)} cherche trois accroches et trois fins…`, async () => {
+    const task = writingTask('changeWriter');
+    await this.job(`${writerName(task.writer)} cherche trois accroches et trois fins…`, async () => {
       this.writingRequest = new AbortController();
-      const { data, cut } = await acp(
-        agent,
-        { writing, text: variantesPrompt(last.text), images: [] },
-        { signal: this.writingRequest.signal },
-      );
+      const demander = chronoEcriture('Variantes', last);
+      const { data, cut, terminer } = await demander(task, variantesPrompt(last.text), [], this.writingRequest.signal);
       this.checkStop();
       options = cut ? undefined : lireVariantes(data);
       if (!options) throw new Error('Choix incomplets. Redemande des accroches et des fins.');
+      terminer(last);
     });
     return options;
   }
@@ -1052,18 +1041,20 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   async relire() {
     const last = this.d.turns.at(-1);
     if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
-    const { writer, agent, writing } = writingTask('changeWriter');
-    await this.job(`${writerName(writer)} relit ton histoire…`, async () => {
+    const task = writingTask('changeWriter');
+    await this.job(`${writerName(task.writer)} relit ton histoire…`, async () => {
       this.writingRequest = new AbortController();
       const { signal } = this.writingRequest;
+      const demander = chronoEcriture('Relecture', last);
       const consigne = await fetch('/prompt-relecture-histoire.txt', { signal });
       if (!consigne.ok) throw new Error('Consigne de relecture introuvable. Redémarre ClipClap.');
       const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, this.d.changes);
-      const { data, cut } = await acp(agent, { writing, text, images: [] }, { signal });
+      const { data, cut, terminer } = await demander(task, text, [], signal);
       this.checkStop();
       const relecture = cut ? undefined : lireRelectureHistoire(data);
       if (!relecture) throw new Error('Relecture incomplète. Relance-la.');
       this.relue = { texte: last.text, relecture };
+      terminer(last);
     });
   }
   async askChange(t: string) {
@@ -1118,8 +1109,9 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   private async writePackage(task: WritingTask) {
     const { writer } = task;
     const premierTour = this.d.turns.length;
+    const chrono = chronoEcriture('Scénario', this.d.turns.at(-1));
     const redaction = { guide: (await metaprompt()).text, compact: false };
-    let res = await this.send(task, GEN_MSG, 'package', { redaction, progress: { total: 0 } });
+    let res = await this.send(task, GEN_MSG, 'package', { chrono, redaction, progress: { total: 0 } });
     let html = res.html;
     let retried = false;
     let last: string | null = null;
@@ -1137,13 +1129,13 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
         retried = true;
         redaction.compact = false;
         this.status = 'ClipClap redemande le scénario entier…';
-        res = await this.send(task, RETRY_MSG, 'package', { redaction, progress });
+        res = await this.send(task, RETRY_MSG, 'package', { chrono: chronoEcriture('Réécriture'), redaction, progress });
         html = res.html;
         continue;
       }
       last = progressKey(p);
       this.status = `${writerName(writer)} poursuit le scénario…`;
-      res = await this.send(task, SUITE_MSG, 'package', { redaction, progress });
+      res = await this.send(task, SUITE_MSG, 'package', { chrono: chronoEcriture('Suite'), redaction, progress });
       html += `\n${res.html}`;
     }
     // Compter aussi la réponse remplacée par une relance. La relecture et la reprise d’import sont hors de cette boucle.
