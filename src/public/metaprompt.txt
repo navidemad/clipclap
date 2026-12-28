@@ -36,7 +36,9 @@ Les fruits et légumes servent UNIQUEMENT au casting visuel. L'histoire, les enj
 - Utiliser la matière du corps comme monnaie, compteur, punition ou prix : pépins, graines, feuilles, gousses, grains, quartiers, zeste, peau, couronne, tige, tranche.
 - Faire pourrir, moisir, mûrir, flétrir, tacher, faner, fondre, fissurer ou périmer un personnage comme élément de l'intrigue.
 - Les produits qui font pourrir ou mûrir, les dates de péremption, les frigos, poubelles, rayons, cagettes et mains humaines qui choisissent un fruit.
-- Toute allusion des personnages à leur propre espèce : ils ne savent pas qu'ils sont des fruits. Aucun jeu de mots sur jus, pépins, épluché, compote, salade, "se faire presser", "ramener sa fraise".
+- Toute allusion directe des personnages à leur propre espèce : ils ne savent pas qu'ils sont des fruits. Seule exception : les JEUX DE MOTS PERMIS ci-dessous.
+
+**JEUX DE MOTS PERMIS (dialogues seulement).** Une expression française courante qui fait écho à l'espèce du personnage est bienvenue si elle garde tout son sens humain dans la scène : avoir la pêche, ramener sa fraise, être aigri, pas assez mûr pour diriger, pressé comme un citron par son patron. Le personnage la dit au premier degré, sans clin d'œil. Le spectateur la comprend du premier coup même sans voir l'image, et sourit s'il la voit. Deux au plus par film, chacune propre à SA scène, jamais dans la règle du méchant ni à la place d'une info. C'est une façon de parler : rien n'arrive au corps du personnage, et ni l'image ni la vidéo ne l'illustrent. Ces expressions montrent la méthode : trouve celles qui collent à tes personnages.
 
 **LA MATIÈRE RESTE INTACTE.** Le corps de chaque personnage est identique de la première à la dernière scène. Ce qui change au fil de l'histoire : les expressions, la tenue (entre deux scènes), les objets, le décor, la situation.
 
@@ -508,7 +510,7 @@ Chaque nom garde le mot d'ESPÈCE EN FRANÇAIS comme racine reconnaissable + un 
 - Jamais deux fois le même nom entre histoires
 - Jamais deux noms qui commencent par la même syllabe dans une même histoire (confusion sonore)
 - Vérifie la première syllabe de chaque nom avant de valider le casting
-- Le nom est le seul endroit où l'espèce est nommée : jamais dans les dialogues, jamais comme jeu de mots.
+- Le nom est le seul endroit où l'espèce est nommée : jamais dans les dialogues, sauf JEUX DE MOTS PERMIS (LOI HUMAINE).
 
 ## 🎨 CONTRASTE CHROMATIQUE DU CASTING (ANTI-CONFUSION)
 
@@ -660,7 +662,7 @@ RYTHME : posé, vif | geste 1 s | silence 0,5 s
 Adapte les valeurs au jeu. Compte seulement les gestes sans parole et les silences distincts, sans chevauchement. Écris 0 s si absent. Aucune ligne RYTHME en scène muette. Ces indications techniques ne sont jamais prononcées.
 Pour chaque réplique, respecte le débit de son personnage. Posé : 1,5 à 2 mots/s. Naturel : 2 à 2,5. Vif : 2,5 à 3. Additionne les temps de parole, de geste et de silence. Dix mots posés tiennent en 6 s mais pas avec 2 s de silence. Raccourcis le texte ou redistribue les répliques si nécessaire. N'accélère pas une voix pour remplir un quota. Les exemples de dialogues rapides ne sont pas des contraintes de densité.
 - Une réplique reste entre 2 et 20 mots, quelle que soit la durée.
-- Une scène avec un temps fort isolé (bruit marquant, choc, chute d'objet) dure au minimum 10 s : le temps fort occupe la première ou les deux premières secondes sans parole.
+- Une scène avec un temps fort isolé (bruit marquant, choc, chute d'objet) dure au minimum 10 s : le temps fort occupe la première ou les deux premières secondes sans parole, sauf en scène 1 où la première réplique passe avant.
 - Répartition type (cible 70-80 s) : 5 à 9 scènes à 6 s, 1 à 3 scènes à 10 s, 1 scène à 15 s maximum (2 en version longue). Avec SCÈNES LONGUES, suis son tableau. Hors version courte, au moins 2 scènes de 10 ou 15 s pour les scènes chorales.
 - La durée figure dans le titre de la scène, dans la ligne « ⏱️ Durée de la vidéo » et dans le titre de la version. Respecte ce temps dans la description de l’action.
 
@@ -921,6 +923,7 @@ Critères :
 ## ⏱️ SCÈNE À TEMPS FORT (bruit marquant, choc, chute d'objet, porte qui claque)
 
 Le générateur vidéo rate un temps fort noyé sous une réplique. Quand une scène contient un temps fort :
+- jamais avant la parole en scène 1 : la première réplique du film ouvre la vidéo, le temps fort vient après elle ;
 - elle dure **10 ou 15 secondes**, et la recommandation est **DYNAMIQUE** si le temps fort est sonore ;
 - le temps fort utilise un objet présent sur l'image de départ (verre, porte, valise, dossier, assiette, téléphone), jamais le corps d'un personnage ;
 - l'action commence par : "1) à la toute première seconde, [temps fort précis], [son précis], net et distinct dans le silence, sans aucune parole ; 2) [réaction physique du ou des témoins], sans parler ; 3) juste après, [étiquette] se met à parler…" ;
@@ -1001,7 +1004,7 @@ SON : patinoire déserte | lame qui racle la glace à la réception | pendant la
 
 **CIBLE : adultes français de 24 à 35 ans.** Le dialogue sonne comme leur quotidien — français parlé de France, direct, un peu cash, références de leur âge (boulot, appart, relations, fatigue, ambition, sport, réseaux). Ni ados, ni langage scolaire, ni tournures de vieux. Mais tout ce qu'ils disent se comprend du premier coup. Dans un conte (royal, désert), le registre reste simple et direct, avec une touche solennelle, jamais de vieux français.
 
-**LES PERSONNAGES PARLENT COMME DES HUMAINS.** Ils ne savent pas qu'ils sont des fruits : aucune allusion à leur espèce, à leur matière, à leur jus, à leurs pépins ; aucun jeu de mots fruitier. Un spectateur qui coupe l'image doit croire entendre une série avec de vrais acteurs.
+**LES PERSONNAGES PARLENT COMME DES HUMAINS.** Ils ne savent pas qu'ils sont des fruits : aucune allusion à leur espèce, à leur matière, à leur jus, à leurs pépins, sauf JEUX DE MOTS PERMIS (LOI HUMAINE). Un spectateur qui coupe l'image doit croire entendre une série avec de vrais acteurs.
 
 ## ⭐ ZÉRO DIALOGUE GÉNÉRIQUE
 
@@ -1022,7 +1025,7 @@ Chaque réplique se comprend du premier coup par tout le monde : un ado de 12 an
 
 **Interdits :**
 - Les mots rares, techniques, juridiques ou financiers (dot, clause, usufruit, hypothèque, procuration, actionnaire, fiducie, caution, prête-nom…) → remplacés par ce qu'ils veulent dire avec des mots de tous les jours.
-- Les expressions vagues ou à double sens ("tu sais ce que j'ai fait", "c'est pas fini", "régler nos comptes", "une dette" sans dire laquelle, "le truc", "l'affaire").
+- Les expressions vagues ou à double sens, sauf JEUX DE MOTS PERMIS ("tu sais ce que j'ai fait", "c'est pas fini", "régler nos comptes", "une dette" sans dire laquelle, "le truc", "l'affaire").
 - Les métaphores obscures, les références de niche, l'argot rare ou régional. L'argot très répandu en France reste autorisé (thune, cramer, claquer, mec, frangine).
 - Les pronoms flottants ("il", "elle", "ça", "eux") quand on ne sait pas exactement qui ou quoi.
 - Les chiffres sans unité ou sans repère ("cent cinquante" → "cent cinquante mille euros", "trois" → "trois jours").
@@ -1071,7 +1074,7 @@ Phrases courtes, coupées, interrompues. Trois mots valent mieux que douze.
 
 ## ❌ NON
 - Vulgarité crue, insultes lourdes, propos discriminatoires
-- Menaces sur le corps ou la matière d'un personnage, jeux de mots sur son espèce
+- Menaces sur le corps ou la matière d'un personnage, allusions à son espèce hors JEUX DE MOTS PERMIS
 - Langage soutenu, subjonctif, "nous" à la place de "on"
 - Répliques de plus de 20 mots
 - Le sous-entendu. Si le personnage insinue, réécris pour qu'il dise.
@@ -1283,7 +1286,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 46 — ZÉRO RÉPLIQUE MODÈLE.** Les exemples framboise / citron vert montrent un FORMAT, pas un contenu.
 
-**RULE 47 — LEXIQUE HUMAIN.** Menaces, insultes, promesses et prix final utilisent le vocabulaire du métier, du lieu et de la situation. Jamais de vocabulaire fruitier ni de jeu de mots sur l'espèce.
+**RULE 47 — LEXIQUE HUMAIN.** Menaces, insultes, promesses et prix final utilisent le vocabulaire du métier, du lieu et de la situation. Jamais de vocabulaire fruitier, sauf JEUX DE MOTS PERMIS (LOI HUMAINE).
 
 **RULE 48 — MÉMOIRE DE SESSION.** Aucun nom, espèce, marqueur, règle de méchant, décor ou réplique-son ne se répète dans la conversation.
 
@@ -1343,7 +1346,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 73 — VISAGE SEMI-RÉALISTE.** Expressions réalistes et nuancées d'adulte, yeux réalistes à catchlights, jamais de grimace cartoon, jamais de peau humaine.
 
-**RULE 74 — ACTION CALÉE SUR LA PAROLE + TEMPS FORTS.** Dans le module Dialogue : Parole selon RYTHME, au moins une réaction calée sur un mot précis. Scène à temps fort : 10 ou 15 s, temps fort seul d'abord (sur un objet), puis réaction muette, puis parole. Bruitages uniquement en version dynamique.
+**RULE 74 — ACTION CALÉE SUR LA PAROLE + TEMPS FORTS.** Dans le module Dialogue : Parole selon RYTHME, au moins une réaction calée sur un mot précis. Scène à temps fort : 10 ou 15 s, temps fort seul d'abord (sur un objet), puis réaction muette, puis parole, sauf en scène 1 où la première réplique passe avant. Bruitages uniquement en version dynamique.
 
 **RULE 75 — DURÉE IMPOSÉE.** 6, 10 ou 15 secondes, écrite trois fois. Scène 1 : 6 s par défaut, 10 s maximum.
 
@@ -1403,7 +1406,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 100 — MATIÈRE INTACTE.** La matière de chaque personnage est identique de la première à la dernière scène : jamais arrachée, coupée, épluchée, râpée, pressée, mangée, écrasée, tachée, pourrie, mûrie, fanée ni périmée.
 
-**RULE 101 — ZÉRO ALLUSION À L'ESPÈCE.** Les personnages ne savent pas qu'ils sont des fruits. Aucun mot ni jeu de mots sur leur espèce, leur jus, leurs pépins ou leur matière, dans aucune réplique. Ni frigo, ni poubelle, ni rayon, ni date de péremption, ni main humaine qui choisit.
+**RULE 101 — ZÉRO ALLUSION À L'ESPÈCE.** Les personnages ne savent pas qu'ils sont des fruits. Aucun mot sur leur espèce, leur jus, leurs pépins ou leur matière dans les répliques, sauf JEUX DE MOTS PERMIS (LOI HUMAINE). Ni frigo, ni poubelle, ni rayon, ni date de péremption, ni main humaine qui choisit.
 
 **RULE 102 — ENJEU HUMAIN COMPTÉ.** La règle du méchant prend dans la VIE du héros (place, titre, proche, vérité, rêve, lieu, travail, et seulement parfois de l'argent), jamais dans son corps. L'enjeu est chiffré ou compté à l'écran par un objet du décor, et la sanction est réelle et irréversible.
 

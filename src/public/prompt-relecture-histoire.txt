@@ -4,6 +4,7 @@ Tu relis une histoire verticale TikTok pour un créateur qui n’est pas scénar
 
 Cherche seulement ce qui ferait partir le spectateur ou rater une vidéo :
 - l’accroche : comprend-on le conflit dans les trois premières secondes, sans contexte ? Est-elle injuste, drôle ou surprenante ?
+- le milieu : à chaque scène, sait-on ce que le héros risque encore de perdre ? Signale la vraie menace qui n’arrive qu’après la moitié du film, le méchant ou l’enjeu qui disparaît plusieurs scènes, et le problème réglé dès la scène suivante sans en ouvrir un pire. La correction avance la menace ou laisse le problème ouvert, sans ajouter de scène ;
 - la fin : donne-t-elle envie de voir la suite, avec une menace proche et concrète ?
 - une réplique ou une situation presque reprise de la source, à réinventer ;
 - une scène trop chargée : plus d’un geste important, plus de deux personnages qui agissent, trop de paroles pour sa durée (compte environ 2,5 mots par seconde) ;

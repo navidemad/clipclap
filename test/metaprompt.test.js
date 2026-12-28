@@ -129,3 +129,20 @@ test('les répartitions en scènes longues tiennent leur durée : le Studio refu
     expect(parts.reduce((a, [n, s]) => a + n * s, 0)).toBe(+total);
   }
 });
+
+test('un jeu de mots sur l’espèce est permis partout ou nulle part : une seule interdiction oubliée suffit à l’empêcher', () => {
+  const loi = metaprompt.split('# 🧍 LOI HUMAINE')[1].split('\n# ')[0];
+  const regle = loi.split('\n').find((l) => l.startsWith('**JEUX DE MOTS PERMIS'));
+  // Sans sens humain, la réplique ne se comprend plus et l'histoire devient une histoire de fruits.
+  expect(regle).toMatch(/sens humain/);
+  for (const ligne of metaprompt.split('\n').filter((l) => /jeux? de mots/i.test(l) && l !== regle))
+    expect(ligne).toContain('JEUX DE MOTS PERMIS');
+  // La plaisanterie reste dans les mots : un corps abîmé à l'image changerait le personnage d'une scène à l'autre.
+  expect(metaprompt).toMatch(/RULE 100 — MATIÈRE INTACTE.*jamais arrachée, coupée, épluchée/);
+});
+
+test('le temps fort muet n’ouvre jamais le film : la première réplique doit retenir le spectateur', () => {
+  const section = metaprompt.split('## ⏱️ SCÈNE À TEMPS FORT')[1].split('\n## ')[0];
+  expect(section).toMatch(/scène 1.*première réplique/i);
+  expect(metaprompt.split('\n').find((l) => l.startsWith('**RULE 74 —'))).toMatch(/sauf en scène 1/);
+});

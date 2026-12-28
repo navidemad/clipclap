@@ -106,6 +106,35 @@ test('une réplique pressée est refusée avant paiement : le modèle avale ou d
   expect(lirePrompt(plein, parlee('posé', 4), 2)).toBe(plein);
 });
 
+test('la première scène parle dès la première image : un début muet laisse le temps de passer à la vidéo suivante', () => {
+  // La scène 1 du « Garage de Tino » montrait 1,5 s de regards avant « T'es viré ! ».
+  const tino = parse.parsePackage(read('test/fixtures/garage-de-tino/scenario.html'));
+  const { texte } = JSON.parse(read('test/fixtures/garage-de-tino/film.json')).magi[1];
+  const images = new Set(texte.match(/@Image\d+/g)).size;
+  expect(() => lirePrompt(texte, tino.scenes[0], images, [], true)).toThrow(/film commence par 1,5 s sans parole/);
+  const muet = complet.replace(
+    /\[0-2.5s\][^"]*"Ma robe \?!"\n\[2.5-6s\][^“]*“/,
+    '[0-1s] She stares.\n[1-6s] MAËLLE (@Image2): “Ma robe ?! ',
+  );
+  expect(() => lirePrompt(muet, scene, 2, [], true)).toThrow(/commence par 1 s sans parole/);
+  // Les autres scènes gardent le droit de commencer par un geste.
+  expect(lirePrompt(muet, scene, 2)).toBe(muet);
+  expect(lirePrompt(complet, scene, 2, [], true)).toBe(complet);
+  // Une ouverture sans aucune parole est un choix du scénario, pas un retard.
+  const sansParole = complet.replace(/: ["“].*["”]$/gm, '. No dialogue.');
+  expect(lirePrompt(sansParole, { ...scene, vid: 'She stares.' }, 2, [], true)).toBe(sansParole);
+});
+
+test('la consigne vidéo reconnaît la première scène avec les mots que le Studio lui envoie', () => {
+  // Une valeur renommée d'un seul côté laisserait revenir le début muet, sans aucune erreur visible.
+  const { scene_precedente } = donneesMagi(pkg, 1, []);
+  const regle = read('src/public/prompt-magi.txt')
+    .split('\n')
+    .find((l) => l.includes(`« ${scene_precedente} »`));
+  expect(regle).toMatch(/première réplique.*premier plan/);
+  expect(donneesMagi(pkg, 2, []).scene_precedente).not.toBe(scene_precedente);
+});
+
 test('l’IA reçoit le temps à laisser à chaque réplique, selon le débit de son personnage', () => {
   const vid =
     'RYTHME : posé, vif | geste 0 s | silence 0 s\nRÉPLIQUE 1 — INÈS : "Rends-moi cette robe."\nRÉPLIQUE 2 — MAËLLE : "Jamais de la vie !"';

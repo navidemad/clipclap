@@ -735,7 +735,7 @@ class Production {
       const erreur = erreurPrompt(texte, refs.length);
       if (erreur) throw new Error(`Scène ${n} · ${erreur}`);
       try {
-        lirePrompt(texte, scene, refs.length, voixParlees(pkg, scene));
+        lirePrompt(texte, scene, refs.length, voixParlees(pkg, scene), scene === pkg.scenes[0]);
       } catch (e) {
         if (!(e instanceof DefautPrompt)) throw e;
         alertes.push(`Scène ${n} · ${e.raison}.`);

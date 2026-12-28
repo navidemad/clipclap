@@ -7,6 +7,7 @@ import RelectureHistoire from '../src/components/create/RelectureHistoire.svelte
 import { acp } from '../src/lib/acp';
 import { draft } from '../src/lib/draft.svelte';
 import { demandeRelectureHistoire, demandeRetouches, lireRelectureHistoire } from '../src/lib/relectureHistoire';
+import { read } from './load.js';
 
 const retouche = (titre) => ({ titre, pourquoi: 'Trop de gestes.', demande: `Allège : ${titre}` });
 const lire = (r) => lireRelectureHistoire(JSON.stringify(r));
@@ -36,6 +37,16 @@ test('après des retouches appliquées, la relecture suivante est moins exigeant
   expect(donnees(suite)).toMatchObject({ deja_relue: true, echanges: [{}, { de: 'créateur' }, { texte: 'Version 2' }] });
   // Une simple modification libre n’est pas une relecture.
   expect(donnees([...debut, { who: 'me', text: 'Change la fin' }, debut[1]]).deja_relue).toBeUndefined();
+});
+
+test('la relecture regarde aussi le milieu : c’est là que le spectateur du « Garage de Tino » décrochait, après une bonne accroche', () => {
+  const points = read('src/public/prompt-relecture-histoire.txt')
+    .split('\n')
+    .filter((l) => l.startsWith('- le milieu'));
+  expect(points).toHaveLength(1);
+  // Les deux défauts du film : la vraie menace à 49 s sur 75, et chaque problème réglé dès la scène suivante.
+  expect(points[0]).toMatch(/moitié/);
+  expect(points[0]).toMatch(/réglé/);
 });
 
 test('une retouche décochée ne part pas à l’auteur', async () => {

@@ -366,7 +366,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
     const accordRythme = prix.getByRole('checkbox', { name: /J’ai vérifié/ });
     await prix.getByRole('button', { name: /^Payer 0,60/ }).waitFor();
-    await prix.getByText(/Scène 1 · à 1,5 s.*2,9 s.*Prévois 4 s/).waitFor();
+    await prix.getByText(/Scène 1 · le film commence par 1,5 s sans parole/).waitFor();
     assert.ok(await prix.getByRole('button', { name: /^Payer/ }).isDisabled());
     await accordRythme.check();
     await prix.getByRole('button', { name: 'Annuler' }).click();
