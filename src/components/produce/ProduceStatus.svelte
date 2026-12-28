@@ -1,7 +1,6 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
-import FileDown from '@lucide/svelte/icons/file-down';
 import ImageIcon from '@lucide/svelte/icons/image';
 import Play from '@lucide/svelte/icons/play';
 import Scissors from '@lucide/svelte/icons/scissors';
@@ -99,9 +98,7 @@ const next = $derived.by(() => {
   const film = rendu?.film;
   if (d3 && film && !rendu?.erreur)
     return { label: 'Regarder le film', icone: Play, run: () => onview('/films/' + film.jeton, true), n: 0 };
-  if (d3 && montage)
-    return { label: film ? 'Recréer le MP4' : 'Créer le MP4', icone: Clapperboard, run: () => production.creerFilm(), n: 0 };
-  if (d3) return { label: 'Exporter les fichiers pour un montage manuel', icone: FileDown, run: () => production.exportMontage(), n: 0 };
+  if (d3) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', icone: Clapperboard, run: () => production.creerFilm(), n: 0 };
   if (has1 && !d1)
     return { label: 'Générer les planches', icone: ImageIcon, run: (duo = false) => production.runStep(1, undefined, duo), n: 1 };
   if (!d2)

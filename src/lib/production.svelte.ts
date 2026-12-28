@@ -61,7 +61,6 @@ import {
   subtitleLines,
   thumbnailFields,
 } from './parse';
-import { os } from './platform';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import { type ActionProduction, limiteVideos, type PrixConfirmes, type TravailProduction } from './platform/travaux';
 import { type Publication, publicationValide } from './publication';
@@ -2466,12 +2465,13 @@ class Production {
           if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance ClipClap.');
           await write(POLICE.fichier, await police.blob());
         }
-        const windows = await dl(BAT, 'montage.bat');
-        const mac = await dl(SH, 'montage.sh');
+        await dl(BAT, 'montage.bat');
+        await dl(SH, 'montage.sh');
         show('Enregistrement du dossier de montage dans le projet');
         const next = $state.snapshot(this.state);
         next.clipSeconds = clipSeconds;
-        next.script = os === 'windows' ? windows : mac;
+        // Ancien raccourci vers le script, lu par un écran retiré.
+        delete next.script;
         next.exported = Date.now();
         next.exportFolder = `${target.dir?.name ?? `Téléchargements/${target.root}`}/${target.folder}`;
         await put('state', this.pkg.id, next);
