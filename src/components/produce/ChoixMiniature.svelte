@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import { production } from '@/lib/production.svelte';
 import JobActions from '../JobActions.svelte';
 import Thumb from '../Thumb.svelte';
@@ -32,7 +33,7 @@ async function choisir(rang = 1) {
       <h3 id="t-{job.id}" class="text-base font-semibold">Proposition {job.proposition}</h3>
       <Thumb {job} {onview} />
       {#if production.ready[job.out]}
-        <Button disabled={!!attente} title={attente} aria-label="Choisir la proposition {job.proposition}" onclick={() => choisir(job.proposition)}>Choisir celle-ci</Button>
+        <Button disabled={!!attente} title={attente} aria-label="Choisir la proposition {job.proposition}" onclick={() => choisir(job.proposition)}><Check size={16} aria-hidden="true" />Choisir celle-ci</Button>
       {/if}
       {#if job.thumbnail?.idee}<p class="text-sm text-fg-muted">{job.thumbnail.idee}</p>{/if}
       <!-- Une affiche prête range ses actions dans le menu : les trois cartes tiennent dans la fenêtre. -->

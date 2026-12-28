@@ -1,6 +1,6 @@
 import type { Cover } from '@/lib/thumbnail';
 
-/** Une version de la miniature, dans la colonne, en grand et dans la comparaison. */
+/** Une version de la miniature, dans la rangée, en grand et dans la comparaison. */
 export interface Version {
   cle: string;
   nom: string;
@@ -10,10 +10,15 @@ export interface Version {
   /** Titre posé par ClipClap. Absent : l’affiche porte déjà le sien. */
   titre?: Cover;
 }
+/** Place gardée dans la comparaison pour ce que ChatGPT n’a pas encore dessiné. */
+export interface Attendue {
+  nom: string;
+  texte: string;
+  /** La demande est partie. */
+  active?: boolean;
+}
 export const VUES = [
   ['tiktok', 'Dans TikTok'],
-  ['affiche', 'Affiche seule'],
-  ['profil', 'Sur ton profil'],
   ['comparer', 'Comparer'],
 ] as const;
 export type Vue = (typeof VUES)[number][0];

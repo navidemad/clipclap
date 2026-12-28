@@ -54,7 +54,7 @@ export function parseOverlay(data: string, title: string): Overlay {
       if (validOverlay(o, title)) return o;
     }
   } catch {}
-  throw new Error('Calque incomplet ou illisible. Ton rendu est conservé. Réessaie avec une consigne plus simple.');
+  throw new Error('Titre incomplet ou illisible. Ton rendu est conservé. Réessaie avec une ambiance plus simple.');
 }
 
 export async function drawOverlay(ctx: OffscreenCanvasRenderingContext2D, o: Overlay, title: string, badge: string) {

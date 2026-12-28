@@ -412,6 +412,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
       'FriseTemps.svelte',
       'StoryboardDialog.svelte',
       'TakeStrip.svelte',
+      'miniatures/Versions.svelte',
     ];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
     expect(scrolling.length).toBeGreaterThan(0);

@@ -1,4 +1,4 @@
-/* Le studio de miniatures : le titre posé sur une image (libre ou dans un film) et les réglages de l’affiche d’un film.
+/* Le studio de miniatures : le titre posé sur une image choisie (page « Miniatures ») et les réglages de l’affiche d’un film.
    Le travail vit ici, pas dans l’écran : quitter la page n’arrête ni une création ni une saisie. */
 import { acp } from './acp';
 import { commit, get, put } from './db';
@@ -68,7 +68,7 @@ export class Atelier {
   }
   choisir(cle: string) {
     const rendu = this.versions.find((r) => r.cle === cle);
-    if (rendu) this.regler({ style: rendu.cover.style, overlay: rendu.cover.overlay });
+    if (rendu) this.regler({ overlay: rendu.cover.overlay });
   }
   async choisirImage(image?: Blob) {
     this.erreur = this.message = '';
@@ -95,7 +95,7 @@ export class Atelier {
     const place = (nom: string) => CALQUES.indexOf(nom);
     this.erreur = this.message = '';
     this.live = {
-      title: reprise ? `Création · ${cibles.join(' et ')}` : 'Création des 3 calques',
+      title: reprise ? `ChatGPT dessine · ${cibles.join(' et ')}` : 'ChatGPT dessine 3 titres',
       stage: 'Préparation du titre…',
       id: 'overlay',
       since: Date.now(),
@@ -119,7 +119,7 @@ export class Atelier {
           try {
             const text = [base, directions[place(nom)], donnees].join('\n');
             const started = () => {
-              if (!finies) dire('ChatGPT dessine les calques…');
+              if (!finies) dire('Dessin en cours…');
             };
             const { data, cut } = await acp(agent, { text, writing, images }, { signal, started });
             signal.throwIfAborted();
@@ -140,10 +140,10 @@ export class Atelier {
       const echec = lot.find((r) => r.status === 'rejected');
       if (echec)
         this.erreur = recues
-          ? 'ChatGPT n’a pas pu créer tous les calques. Tu peux relancer ceux qui manquent.'
+          ? 'ChatGPT n’a pas pu dessiner tous les titres. Tu peux relancer ceux qui manquent.'
           : echec.reason?.message || 'Création impossible. Réessaie.';
     } catch (e) {
-      if (signal.aborted) this.message = 'Création arrêtée. Tu gardes ton rendu et les calques reçus.';
+      if (signal.aborted) this.message = 'Dessin arrêté. Tu gardes ton rendu et les titres reçus.';
       else this.erreur = e instanceof Error ? e.message : 'Création impossible. Réessaie.';
     } finally {
       this.live = undefined;
@@ -163,7 +163,7 @@ export class Atelier {
     this.occupe = true;
     try {
       const nom = coverFilename(this.cover);
-      const fichier = await enregistrer(await this.dessiner(calque), calque ? nom.replace(/^Miniature/, 'Calque') : nom, 'uniquify');
+      const fichier = await enregistrer(await this.dessiner(calque), calque ? nom.replace(/^Miniature/, 'Titre') : nom, 'uniquify');
       this.message = `${fichier.nom} enregistré dans Téléchargements.`;
     } catch {
       this.erreur = 'Export impossible. Vérifie le dossier Téléchargements.';

@@ -23,7 +23,7 @@ import type { Prise } from './platform/projets';
 import { type Avis, lots, type Piece } from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
-import { reprendreVisuels } from './visuelsSerie';
+import { couleurSerie, reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
@@ -62,7 +62,6 @@ import {
   subtitleLines,
   thumbnailFields,
 } from './parse';
-import { os } from './platform';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import { type ActionProduction, limiteVideos, type PrixConfirmes, type Reprise, type TravailProduction } from './platform/travaux';
 import { type Publication, publicationValide } from './publication';
@@ -77,7 +76,7 @@ import { decodeMono, type Recognition, recognize } from './speech';
 import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, serviceMessage, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
-import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
+import { couleurDe, poserCouleur, type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { alignSpeech, fits, type Timing } from './timing';
 import { errText, pad, safe, slug, toData } from './util';
 
@@ -343,12 +342,15 @@ class Production {
       file: '99-miniature.png',
     });
     if (serie || miniature || fields.idees.length < 2) return [tache(options)];
+    // Une couleur choisie par le créateur est celle de la série : elle vaut pour toutes les propositions. Celle du scénario reste propre à son idée.
+    const choix = couleurDe(options.idee);
+    const couleur = choix === couleurDe(fields.idees[0]) ? undefined : choix;
     // La première garde la clé `mini` : aperçus, sauvegarde et épisode suivant ont une miniature même avant le choix.
     return fields.idees.map((idee, i) => {
       const rang = i + 1;
       const cle = i ? `mini:${rang}` : 'mini';
       return {
-        ...tache(i ? { ...options, idee } : options),
+        ...tache(i ? { ...options, idee: couleur ? poserCouleur(idee, couleur) : idee } : options),
         id: cle,
         out: cle,
         proposition: rang,
@@ -2513,12 +2515,13 @@ class Production {
           if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance ClipClap.');
           await write(POLICE.fichier, await police.blob());
         }
-        const windows = await dl(BAT, 'montage.bat');
-        const mac = await dl(SH, 'montage.sh');
+        await dl(BAT, 'montage.bat');
+        await dl(SH, 'montage.sh');
         show('Enregistrement du dossier de montage dans le projet');
         const next = $state.snapshot(this.state);
         next.clipSeconds = clipSeconds;
-        next.script = os === 'windows' ? windows : mac;
+        // Ancien raccourci vers le script, lu par un écran retiré.
+        delete next.script;
         next.exported = Date.now();
         next.exportFolder = `${target.dir?.name ?? `Téléchargements/${target.root}`}/${target.folder}`;
         await put('state', this.pkg.id, next);
@@ -2600,6 +2603,16 @@ class Production {
     });
   }
 
+  /** Une affiche neuve à l’épisode suivant garde la couleur choisie pour la série. Sans couleur, le scénario décide seul. */
+  private miniatureDeSerie(pkg: Package, affiche: string, couleur?: string): Thumbnail | undefined {
+    if (!couleur) return;
+    const copy = new Production();
+    copy.pkg = pkg;
+    copy.state.affiche = affiche;
+    copy.buildJobs();
+    const reglages = $state.snapshot(copy.producer('mini')?.thumbnail);
+    return reglages && { ...reglages, idee: poserCouleur(reglages.idee ?? '', couleur) };
+  }
   private async restore(pkg: Package, stored: StoredPkg, files: FilmFiles) {
     const copy = new Production();
     copy.pkg = pkg;
@@ -2984,9 +2997,18 @@ class Production {
       const style = files ? undefined : await this.styleDepart();
       const visuels = (draft?.bible && draft.useFrames && draft.visuels) || [];
       const affiche = visuels.find((v) => v.affiche !== undefined)?.affiche;
+      const thumbnail = affiche && this.miniatureDeSerie(p, affiche, couleurSerie(visuels));
       const creation: Parameters<typeof commit>[0] = [
         ['pkgs', p.id, stored],
-        ...(style || affiche ? [['state', p.id, { jobs: {}, ...style, ...(affiche && { affiche }) }] as (typeof creation)[number]] : []),
+        ...(style || affiche
+          ? [
+              [
+                'state',
+                p.id,
+                { jobs: {}, ...style, ...(affiche && { affiche }), ...(thumbnail && { thumbnail }) },
+              ] as (typeof creation)[number],
+            ]
+          : []),
       ];
       // Ni doublon au prochain essai, ni brouillon terminé sans film.
       if (files) await this.restore(p, stored, files);

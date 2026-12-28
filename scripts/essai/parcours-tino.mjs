@@ -51,15 +51,11 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await fenetre(/^Agrandir : Planche de Tino/, 'V08', 'Planche en grand', 'Viewer');
   await clic(/^Miniature/);
   await photo('V09', 'Studio de la miniature', 'miniatures/StudioFilm');
-  await clic('Affiche seule');
-  await photo('V10', 'Réglages de la miniature', 'miniatures/ReglagesAffiche');
-  await clic('Sans ChatGPT');
-  await clic('Scène 1');
-  await titreDessine();
-  await photo('V13', 'Miniature sans ChatGPT', 'miniatures/OutilTitre');
+  await photo('V10', 'Réglages de la miniature', 'miniatures/ReglagesAffiche', {
+    cible: page.getByRole('form', { name: 'Réglages de la miniature' }),
+  });
   await clic('Comparer');
-  await titreDessine();
-  await photo('V14', 'Styles côte à côte', 'miniatures/Comparer');
+  await photo('V14', 'Versions côte à côte', 'miniatures/Comparer');
 
   await clic(/1 Source/);
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
@@ -123,9 +119,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
   await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
-  await clic('Miniature sur ton profil');
-  await photo('M10', 'Miniature dans le profil', 'miniatures/Plateau');
-  await clic('Retour au montage');
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
   await clic('Comparer une variante');
