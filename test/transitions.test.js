@@ -19,6 +19,7 @@ vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 import { acp } from '../src/lib/acp';
 import { keys, put } from '../src/lib/db';
 import { ErreurService } from '../src/lib/erreurs';
+import { FILM_SCRIPT } from '../src/lib/sourceFilm';
 
 vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
 
@@ -898,69 +899,33 @@ test('une liste incomplète ne laisse choisir aucune idée et peut être renouve
   expect(await draft.generate()).toBe(false);
 });
 
-test('une variante du film retrouve sa vidéo même si deux brouillons ont produit le même texte', async () => {
-  const source = {
-    id: 'a',
-    desc: 'Viral',
-    transcript: 'Le témoin ment',
-    frames: [{ t: 0, data: 'image' }],
-    styleId: 'dragons',
-    changes: 'ancienne consigne',
-    turns: [{ who: 'me', text: 'ancienne demande' }],
-    pkgHtml: parse.mdToHtml(film),
-  };
-  const id = await p.importText(source.pkgHtml, 'claude', source);
-  const clip = new Blob(['clip']);
-  records.set('mediadraft:a:video', clip);
-  records.set('statedraft:b', { ...source, id: 'b', transcript: 'autre histoire' });
-  await draft.variant({ key: `pkg:${id}`, title: 'Mon film' });
-  expect(draft.d).toMatchObject({
-    transcript: source.transcript,
-    frames: source.frames,
-    styleId: 'dragons',
-    phase: 'source',
-    reinvent: true,
-    changes: '',
-    turns: [],
-    pkgHtml: '',
-  });
-  expect(draft.d.id).not.toBe('a');
-  expect(records.get(`media${draft.vkey()}`)).toBe(clip);
-  expect(records.get(`state__name:draft:${draft.d.id}`)).toBe('Variante · Mon film');
-  draft.d.transcript = 'Modifié';
-  await draft.save();
-  expect(records.get('statedraft:a').transcript).toBe(source.transcript);
-  expect(p.pkg.id).toBe(id);
-});
-
-test('un film ancien retrouve son brouillon par le package entier et jamais par un titre homonyme', async () => {
-  const html = parse.mdToHtml(film);
-  const id = await p.importText(html, 'claude');
-  const project = { key: `pkg:${id}`, title: 'La Robe Volée' };
-  records.set('statedraft:a', { id: 'a', transcript: 'Source retrouvée', pkgHtml: html });
-  keys.mockImplementation(async (s) => (s === 'state' ? ['draft:a', 'draft:b'] : []));
+// « Créer une variante » a quitté l’app : les copies déjà faites restent des projets du créateur, avec leur source.
+test('une variante enregistrée avant s’ouvre toujours, avec son nom et les scènes du film dont elle vient', async () => {
+  const transcript = 'Scène 1 — La robe\nMaëlle : Ma robe ?!';
+  records.set('statedraft:v', { id: 'v', transcript, tsource: FILM_SCRIPT, reinvent: true, ecran: 'source', turns: [], frames: [] });
+  records.set('state__name:draft:v', 'Variante · Mon film');
+  keys.mockImplementation(async (s) => (s === 'state' ? ['draft:v', '__name:draft:v'] : []));
   try {
-    await draft.variant(project);
-    expect(draft.d.transcript).toBe('Source retrouvée');
-    records.set('statedraft:b', { id: 'b', transcript: 'Autre vidéo', pkgHtml: html });
-    await draft.variant(project);
-    expect(draft.d.tsource).toBe('Scénario du film');
-    expect(draft.d.transcript).toContain('Ma robe ?!');
-    expect(draft.d.transcript).not.toContain('Source retrouvée');
+    await loadProjects();
+    expect(projects.list.find((x) => x.key === 'draft:v').title).toBe('Variante · Mon film');
+    await draft.open('v');
+    expect(draft.d).toMatchObject({ id: 'v', transcript, tsource: FILM_SCRIPT, reinvent: true });
+    expect(draft.canAsk()).toBe(true);
+    expect(draft.firstMessage()).toContain('Ma robe ?!');
   } finally {
     keys.mockImplementation(async () => []);
   }
 });
 
-test('un manque de place pendant la copie laisse le brouillon ouvert et sa vidéo intacts', async () => {
+test('un manque de place pendant la création de l’épisode suivant laisse le brouillon ouvert intact', async () => {
   draft.d.transcript = 'Original';
   await draft.save();
   const id = draft.d.id;
   const { commit } = await import('../src/lib/db');
   commit.mockRejectedValueOnce(new Error('quota'));
-  expect(await draft.variant({ key: `draft:${id}`, title: 'Original' })).toBe(false);
+  expect(await draft.nextEpisode({ key: `pkg:${p.pkg.id}`, title: 'La Robe Volée' })).toBe(false);
   expect(draft.d.id).toBe(id);
-  expect(draft.d.reinvent).toBe(false);
+  expect(draft.d.bible).toBeUndefined();
 });
 
 test('un échec de compte invalide le voyant prêt, la vérification ciblée ne relance pas le film', async () => {
@@ -975,7 +940,7 @@ test('un échec de compte invalide le voyant prêt, la vérification ciblée ne 
   expect(p.st(p.jobs.find((j) => j.id === sheet)).st).toBe('err');
 });
 
-test('une idée suffit pour écrire puis créer une variante sans inventer une transcription ni joindre des images', async () => {
+test('une idée suffit pour écrire puis demander trois pistes sans inventer une transcription ni joindre des images', async () => {
   draft.d.idea = '   ';
   expect(draft.canAsk()).toBe(false);
   draft.d.idea = 'La patineuse a vendu ses patins';
@@ -992,9 +957,8 @@ test('une idée suffit pour écrire puis créer une variante sans inventer une t
   draft.reset();
   await draft.open(id);
   expect(draft.d.idea).toBe('La patineuse a vendu ses patins');
-  expect(await draft.variant({ key: 'draft:' + id, title: 'Patins' })).toBe(true);
-  expect(draft.d.id).not.toBe(id);
-  expect(draft.d.turns).toEqual([]);
+  draft.reset();
+  Object.assign(draft.d, { idea: 'La patineuse a vendu ses patins', reinvent: true });
   acp.mockResolvedValueOnce({ data: fixture('idee'), cut: false });
   await draft.startAdaptation();
   expect(acp.mock.calls[1][1].text).toContain('trois pistes');
@@ -1047,8 +1011,6 @@ test('un réglage par rôle suit le brouillon puis une modification avant le sc�
   await draft.saveRegie({ roles: [{ nom: 'Lina', accent: 'Marseillais', debit: 'Vif' }] });
   await draft.askChange('Change sa dernière phrase');
   expect(acp.mock.calls.at(-1)[1].text.split('DIRECTION ARTISTIQUE').at(-1)).toContain('Marseillais');
-  expect(await draft.variant({ key: 'draft:' + id, title: 'Le pari' })).toBe(true);
-  expect(draft.firstMessage()).toContain('Marseillais');
 });
 
 test('le Radar transmet les pistes choisies au bon projet sans mettre le titre musical dans le scénario', async () => {

@@ -5,8 +5,14 @@ import { get } from '@/lib/db';
 import type { Project } from '@/lib/production.svelte';
 import { imageDuFilm } from '@/lib/refs';
 
-// La vignette 9:16 d’un projet : sa miniature, sinon sa première planche, sinon un pictogramme.
-const tailles = { md: ['h-10', 14], lg: ['h-20', 20], xl: ['h-40', 28] } as const;
+// L’image d’un projet : sa miniature, sinon sa première planche, sinon un pictogramme.
+// `carte` prend toute la largeur en 3:4, comme la grille d’un profil TikTok.
+const vignette = 'aspect-[9/16] shrink-0 rounded-xs border';
+const tailles = {
+  md: [`${vignette} h-10`, 14],
+  lg: [`${vignette} h-20`, 20],
+  carte: ['aspect-[3/4] w-full rounded-t-card border-b', 40],
+} as const;
 let {
   project,
   preview,
@@ -45,9 +51,12 @@ $effect(() => {
   };
 });
 onDestroy(() => montrer(''));
+// Le 3:4 coupe un quart de la hauteur. L’affiche tient son titre et ses visages entre 18 % et 75 % (`prompt-miniature.txt`) :
+// ce cadrage leur laisse la même marge en haut et en bas. Une planche porte son nom tout en haut : elle garde son début.
+const cadrage = $derived(size !== 'carte' ? '' : project.mini ? 'object-[50%_36%]' : 'object-top');
 const src = $derived(preview === undefined ? saved : preview);
 </script>
 
-<span class="grid aspect-[9/16] shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-xs border border-border-subtle bg-input text-fg-muted {tailles[size][0]}">
-  {#if src}<img {src} alt="" class="h-full w-full object-cover" />{:else}<Film size={tailles[size][1]} aria-hidden="true" />{/if}
+<span class="grid grid-rows-1 place-items-center overflow-hidden border-border-subtle bg-input text-fg-muted {tailles[size][0]}">
+  {#if src}<img {src} alt="" class="h-full w-full object-cover {cadrage}" />{:else}<Film size={tailles[size][1]} aria-hidden="true" />{/if}
 </span>

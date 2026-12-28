@@ -60,7 +60,7 @@ $effect(() => {
         <Button size="sm" variant="ghost" aria-label="Renommer ce projet" disabled={!!nomFixe} title={nomFixe || 'Renommer ce projet'} onclick={onrename}><Pencil size={16} aria-hidden="true" /></Button>
       {/if}
       {#if ondossier}
-        <Button size="sm" variant="ghost" aria-label="Ouvrir le dossier du film" title="Ouvrir le dossier du film" onclick={ondossier}><FolderOpen size={16} aria-hidden="true" />Dossier</Button>
+        <Button size="sm" class="shrink-0" aria-label="Accéder au dossier du film" title="Accéder au dossier du film" onclick={ondossier}><FolderOpen size={16} aria-hidden="true" />Accéder au dossier</Button>
       {/if}
     </div>
     {#if step !== undefined}

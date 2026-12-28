@@ -1,6 +1,5 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
-import CopyPlus from '@lucide/svelte/icons/copy-plus';
 import FilePen from '@lucide/svelte/icons/file-pen';
 import Link from '@lucide/svelte/icons/link';
 import ListPlus from '@lucide/svelte/icons/list-plus';
@@ -16,8 +15,8 @@ import ProjectThumb from './ProjectThumb.svelte';
 import { carteListe } from './ui';
 import Button from './ui/Button.svelte';
 
-export type ActionProjet = 'rename' | 'delete' | 'variant' | 'episode' | 'relier' | 'separer' | 'draft' | 'publier' | 'depublier';
-// Un film seul ou un épisode de sa série : l’image, l’état, le prochain geste et le coût, puis ses actions l’une sous l’autre.
+export type ActionProjet = 'rename' | 'delete' | 'episode' | 'relier' | 'separer' | 'draft' | 'publier' | 'depublier';
+// Un film seul ou un épisode de sa série : l’image bord à bord, l’état, le prochain geste et le coût, puis ses actions.
 let {
   project,
   number,
@@ -57,14 +56,14 @@ const [faites, total] = $derived((stage.count ?? '').split('/').map(Number));
 </script>
 
 {#snippet geste(action: ActionProjet, texte: string, Icone: typeof Link, empeche = '')}
-  <Button size="sm" variant={action === 'delete' ? 'danger-ghost' : 'ghost'} align="start" fullWidth aria-label={action === 'rename' ? `Renommer ${label}` : `${texte} · ${label}`}
+  <Button size="sm" variant={action === 'delete' ? 'danger' : 'secondary'} align="start" fullWidth aria-label={action === 'rename' ? `Renommer ${label}` : `${texte} · ${label}`}
     disabled={busy || !!empeche} title={empeche || attente} onclick={() => onaction(action)}><Icone size={16} aria-hidden="true" />{texte}</Button>
 {/snippet}
 
-<li class="{carteListe} grid w-70 shrink-0 content-start gap-3">
-  <button type="button" data-project onclick={onopen} title="{label} · {project.origin}" class="flex min-w-0 gap-bloc rounded-control text-left hover:text-link">
-    <ProjectThumb {project} {preview} size="xl" />
-    <span class="grid min-w-0 flex-1 content-start gap-1">
+<li class="{carteListe} flex w-70 shrink-0 flex-col gap-bloc">
+  <button type="button" data-project onclick={onopen} title="{label} · {project.origin}" class="-mx-bloc -mt-bloc grid content-start gap-bloc rounded-card text-left hover:text-link">
+    <ProjectThumb {project} {preview} size="carte" />
+    <span class="grid min-w-0 gap-1 px-bloc pb-1">
       {#if episode}<span class="text-xs font-semibold text-fg-muted">Épisode {episode}</span>{/if}
       <span class="line-clamp-3 text-base font-semibold [overflow-wrap:anywhere]">{project.title}{#if number}<span class="tabular-nums"> · {number}</span>{/if}</span>
       <span class="flex items-center gap-1 text-sm text-fg-muted">
@@ -78,10 +77,11 @@ const [faites, total] = $derived((stage.count ?? '').split('/').map(Number));
       {#if project.cout}<span class="text-xs text-fg-muted tabular-nums">Coût · {project.cout}</span>{/if}
     </span>
   </button>
-  <div class="grid gap-1 border-t border-border-subtle pt-3">
+  <!-- Au bas de la carte : dans une rangée, les boutons de deux voisines s’alignent même si leurs textes diffèrent. -->
+  <div class="mt-auto grid gap-controle border-t border-border-subtle pt-3">
     {#if project.publie}
-      <p class="flex items-center gap-2 px-3 text-xs"><Check size={16} class="shrink-0 text-success" aria-hidden="true" />Publié sur TikTok le {new Date(project.publie).toLocaleDateString('fr-FR')}</p>
-      <Button size="sm" variant="ghost" align="start" fullWidth disabled={busy} title={attente} onclick={() => onaction('depublier')}><Undo size={16} aria-hidden="true" />Ce n’est pas publié</Button>
+      <p class="flex items-center gap-2 text-xs"><Check size={16} class="shrink-0 text-success" aria-hidden="true" />Publié sur TikTok le {new Date(project.publie).toLocaleDateString('fr-FR')}</p>
+      <Button size="sm" align="start" fullWidth disabled={busy} title={attente} onclick={() => onaction('depublier')}><Undo size={16} aria-hidden="true" />Ce n’est pas publié</Button>
     {:else if fini}
       <Button size="sm" align="start" fullWidth disabled={busy} title={attente} onclick={() => onaction('publier')}><Send size={16} aria-hidden="true" />Je l’ai publié sur TikTok</Button>
     {/if}
@@ -89,10 +89,11 @@ const [faites, total] = $derived((stage.count ?? '').split('/').map(Number));
       {@render geste('episode', 'Créer l’épisode suivant', ListPlus)}
       {@render geste('relier', 'Relier à une autre vidéo', Link, seul ? 'Il faut une deuxième vidéo pour former une série.' : '')}
     {/if}
-    {@render geste('variant', 'Créer une variante', CopyPlus)}
     {#if brouillon}{@render geste('draft', 'Rouvrir l’adaptation', FilePen)}{/if}
     {#if film && episode}{@render geste('separer', 'Retirer de la série', Unlink)}{/if}
-    {@render geste('rename', 'Renommer', Pencil, project.publie ? NOM_FIXE.film : '')}
-    {@render geste('delete', 'Supprimer', Trash)}
+    <div class="grid grid-cols-2 gap-controle">
+      {@render geste('rename', 'Renommer', Pencil, project.publie ? NOM_FIXE.film : '')}
+      {@render geste('delete', 'Supprimer', Trash)}
+    </div>
   </div>
 </li>

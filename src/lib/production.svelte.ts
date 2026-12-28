@@ -2814,7 +2814,7 @@ class Production {
       // Un ancien film retrouve son adaptation par le texte exact de son scénario : noter le lien avant de le changer.
       const draftId = film.draftId ?? (await brouillonDuFilm(film))?.id;
       lignes.push(['pkgs', film.id, { ...film, ...(draftId && { draftId }), html: placerFilm(film.html, place) }]);
-      // Sans cela, une variante de ce film repartirait dans son ancienne série.
+      // Sans cela, rouvrir l’adaptation de ce film le remettrait dans son ancienne série.
       if (draftId) await noter('draft:' + draftId, film.title, place);
     }
     await commit(lignes);
