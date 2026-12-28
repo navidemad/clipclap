@@ -76,7 +76,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
           <!-- L’état est posé à cheval sur le bord haut de l’image. Le fond de la carte cache le trait sous l’étiquette, dont la couleur est translucide. -->
           <div class="relative mt-bloc [&>button]:w-full">
             <Thumb job={j} {onview} />
-            <div class="pointer-events-none absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center"><span class="flex rounded-full bg-card"><EtatVisuel job={j} /></span></div>
+            <div class="pointer-events-none absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center"><span class="flex rounded-full bg-card"><EtatVisuel job={j} avecAvis /></span></div>
           </div>
           <div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]">
             <JobActions awaitingResult={late} job={j} forme="carte" onpanneau={(_, job) => (prises = job)}>
@@ -85,7 +85,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
                 {#if j.description}<p class="line-clamp-4 min-h-[2lh] text-xs text-fg-muted" title={j.description}>{j.description}</p>{/if}
               </div>
             </JobActions>
-            <AvisImage job={j} />
+            <AvisImage job={j} carte />
           </div>
         </article>
       {/each}

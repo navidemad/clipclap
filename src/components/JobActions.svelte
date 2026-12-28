@@ -15,7 +15,6 @@ import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
-import { cardState } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
 import Correction from './Correction.svelte';
 import CoutAction from './CoutAction.svelte';
@@ -58,7 +57,7 @@ const visibles = $derived(forme === 'boutons' || forme === 'carte');
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
-const key = $derived(cardState(ready, production.suivi(job) ? 'run' : s.st, s.pendingResult, s.collectionFailed));
+const key = $derived(production.etat(job));
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
 const busy = $derived(

@@ -936,6 +936,38 @@ test('les planches prêtes restent à l’écran jusqu’au clic qui ouvre les i
   }
 });
 
+// « Prête » en haut et « À refaire » en bas de la même carte : le créateur ne savait plus quoi croire.
+test('l’avis de la relecture remplace « Prête » sur la planche, sauf pendant une nouvelle génération', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.ready = { 'char:MAELLE': true, 'char:INES': true };
+  production.urls = { 'char:MAELLE': '/media/m', 'char:INES': '/media/i' };
+  production.state = {
+    jobs: {},
+    avis: { 'char:MAELLE': { source: '/media/m', verdict: 'refaire', raison: 'Peau abîmée.', correction: 'Une framboise lisse.' } },
+  };
+  production.buildJobs();
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  const etiquettes = (id) => [...target.querySelectorAll(`#job-char\\:${id} .badge`)].map((b) => b.textContent.trim());
+  try {
+    await tick();
+    expect(etiquettes('MAELLE')).toEqual(['À refaire']);
+    expect(etiquettes('INES')).toEqual(['Prête']);
+    expect(target.querySelector('#job-char\\:MAELLE').textContent).toContain('Peau abîmée.');
+    production.state.jobs['char:MAELLE'] = { st: 'run' };
+    await tick();
+    // L’avis porte sur l’image encore affichée : il reste lisible, sans cacher que la suivante arrive.
+    expect(etiquettes('MAELLE')).toEqual(['ChatGPT génère', 'À refaire']);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.urls = {};
+    production.state = { jobs: {} };
+  }
+});
+
 test('un film rouvert s’ouvre sur ses planches tant qu’aucune image n’est commencée, puis sur ses images', () => {
   const jobs = [
     { id: 'char:A', group: 'char', out: 'char:A' },
