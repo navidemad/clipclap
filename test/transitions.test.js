@@ -470,6 +470,8 @@ test('deux films reliés le restent après relecture, sauvegarde et suppression 
     ]);
     await draft.nextEpisode(projects.list.find((x) => x.key === c));
     expect(draft.d.bible).toMatchObject({ nom: 'La saga', episode: 4 });
+    // Ces films ont été écrits séparément : la suite reçoit aussi l’histoire de l’épisode 1.
+    expect(draft.d.bible.faits).toMatch(/^Épisode 1, « /);
     expect(await p.separer(c)).toBe(true);
     expect(episodes()).toEqual([
       [

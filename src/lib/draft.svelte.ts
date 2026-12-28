@@ -10,7 +10,7 @@ import { acp } from './acp';
 import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
-import type { Depart, Ecran } from './creation';
+import type { Depart, Ecran, Retrait } from './creation';
 import { attendreEcritures, commit, get, projectNameKey, put, type StudioRow } from './db';
 import { log, reportIssue, toast } from './feedback.svelte';
 import { capture, type Frame, keyFrames } from './frames';
@@ -24,7 +24,7 @@ import { draftStatus, loadProjects, type Project, production, projects, type Sto
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
 import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire } from './relectureHistoire';
-import { type Bible, episodeSuivant, inscrireSerie } from './serie';
+import { type Bible, episodeSuivant, inscrireSerie, seriesDuStudio } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
 import { BASE_MODEL, recognize } from './speech';
@@ -61,6 +61,7 @@ export interface Draft {
   depart?: Depart;
   bible?: Bible;
   visuels?: Visuel[];
+  /** `roles` ne se règle plus : l’IA décide. Ceux d’un ancien brouillon partent encore avec la demande, jusqu’à ce que le créateur les retire. */
   regie?: Regie;
   pistesRadar?: PistesRadar;
   transcript: string;
@@ -72,6 +73,7 @@ export interface Draft {
   ctype: string;
   styleId?: string;
   options: Direction[];
+  /** Précision libre d’un ancien brouillon, même règle que `regie.roles`. */
   changes: string;
   lang: string;
   chatUrl: string;
@@ -410,6 +412,14 @@ class DraftStore {
     if (d.id) await put('state', 'draft:' + d.id, { ...$state.snapshot(d), regie: suite });
     d.regie = suite;
   }
+  /** Retire un réglage qui n’a plus d’écran à lui. Il partait encore avec la demande, qui le montre. */
+  async retirer(quoi: Retrait) {
+    if (this.busy) return;
+    if (quoi === 'roles') return this.saveRegie({ ...$state.snapshot(this.d.regie), roles: [] });
+    if (quoi === 'precision') this.d.changes = '';
+    else delete this.d.pistesRadar;
+    await this.save();
+  }
   async saveBible(bible: Bible) {
     const d = this.d;
     if (!d.id || !d.bible || this.busy || d.turns.length) throw new Error('Brouillon indisponible.');
@@ -423,6 +433,15 @@ class DraftStore {
     if (projet && renommer) projet.title = titre;
     d.bible = bible;
   }
+  /** Films de la même série placés avant celui-ci, un par numéro : la dernière version compte. */
+  private async episodesAvant({ key }: Project) {
+    const episodes = seriesDuStudio(projects.list).find((s) => s.episodes.some((e) => e.key === key))?.episodes ?? [];
+    const numero = (p?: Project) => p?.serie?.episode ?? 1;
+    const dernier = numero(episodes.find((e) => e.key === key));
+    const avant = new Map(episodes.filter((e) => e.key.startsWith('pkg:') && numero(e) < dernier).map((e) => [numero(e), e.key]));
+    const films = await Promise.all([...avant.values()].map((k) => get<StoredPkg>('pkgs', k.slice(4))));
+    return films.filter((f) => !!f).map((f) => parsePackage(f.html));
+  }
   async nextEpisode(project: Project) {
     if (!project.key.startsWith('pkg:')) return false;
     let created = false;
@@ -430,7 +449,7 @@ class DraftStore {
       const film = await get<StoredPkg>('pkgs', project.key.slice(4));
       if (!film) throw new Error('Film introuvable. Rouvre la liste des projets.');
       const pkg = parsePackage(film.html);
-      const bible = episodeSuivant(pkg);
+      const bible = episodeSuivant(pkg, await this.episodesAvant(project));
       const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
       const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
       const next: Draft = {
@@ -1132,16 +1151,6 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const total = mesures.reduce((ms, tour) => ms + tour.dureeMs, 0);
     log(`Écriture du scénario · ${elapsed(0, total)} · ${mesures.length} demande${mesures.length > 1 ? 's' : ''}`);
     return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
-  }
-  async copyBrief() {
-    try {
-      await navigator.clipboard.writeText([this.sourceFrameGuide(this.sourceFrames), this.firstMessage()].filter(Boolean).join('\n\n'));
-      toast('Message copié. Si tu travailles à la main, joins le fichier de consignes metaprompt.txt.');
-      return true;
-    } catch {
-      reportIssue('Copie refusée. Autorise le presse-papiers, puis réessaie.');
-      return false;
-    }
   }
 }
 

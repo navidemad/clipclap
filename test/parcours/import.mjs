@@ -655,13 +655,17 @@ test('un brouillon rouvert revient à l’écran quitté, et revenir en arrière
   await bouton('Continuer').click();
   await bouton('Suspense').click();
   await bouton('Continuer').click();
-  await bouton('45 s').click();
+  await bouton('Stable').click();
+  await bouton('Continuer').click();
+  await bouton('90 à 110 s').click();
   await page.locator('nav [data-film]').waitFor();
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').click();
-  await page.getByRole('heading', { name: 'Choisis la durée et le ton' }).waitFor();
-  assert.equal(await bouton('45 s').getAttribute('aria-pressed'), 'true');
+  await page.getByRole('heading', { name: 'Choisis la durée' }).waitFor();
+  assert.equal(await bouton('90 à 110 s').getAttribute('aria-pressed'), 'true');
+  await bouton('Retour').click();
+  assert.equal(await bouton('Stable').getAttribute('aria-pressed'), 'true');
   await bouton('Retour').click();
   assert.equal(await bouton('Suspense').getAttribute('aria-pressed'), 'true');
   await bouton('Retour').click();
@@ -1995,9 +1999,10 @@ test('les 48 styles restent illustrés hors ligne et agrandir la planche ne vali
   await allerEcran(page, 'Personnages');
   const library = page.getByRole('region', { name: 'Bibliothèque de personnages' });
   const thumbnails = library.locator('button[aria-pressed] img');
-  assert.equal(await thumbnails.count(), 7);
-  await library.getByRole('button', { name: 'Sélection', exact: true }).press('Enter');
-  assert.equal(await thumbnails.count(), 20);
+  // Toute la bibliothèque est là dès l’ouverture : une famille la resserre, « Tous » la rend entière.
+  assert.equal(await thumbnails.count(), 48);
+  await library.getByRole('button', { name: 'Animaux et créatures', exact: true }).press('Enter');
+  assert.equal(await thumbnails.count(), 6);
   await library.getByRole('button', { name: 'Tous', exact: true }).click();
   assert.equal(await thumbnails.count(), 48);
   const files = await thumbnails.evaluateAll((images) =>
@@ -2097,8 +2102,8 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await page.locator('[data-project]').first().click();
   assert.equal(await page.locator('#cTr').inputValue(), 'Un train entre en gare.');
   await allerEcran(page, 'Personnages');
-  assert.equal(await page.locator('button[aria-pressed=true] img').count(), 0);
-  await allerEcran(page, 'Durée et ton');
+  assert.equal(await page.locator('[aria-label="Styles de personnages"] button[aria-pressed=true]').count(), 0);
+  await allerEcran(page, 'Ton');
   assert.equal(await page.getByRole('button', { name: 'Avec de l’humour' }).getAttribute('aria-pressed'), 'false');
 });
 
@@ -2473,7 +2478,7 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   assert.match(await page.locator('main dl').innerText(), /Verre/);
   await allerEcran(page, 'Source');
   assert.equal(await page.locator('#cTr').inputValue(), 'Qui a caché la robe ?');
-  await allerEcran(page, 'Durée et ton');
+  await allerEcran(page, 'Ton');
   await button('Avec de l’humour').click();
   await allerEcran(page, 'Demande');
   await button(/Demander trois concepts à/).click();
@@ -2503,8 +2508,15 @@ test('à chaque écran de la création, la suite reste visible sans défilement 
   await suite.and(page.locator(':enabled')).waitFor();
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   await steps.getByRole('button', { name: /2 Histoire/ }).press('Enter');
-  for (const titre of ['Choisis tes personnages', 'Choisis l’ambiance et la caméra', 'Choisis la durée et le ton', 'Vérifie ta demande']) {
-    await page.getByRole('heading', { name: titre }).waitFor();
+  for (const titre of [
+    'Choisis tes personnages',
+    'Choisis l’ambiance',
+    'Choisis la caméra',
+    'Choisis la durée',
+    'Choisis le ton',
+    'Vérifie ta demande',
+  ]) {
+    await page.getByRole('heading', { name: titre, exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'tEcran', titre);
     const action = titre === 'Vérifie ta demande' ? page.locator('#askAdaptation') : suite;
     const box = await action.boundingBox();
@@ -2516,16 +2528,13 @@ test('à chaque écran de la création, la suite reste visible sans défilement 
   await page.locator('#sourcePanel video').waitFor();
 });
 
-test('au clavier, la bibliothèque se saute et ses styles restent explorables sans être choisis', async (page) => {
+test('au clavier, la description vient avant la bibliothèque et ses styles restent explorables sans être choisis', async (page) => {
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Tu as vraiment joué tout ça ?');
   await allerEcran(page, 'Personnages');
   const current = () => page.locator(':focus');
   const describe = page.getByRole('button', { name: 'Décrire mon personnage' });
-  for (let i = 0; i < 12 && !(await describe.evaluate((b) => b.matches(':focus'))); i++) {
-    await page.keyboard.press('Tab');
-    if ((await current().textContent()).includes('Passer la bibliothèque')) await page.keyboard.press('Enter');
-  }
+  for (let i = 0; i < 16 && !(await describe.evaluate((b) => b.matches(':focus'))); i++) await page.keyboard.press('Tab');
   assert.ok(await describe.evaluate((b) => b.matches(':focus')));
   const grid = page.getByRole('group', { name: 'Styles de personnages' });
   const choices = grid.locator('button[aria-pressed]');
@@ -3158,7 +3167,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await page.getByText('Annonce le conflit dans le titre.', { exact: true }).waitFor();
   assert.equal(await page.getByText('Découpe en épisodes.', { exact: true }).count(), 0);
   await page.getByText(/Suggestion pour TikTok · Another Love/).waitFor();
-  await page.getByRole('button', { name: 'Retirer les pistes du Radar' }).click();
+  await page.getByRole('button', { name: 'Retirer · Pistes du Radar' }).click();
   await page.getByText('Pistes du Radar', { exact: true }).waitFor({ state: 'hidden' });
   await bouton.click();
   // Un lien récupéré sans scénario n'est pas une adaptation : la vidéo reste là et se reprend.
@@ -3279,7 +3288,7 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
     mimeType: 'text/plain',
     buffer: Buffer.from('1\n00:00:01,250 --> 00:00:03,000\nHi!\n\n2\n00:00:06,000 --> 00:00:08,000\nBye!'),
   });
-  await page.getByRole('button', { name: 'Traduire ou exporter' }).click();
+  await page.getByRole('button', { name: 'Traduire', exact: true }).click();
   await page.getByRole('button', { name: 'Traduire en français' }).click();
   const error = page.getByText(/Traduction incomplète/).first();
   await error.waitFor();
@@ -3293,7 +3302,7 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  await page.getByRole('button', { name: 'Voir la traduction et exporter' }).click();
+  await page.getByRole('button', { name: 'Voir la traduction' }).click();
   await french.waitFor();
   assert.ok(await use.isChecked());
   await french.getByText('SRT', { exact: true }).click();
@@ -3376,59 +3385,63 @@ test('relier deux films les range dans l’ordre choisi, le garde après réouve
   assert.equal(await projets.locator('[data-project]').count(), 2);
 });
 
-test('l’ambiance, la caméra et un rôle à part se retrouvent après réouverture, et annuler ne retire rien', async (page) => {
+test('l’ambiance et la caméra se retrouvent après réouverture, et les réglages d’un ancien brouillon se retirent', async (page) => {
   const bouton = (name) => page.getByRole('button', { name, exact: true });
   await bouton('Partir d’une idée').click();
   await page.getByLabel('Ton idée de film').fill('La patineuse et son juge');
-  await allerEcran(page, 'Style');
+  await allerEcran(page, 'Ambiance');
   await bouton('Nuit urbaine').click();
+  await allerEcran(page, 'Caméra');
   await bouton('Dynamique').click();
-  await allerEcran(page, 'Personnages');
-  const ouvrir = bouton('Régler un rôle à part');
-  await ouvrir.click();
-  const dialog = page.getByRole('dialog', { name: 'Rôles à part' });
-  await dialog.getByLabel('Nom ou rôle').fill('Le juge');
-  await dialog.getByLabel('Univers').selectOption('humains-comedie');
-  await dialog.getByLabel('Accent').fill('Québécois');
-  await dialog.getByRole('button', { name: 'Posé' }).click();
-  await dialog.getByText('Enregistrer les choix').click();
-  await dialog.waitFor({ state: 'hidden' });
+  await page.locator('nav [data-film]').waitFor();
+  // Un brouillon d’avant : son écran « Style » n’existe plus, ses rôles et sa précision n’ont plus d’écran.
+  await page.evaluate(async () => {
+    const cle = (await window.studio.projets.cles('state')).find((c) => /^draft:[^:]+$/.test(c));
+    const d = JSON.parse(await window.studio.projets.lire('state', cle));
+    const roles = [{ nom: 'Le juge', styleId: 'humains-comedie', accent: 'Québécois', debit: 'Posé' }];
+    await window.seed('state', cle, { ...d, ecran: 'style', cible: 45, changes: 'Au café', regie: { ...d.regie, roles } });
+  });
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'patineuse' }).click();
-  await ouvrir.click();
-  for (const [label, value] of [
-    ['Univers', 'humains-comedie'],
-    ['Accent', 'Québécois'],
-    ['Nom ou rôle', 'Le juge'],
-  ])
-    assert.equal(await dialog.getByLabel(label).inputValue(), value);
-  assert.equal(await dialog.getByRole('button', { name: 'Posé' }).getAttribute('aria-pressed'), 'true');
-  await dialog.getByText('Retirer').click();
-  await dialog.getByText('Annuler').click();
-  await ouvrir.click();
-  assert.equal(await dialog.getByLabel('Nom ou rôle').inputValue(), 'Le juge');
-  await dialog.getByText('Annuler').click();
-  // Régler un rôle ne remet pas le style du film en automatique.
-  await allerEcran(page, 'Style');
-  for (const nom of ['Nuit urbaine', 'Dynamique']) assert.equal(await bouton(nom).getAttribute('aria-pressed'), 'true', nom);
+  await page.getByRole('heading', { name: 'Choisis l’ambiance' }).waitFor();
+  assert.equal(await bouton('Nuit urbaine').getAttribute('aria-pressed'), 'true');
+  await allerEcran(page, 'Durée');
+  assert.equal(await bouton('45 s').getAttribute('aria-pressed'), 'true');
+  await allerEcran(page, 'Demande');
+  const demande = page.locator('main dl');
+  assert.match(await demande.innerText(), /Le juge[\s\S]*Québécois[\s\S]*Au café/);
+  await bouton('Retirer · Rôles à part').click();
+  await bouton('Retirer · Rôles à part').waitFor({ state: 'detached' });
+  assert.match(await demande.innerText(), /Au café/);
+  // Retirer un rôle ne remet pas le style du film en automatique.
+  assert.match(await demande.innerText(), /Nuit urbaine[\s\S]*Dynamique/);
 });
 
-test('une durée sur mesure annonce l’arrondi et remplace les formats prédéfinis', async (page) => {
+test('une durée sur mesure dépasse toujours la minute et remplace les formats prédéfinis', async (page) => {
   await page.getByRole('button', { name: 'Partir d’une idée' }).click();
   await page.getByLabel('Ton idée de film').fill('Un duel sous la pluie');
-  await allerEcran(page, 'Durée et ton');
-  const court = page.getByRole('button', { name: '18 s', exact: true });
-  await court.click();
-  await page.getByLabel('Sur mesure, en secondes').fill('23');
-  await page.getByText(/la durée la plus proche est de 22 s/).waitFor();
-  assert.equal(await court.getAttribute('aria-pressed'), 'false');
+  await allerEcran(page, 'Durée');
+  const long = page.getByRole('button', { name: '90 à 110 s', exact: true });
+  await long.click();
+  const mesure = page.getByLabel('Sur mesure, en secondes');
+  await mesure.fill('45');
+  await page.getByText('Indique un nombre entier de 61 à 600 secondes.').waitFor();
+  // Une saisie refusée ne change rien à ce qui partira.
+  assert.equal(await long.getAttribute('aria-pressed'), 'true');
+  await mesure.fill('72');
+  await page
+    .locator('[aria-label="Durée du film"] [aria-live]')
+    .getByText(/scènes/)
+    .waitFor();
+  assert.equal(await long.getAttribute('aria-pressed'), 'false');
   await allerEcran(page, 'Demande');
-  assert.match(await page.locator('main dl').innerText(), /22 s/);
-  await allerEcran(page, 'Durée et ton');
-  await court.click();
-  assert.equal(await court.getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.getByLabel('Sur mesure, en secondes').inputValue(), '');
+  assert.match(await page.locator('main dl').innerText(), /72 s/);
+  await allerEcran(page, 'Durée');
+  assert.equal(await mesure.inputValue(), '72');
+  await long.click();
+  assert.equal(await long.getAttribute('aria-pressed'), 'true');
+  assert.equal(await mesure.inputValue(), '');
 });
 
 test('le contrôle visuel attend ton accord et distingue trois scènes même avec une seule vidéo', async (page) => {

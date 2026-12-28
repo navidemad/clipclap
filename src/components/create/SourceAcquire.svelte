@@ -1,4 +1,5 @@
 <script lang="ts">
+import Download from '@lucide/svelte/icons/download';
 import type { Depart } from '@/lib/creation';
 import { draft, LANGS } from '@/lib/draft.svelte';
 import { langueConnue } from '@/lib/platform/transcription';
@@ -6,7 +7,7 @@ import { field } from '../ui';
 import Button from '../ui/Button.svelte';
 import VideoDrop from '../VideoDrop.svelte';
 
-// Apporter la vidéo : le lien, le fichier, ou les deux quand on change de source. `principal` : c’est l’action de l’écran.
+// Apporter la vidéo : `seul` ne montre que le lien ou le fichier, selon le point de départ. `principal` : c’est l’action de l’écran.
 let { seul, principal = false }: { seul?: Extract<Depart, 'lien' | 'video'>; principal?: boolean } = $props();
 const dis = $derived(draft.busy);
 // Une vidéo du Radar que TikTok n'a pas rendue garde son lien ici, pour réessayer.
@@ -26,7 +27,7 @@ const reason = $derived(
     <label for="cUrl" class="text-sm font-semibold">Lien TikTok</label>
     <div class="flex items-center gap-2">
       <input id="cUrl" type="url" required class="{field} min-w-0 flex-1" placeholder="https://www.tiktok.com/@…/video/…" disabled={dis} value={url} oninput={(e) => (draft.lien = e.currentTarget.value)} />
-      <Button type="submit" variant={principal ? 'primary' : 'secondary'} disabled={dis || !url.trim()} title={reason} aria-describedby={reason ? "linkHint" : undefined}>Récupérer</Button>
+      <Button type="submit" variant={principal ? 'primary' : 'secondary'} disabled={dis || !url.trim()} title={reason} aria-describedby={reason ? "linkHint" : undefined}><Download size={16} aria-hidden="true" />Récupérer</Button>
     </div>
     {#if reason}<p id="linkHint" class="text-xs text-fg-muted">{reason}</p>{/if}
     <p class="text-xs text-fg-muted">

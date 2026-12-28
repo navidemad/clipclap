@@ -1,4 +1,7 @@
 <script lang="ts">
+import AudioLines from '@lucide/svelte/icons/audio-lines';
+import Languages from '@lucide/svelte/icons/languages';
+import Upload from '@lucide/svelte/icons/upload';
 import { onMount } from 'svelte';
 import { draft, LANGS } from '@/lib/draft.svelte';
 import { reportIssue, toast } from '@/lib/feedback.svelte';
@@ -13,14 +16,21 @@ import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 
 // Ce qui se dit dans la vidéo : collé, importé en sous-titres, ou transcrit sur l'ordinateur.
-let { video, modelSize }: { /** Vidéo source affichée, pour y retrouver une réplique */ video?: HTMLVideoElement; modelSize: string } =
-  $props();
+let {
+  video,
+  modelSize,
+  seul = false,
+}: {
+  /** Vidéo source affichée, pour y retrouver une réplique */ video?: HTMLVideoElement;
+  modelSize: string;
+  /** Le texte est la source, sans vidéo : ni origine à rappeler, ni texte à ressortir. */ seul?: boolean;
+} = $props();
 onMount(() => void draft.lireModele());
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const connue = $derived(langueConnue(D.lang));
 const mots = $derived(nombreDeMots(D.transcript));
-const origine = $derived(D.tsource || (D.transcript.trim() ? 'Collée à la main' : ''));
+const origine = $derived(D.tsource || (D.transcript.trim() && !seul ? 'Collée à la main' : ''));
 const portugais = $derived(/\b(?:por|pt)(?:-|\b)/i.test(origine));
 // Refaire une transcription ne sert qu’à la demande : le bouton n’apparaît alors qu’avec sa langue.
 let expanded = $state(false);
@@ -78,7 +88,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
       </select>
     </label>
     <Button disabled={dis || !connue} title={dis ? draft.status : undefined} aria-describedby={connue ? undefined : 'langueInconnue'} onclick={() => { asrOpen = false; void draft.transcribe(); }}
-      >Transcrire la vidéo</Button>
+      ><AudioLines size={16} aria-hidden="true" />Transcrire la vidéo</Button>
   </div>
   {#if !connue}
     <p id="langueInconnue" class="text-sm">
@@ -91,17 +101,18 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
 
 <div class="grid gap-bloc">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-    <h3 class="text-lg font-semibold">Ce qui se dit</h3>
+    <h3 class="text-lg font-semibold">{seul ? 'Tes dialogues' : 'Ce qui se dit'}</h3>
     {#if origine}<span class="{pastille} bg-success-soft text-success">{origine}</span>{/if}
     {#if mots}<p class="text-sm text-fg-muted tabular-nums">{mots} mot{mots > 1 ? 's' : ''} · environ {tempsDeParole(D.transcript)} s à voix haute</p>{/if}
     <div class="ml-auto flex flex-wrap items-center gap-controle">
       {#if D.transcript.trim()}
         <Button size="sm" disabled={!!draft.translating} title={draft.translating ? draft.status : undefined}
           aria-expanded={expanded} aria-controls="transcriptTools" onclick={()=>expanded=!expanded}>
-          {expanded?'Replier':translation?'Voir la traduction et exporter':'Traduire ou exporter'}
+          {#if !expanded}<Languages size={16} aria-hidden="true" />{/if}{expanded ? 'Replier' : translation ? 'Voir la traduction' : seul ? 'Traduire' : 'Traduire ou exporter'}
         </Button>
       {/if}
       <FileButton size="sm" accept=".srt,.vtt" disabled={dis} title={dis ? draft.status : undefined} onpick={(f) => draft.importCaptions(f)}>
+        <Upload size={16} aria-hidden="true" />
         Importer des sous-titres SRT ou VTT
       </FileButton>
     </div>
@@ -132,7 +143,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
   <div id="transcriptTools" hidden={!expanded || !D.transcript.trim()}>
     {#if D.transcript.trim() && expanded}
       <div class="grid gap-bloc">
-        {@render actions(false)}
+        {#if !seul}{@render actions(false)}{/if}
         {#if draft.translating}
           <MediaProgress live={draft.translating}/>
           <Button size="sm" class="justify-self-start" onclick={()=>draft.abort()}>Arrêter la traduction</Button>

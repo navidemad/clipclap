@@ -78,3 +78,25 @@ test('le film qui a donné son nom à la série peut la quitter sans la rejoindr
   // Une vidéo dont le titre est libre redevient un film sans série.
   expect(placeSeule(suites[0], [origine, ...suites])).toEqual({});
 });
+
+// Deux films reliés après coup ont été écrits séparément : sans ce rappel, la suite contredirait le premier.
+test('la suite de films reliés après coup connaît l’histoire de tous les épisodes, sans répéter une histoire déjà cumulée', () => {
+  const html = mdToHtml(fixture('conforme'));
+  const film = (titre, episode, change) => {
+    const p = parsePackage(placerFilm(html, { nom: 'Tino', episode }));
+    return { ...p, title: titre, scenes: p.scenes.map((s, i) => ({ ...s, change: i ? '' : change, title: i ? s.title : '' })) };
+  };
+  const un = film('Viré', 1, 'Tino est viré');
+  const deux = film('Embauché', 2, 'Tino retrouve un garage');
+  const trois = film('Accusé', 3, 'Tino est accusé');
+  const { faits, episode } = episodeSuivant(trois, [un, deux]);
+  expect(episode).toBe(4);
+  expect(['viré', 'garage', 'accusé'].map((mot) => faits.indexOf(mot))).toEqual(
+    ['viré', 'garage', 'accusé'].map((mot) => faits.indexOf(mot)).sort((a, b) => a - b),
+  );
+  for (const mot of ['est viré', 'un garage', 'est accusé']) expect(faits).toContain(mot);
+  // L’épisode 2 porte déjà l’histoire du premier : la rappeler encore la ferait compter deux fois.
+  const cumule = { ...deux, serie: { ...deux.serie, faits: 'Viré puis embauché' } };
+  expect(episodeSuivant(trois, [un, cumule]).faits).not.toContain('Tino est viré');
+  expect(episodeSuivant({ ...trois, serie: { ...trois.serie, faits: 'Tout est dit' } }, [un, deux]).faits).toBe('Tout est dit');
+});
