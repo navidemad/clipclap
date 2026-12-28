@@ -630,8 +630,8 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
 });
 
 test('dès l’ouverture, le créateur peut choisir sa source et repartir de zéro sans perdre le brouillon', async (page) => {
-  // Cinq portes d’entrée à égalité : aucune ne se cache derrière une autre.
-  assert.equal(await page.locator('#departs button').count(), 5);
+  // Quatre portes d’entrée à égalité : aucune ne se cache derrière une autre.
+  assert.equal(await page.locator('#departs button').count(), 4);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'cTr');
   await page.locator('#cTr').fill('Mais où est passée ma clé ?');
