@@ -481,6 +481,11 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await cout.getByText(/^3,3[78]\s\$US/).waitFor();
     await cout.getByText('Promotions Higgsfield déduites').waitFor();
     assert.deepEqual(faux.refus, [], 'aucune demande mal formée');
+    // La scène 1 est une vraie prise en trois plans, comme sa consigne le demande : la refaire coûterait une vidéo pour rien.
+    const controle = page.getByRole('region', { name: 'À vérifier' });
+    // Sans IA dans cet essai, ce bouton n’arrive qu’une fois toutes les vidéos mesurées.
+    await controle.getByRole('button', { name: 'Réessayer' }).waitFor({ timeout: 60000 });
+    assert.doesNotMatch(await controle.innerText(), /change d’un coup/);
   } catch (e) {
     if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE }).catch(() => {});
     throw e;

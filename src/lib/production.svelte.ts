@@ -40,6 +40,7 @@ import { codeDe, codeTache, ErreurService } from './erreurs';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import {
   bordsMuets,
+  coupesPrevues,
   DefautPrompt,
   erreurPrompt,
   IMAGES_MAX,
@@ -471,6 +472,10 @@ class Production {
   /** Plans parlés du prompt qui a donné cette vidéo. Un fichier importé ou une vidéo Grok a son propre découpage. */
   private plansParles(n: number) {
     return estHiggsfield(this.state.moteurs?.[`video:${n}`]) ? plansParles(this.state.magi?.[n]?.texte) : [];
+  }
+  /** Changements de plan demandés pour cette vidéo, quand elle vient de ce prompt. */
+  coupesPrevues(n: number) {
+    return estHiggsfield(this.state.moteurs?.[`video:${n}`]) ? coupesPrevues(this.state.magi?.[n]?.texte) : [];
   }
   private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
     return (this.pkg?.scenes ?? []).map((scene) => {

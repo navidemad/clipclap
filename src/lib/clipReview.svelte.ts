@@ -40,7 +40,8 @@ export function clipReview(rendu: () => EtatMontage | undefined) {
       url: production.ready[`video:${s.n}`] ? production.urls[`video:${s.n}`] : undefined,
     })),
   );
-  $effect(() => quality.watch(clips));
+  // Un prompt écrit pendant le contrôle ne le relance pas : les coupes se lisent sans être suivies.
+  $effect(() => quality.watch(clips.map((c) => ({ ...c, coupes: untrack(() => production.coupesPrevues(c.n)) }))));
   // Une vidéo déjà écoutée ne se réécoute pas après un redémarrage.
   $effect(() => {
     const { avis } = production.state;
