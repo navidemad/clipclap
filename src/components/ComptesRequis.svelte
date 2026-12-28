@@ -68,7 +68,7 @@ function connecter(site: Site) {
   if (agent) void desktop.connecter(agent);
 }
 function cleChangee(site: Site) {
-  preparation.oublier('wan', 'magi');
+  preparation.oublier('wan');
   // Le prix demandé ici vérifie aussi que la clé ouvre le moteur choisi, sans rien générer.
   void production.checkConnections(site, true);
 }

@@ -61,7 +61,7 @@ const supprimer = () =>
 </script>
 
 <div class="grid gap-3" tabindex="-1" bind:this={racine}>
-  <p class="text-sm text-fg-muted">La même clé ouvre Happy Wan et Magi 2. Ils se paient à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Magi 2 demande en plus une offre Enterprise. Enregistrer ta clé ne lance aucune vidéo.</p>
+  <p class="text-sm text-fg-muted">Cette clé ouvre Happy Wan. Il se paie à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Enregistrer ta clé ne lance aucune vidéo.</p>
   {#if saisie}
     <form class="grid gap-3" onsubmit={(e) => { e.preventDefault(); if (complet && !occupe) void enregistrer(); }}>
       <ol class="grid list-decimal gap-1 pl-5 text-sm">

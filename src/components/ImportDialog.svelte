@@ -212,6 +212,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce scénario'}</Button>
       </div>
     {:else}
+      <p class="max-w-[90ch] text-sm">Tu avais sauvegardé un projet, par exemple sur un Drive ? Télécharge son fichier <b>.studio</b>, puis dépose-le ici : ClipClap en ajoute une copie à tes projets, avec ses images et ses vidéos. Tes autres projets ne changent pas.</p>
       <label for="importText" class="font-semibold">Scénario IA</label>
       <p id="importHelp" class="text-fg-muted">
         Colle la réponse complète de l’IA ({modKey()} + V) ou dépose ton scénario, ton film ou ta sauvegarde complète. Tu vérifieras le contenu avant de confirmer.

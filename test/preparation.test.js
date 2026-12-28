@@ -124,8 +124,19 @@ test('effacer la clé Higgsfield remet Happy Wan parmi les réglages à complét
   settings.moteurVideo = 'wan';
   Object.assign(production.conn, { claude: 'ok', gpt: 'ok', wan: 'ok' });
   preparation.retenir(production.conn);
-  preparation.oublier('wan', 'magi');
+  preparation.oublier('wan');
   expect(manquants()).toEqual(['wan']);
+  await redemarrer();
+  expect(manquants()).toEqual(['wan']);
+});
+
+// Sans cette reprise, qui utilisait Magi 2 devrait recoller une clé que ClipClap a déjà.
+test('une clé vérifiée pour Magi 2 vaut pour Happy Wan', async () => {
+  settings.moteurVideo = 'wan';
+  disque.comptes = { verifies: ['claude', 'gpt', 'magi'] };
+  await redemarrer();
+  expect(manquants()).toEqual([]);
+  preparation.oublier('wan');
   await redemarrer();
   expect(manquants()).toEqual(['wan']);
 });

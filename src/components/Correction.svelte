@@ -20,7 +20,7 @@ let { job, onrefaire, bouton = true }: { job: Job; onrefaire: () => void; bouton
 let dialog = $state<HTMLDialogElement>();
 const id = $props.id();
 const video = $derived(job.kind === 'video');
-// Une vidéo Happy Wan ou Magi 2 suit son propre prompt : l’IA de l’écriture le réécrit, et la vidéo peut être refaite aussitôt.
+// Une vidéo Happy Wan suit son propre prompt : l’IA de l’écriture le réécrit, et la vidéo peut être refaite aussitôt.
 // Les autres visuels gardent leur consigne du scénario, complétée d’une correction par ChatGPT.
 const ia = new DemandeIA();
 const magi = $derived(production.suitPromptMagi(job));

@@ -61,6 +61,8 @@ paths:
   à l’absence et n’écrit jamais 0 : pendant `currentPeriod`, l’absence vaut donc 0 % utilisé, ailleurs elle reste inconnue et bloque l’envoi.
   Aucune vidéo n’a encore été lancée dans cet état. L’API d’Higgsfield n’a pas de solde (doc lue le même jour) :
   `GET /models/usage` ne donne que des dépenses estimées, en retard.
+- **Magi 2 n’est plus proposé** (28 décembre 2026) : un ancien réglage `magi` passe à `wan`, qui utilise la même clé. `magi` reste connu partout
+  où une vidéo déjà demandée se nomme, se récupère ou se chiffre (`Site`, `MODELES`, bilan). Ne l’ajoute pas à `moteursVideo`.
 - **Accès à Magi 2** (vérifié le 23 décembre 2026) : un compte crédité sans offre Enterprise reçoit 403 `model_unavailable`,
   même pour une estimation. Une clé fausse donne 401. La page d’un modèle l’annonce par `availability_state` (`available` ou
   `contact_sales`) : la lire avant de choisir un modèle Higgsfield. La clé se vérifie donc avec Happy Wan, ouvert à tous.

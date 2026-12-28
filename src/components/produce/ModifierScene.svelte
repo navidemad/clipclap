@@ -31,7 +31,7 @@ let depart = $state('');
 let demande = $state('');
 let retouche = $state<string>();
 const n = $derived(job.n ?? 0);
-// Happy Wan et Magi 2 reçoivent un prompt écrit d’après la scène, pas la consigne du scénario.
+// Happy Wan reçoit un prompt écrit d’après la scène, pas la consigne du scénario.
 const higgsfield = $derived(job.kind === 'video' && estHiggsfield(production.site(job)));
 const enregistre = $derived(higgsfield ? (production.state.magi?.[n]?.texte ?? '') : job.prompt);
 const texte = $derived(retouche ?? enregistre);

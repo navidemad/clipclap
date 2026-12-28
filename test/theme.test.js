@@ -52,7 +52,7 @@ const pairs = [
   ...['info-soft', 'warning-soft', 'danger-soft'].map((bg) => ['fg', bg]),
   // Initiales des services d'IA (MarqueIA) : la couleur vient de la marque, le texte s'y adapte
   ...['claude', 'gpt', 'grok'].map((s) => ['on-accent', `marque-${s}`]),
-  ...['wan', 'magi'].map((s) => ['fg', `marque-${s}`]),
+  ['fg', 'marque-wan'],
   // Message éphémère, seul élément clair
   ['app', 'fg'],
 ];

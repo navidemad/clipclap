@@ -1,12 +1,11 @@
 import { type OS, os } from './platform';
 import type { DefinitionWan } from './platform/contrat';
-import type { Site } from './tabs';
 
 // L’IA qui écrit l’histoire et les scènes. Codex garde les images et les autres demandes de texte.
 export type Writer = 'claude' | 'chatgpt';
 export const writers = ['claude', 'chatgpt'] as const;
 export const writerName = (writer: Writer) => (writer === 'chatgpt' ? 'ChatGPT' : 'Claude');
-export const writerSite = (writer: Writer): Site => (writer === 'chatgpt' ? 'gpt' : 'claude');
+export const writerSite = (writer: Writer): 'gpt' | 'claude' => (writer === 'chatgpt' ? 'gpt' : 'claude');
 /** Sans choix enregistré : Claude sur Mac, ChatGPT ailleurs. */
 export const defaultWriter = (o: OS = os): Writer => (o === 'mac' ? 'claude' : 'chatgpt');
 export const steps = [
@@ -21,8 +20,11 @@ export const profiles = {
   quality: 'Approfondi',
   custom: 'Personnalisé',
 };
-/** Moteur des prochaines vidéos. Une demande déjà partie garde le sien. */
-export const moteursVideo = ['grok', 'wan', 'magi'] as const;
+/**
+ * Moteur des prochaines vidéos. Une demande déjà partie garde le sien. Magi 2 n’est plus proposé : il demande une offre Enterprise.
+ * Ses anciennes vidéos gardent leur nom, leur coût et leur reprise (`Site`, tabs.ts).
+ */
+export const moteursVideo = ['grok', 'wan'] as const;
 export type MoteurVideo = (typeof moteursVideo)[number];
 /** Le montage agrandit ces vidéos en 1080p. 480p coûte deux fois moins cher et sert aux essais. */
 export const definitionsWan = ['720p', '480p'] as const satisfies readonly DefinitionWan[];
@@ -30,7 +32,7 @@ export const definitionsWan = ['720p', '480p'] as const satisfies readonly Defin
  * Dollars par seconde annoncés par Higgsfield le 23 décembre 2026, comme dans SETUP.md. Un ordre de grandeur pour choisir :
  * le vrai prix est demandé à Higgsfield avant chaque lancement.
  */
-export const tarifsSeconde = { wan: { '720p': 0.1, '480p': 0.05 }, magi: 0.08 };
+export const tarifsSeconde = { wan: { '720p': 0.1, '480p': 0.05 } };
 type Choice = { model: string; effort: string };
 /** Happy Wan enchaîne plusieurs plans dans une même vidéo : ses prochains scénarios ont moins de scènes, plus longues. */
 export const scenesLongues = () => settings.moteurVideo === 'wan';
@@ -117,6 +119,8 @@ export async function loadSettings() {
   settings.pausedFilms = Array.isArray(s.pausedFilms) ? s.pausedFilms.filter((id: unknown) => typeof id === 'string') : [];
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
   if (!writers.some((w) => w === settings.writer)) settings.writer = undefined;
+  // La même clé Higgsfield ouvre Happy Wan : revenir à Grok demanderait un compte que l’utilisateur n’a peut-être pas.
+  if ((s.moteurVideo as string) === 'magi') settings.moteurVideo = 'wan';
   if (!moteursVideo.includes(settings.moteurVideo)) settings.moteurVideo = DEF.moteurVideo;
   if (!definitionsWan.includes(settings.definitionWan)) settings.definitionWan = DEF.definitionWan;
   settings.writingChoices = {};

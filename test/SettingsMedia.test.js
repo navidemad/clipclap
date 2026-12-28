@@ -28,21 +28,23 @@ const groupe = (target, nom) => target.querySelector(`[role=group][aria-label="$
 const carte = (target, texte) => [...target.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent.includes(texte));
 
 // Choisir un moteur engage de l’argent ou un abonnement : la carte le dit avant le clic, pas après.
-test('chaque moteur annonce son compte et son coût, et Magi 2 prévient qu’il faut un compte Enterprise', async () => {
+test('chaque moteur annonce son compte et son coût, et Magi 2, réservé aux offres Enterprise, n’est plus proposé', async () => {
   const target = await ouvrir(SettingsMedia, { moteurVideo: 'grok' });
   const cartes = [...groupe(target, 'Moteur des prochaines vidéos').querySelectorAll('button')].map((b) => b.textContent);
-  expect(cartes).toHaveLength(3);
+  expect(cartes).toHaveLength(2);
   for (const texte of cartes) expect(texte).toMatch(/Compte nécessaire[\s\S]*Coût/);
   expect(cartes[0]).toContain('Compris dans ton abonnement');
-  for (const texte of cartes.slice(1)) expect(texte).toMatch(/Le prix s’affiche avant chaque lancement/);
-  expect(cartes[2]).toMatch(/Enterprise.*ça ne marchera pas/);
-  carte(target, 'Magi 2').click();
-  await tick();
-  expect(settings.moteurVideo).toBe('magi');
-  expect(target.textContent).toContain('Magi 2 demande un compte Higgsfield Enterprise');
+  expect(cartes[1]).toMatch(/Le prix s’affiche avant chaque lancement/);
+  expect(target.textContent).not.toMatch(/Magi 2|Enterprise/);
 });
 
-test.each(['grok', 'wan', 'magi'])('avec %s, ni raccord, ni planches, ni message, ni délai à régler', async (moteurVideo) => {
+// 720p et 480p laissent croire que le film sera moins net que ce que TikTok demande.
+test.each(['grok', 'wan'])('avec %s, le réglage dit que le film sort en 1080p', async (moteurVideo) => {
+  const target = await ouvrir(SettingsMedia, { moteurVideo });
+  expect(target.textContent).toContain('Ton film sort toujours en 1080p');
+});
+
+test.each(['grok', 'wan'])('avec %s, ni raccord, ni planches, ni message, ni délai à régler', async (moteurVideo) => {
   const target = await ouvrir(SettingsMedia, { moteurVideo });
   expect(target.querySelector('input, textarea, [role=switch]')).toBeNull();
 });

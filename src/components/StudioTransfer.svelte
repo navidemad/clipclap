@@ -117,7 +117,7 @@ async function restore() {
 </section>
 <section class="{card} grid gap-bloc" aria-labelledby="tImportFilm">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tImportFilm"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Un seul film</h2>
-  <p class="text-sm text-fg-muted">Ouvre ici un film gardé avec « {backupLabel} », ou un scénario déjà écrit par une IA. Tu vérifies son contenu avant de confirmer.</p>
+  <p class="text-sm text-fg-muted">Pour retrouver sur cet ordinateur un projet que tu avais sauvegardé ailleurs, par exemple sur un Drive ou une clé USB. Choisis son fichier <b>.studio</b>, créé avec « {backupLabel} », ou colle un scénario déjà écrit par une IA. Tu vérifies son contenu avant de confirmer.</p>
   <Button class="justify-self-start" onclick={onimport}><Upload size={16} aria-hidden="true" />Importer un film ou un scénario IA</Button>
 </section>
 <Dialog heading={error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'} locked={progress || undefined} width="archive" bind:element={dialog} aria-labelledby="tTransfer"

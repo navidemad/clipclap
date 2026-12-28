@@ -150,9 +150,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await volet('Choisir moi-même les modèles', 'R02', 'Choix des modèles', 'ModelChoices');
   await clic('Vidéos');
   await photo('R03', 'Happy Wan', 'SettingsMedia');
-  await clic('Magi 2');
-  await photo('R04', 'Magi 2', 'SettingsMedia');
-  await clic('Happy Wan');
   await clic('Dossier des films');
   await photo('R07', 'Dossier des films', 'SettingsFiles');
   await clic('Sauvegarde');
