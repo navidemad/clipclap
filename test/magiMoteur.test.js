@@ -344,7 +344,7 @@ test('le choix au paiement dépend des raccords du lot et disparaît pour MAGI-2
   expect(p.maxVideos('magi', lot)).toBe(1);
 });
 
-test('la quatrième scène indépendante attend une place puis démarre sans attendre les deux autres', async () => {
+test('la quatrième vidéo indépendante attend une place puis démarre sans attendre les deux autres', async () => {
   await troisIndependantes();
   p.pkg.scenes.push({ ...p.pkg.scenes[2], n: 4 });
   p.jobs.push({ ...p.producer('video:3'), id: 'vid:4', n: 4, out: 'video:4', refs: ['scene:4'] });
@@ -354,10 +354,15 @@ test('la quatrième scène indépendante attend une place puis démarre sans att
   const attentes = retenirVideos();
   const lot = p.runStep(3, { ...prixTrio, usd: { ...prixTrio.usd, 'vid:4': 0.8 } });
   await vi.waitFor(() => expect(attentes.size).toBe(3));
-  attentes.get('Prompt 2 @Image1').resolve(video);
+  expect([...attentes.keys()]).toEqual(['Prompt 3 @Image1', 'Prompt 4 @Image1', 'Prompt 1 @Image1']);
+  attentes.get('Prompt 1 @Image1').resolve(video);
   await vi.waitFor(() => expect(attentes.size).toBe(4));
-  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['vid:1', 'vid:3', 'vid:4']);
-  for (const n of [1, 3, 4]) attentes.get(`Prompt ${n} @Image1`).resolve(video);
+  expect(
+    Object.values(p.progress)
+      .map((s) => s.id)
+      .sort(),
+  ).toEqual(['vid:2', 'vid:3', 'vid:4']);
+  for (const n of [2, 3, 4]) attentes.get(`Prompt ${n} @Image1`).resolve(video);
   await lot;
   expect(p.stepDone(3)).toBe(true);
 });
@@ -375,8 +380,11 @@ test('trois suivis distincts gardent les bons prix même si la deuxième vidéo 
   const attentes = retenirVideos();
   const lot = p.runStep(3, prixTrio);
   await vi.waitFor(() => expect(attentes.size).toBe(3));
-  const [un, deux, trois] = attentes.values();
-  const suivi = () => Object.values(p.progress).map((s) => s.id);
+  const [trois, un, deux] = attentes.values();
+  const suivi = () =>
+    Object.values(p.progress)
+      .map((s) => s.id)
+      .sort();
   expect(suivi()).toEqual(['vid:1', 'vid:2', 'vid:3']);
   const etat = records.get('state' + p.pkg.id);
   expect([1, 2, 3].map((n) => etat.jobs[`vid:${n}`].request.id)).toEqual([un.id, deux.id, trois.id]);
@@ -388,8 +396,8 @@ test('trois suivis distincts gardent les bons prix même si la deuxième vidéo 
   await lot;
   const final = records.get('state' + p.pkg.id);
   expect(final.bilan.demandes.map((d) => [d.sortie, d.usd])).toEqual([
-    ['video:1', 0.42],
     ['video:3', 0.72],
+    ['video:1', 0.42],
   ]);
   expect(final.jobs).toMatchObject({ 'vid:1': { st: 'done' }, 'vid:2': { st: 'err' }, 'vid:3': { st: 'done' } });
   expect(p.progress).toEqual({});
@@ -421,7 +429,7 @@ test('un envoi incertain ne libère jamais de place pour la prochaine dépense',
   magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Réponse perdue' });
   await p.runStep(3, prixDuo);
   expect(magi).toHaveBeenCalledTimes(1);
-  expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
+  expect(p.state.jobs['vid:3'].pendingResult).toBe(true);
 });
 
 test('un refus ne retire que sa facture et laisse l’autre vidéo déjà acceptée se terminer', async () => {
@@ -429,15 +437,15 @@ test('un refus ne retire que sa facture et laisse l’autre vidéo déjà accept
   const attentes = retenirVideos();
   const lot = p.runStep(3, prixDuo);
   await vi.waitFor(() => expect(attentes.size).toBe(2));
-  const [un, deux] = attentes.values();
-  un.resolve({ ok: false, submitted: false, error: 'Refus' });
-  await vi.waitFor(() => expect(p.state.jobs['vid:1'].st).toBe('err'));
-  expect(deux.signal.aborted).toBe(false);
-  deux.resolve({ ...video, usd: 0.41 });
+  const [trois, un] = attentes.values();
+  trois.resolve({ ok: false, submitted: false, error: 'Refus' });
+  await vi.waitFor(() => expect(p.state.jobs['vid:3'].st).toBe('err'));
+  expect(un.signal.aborted).toBe(false);
+  un.resolve({ ...video, usd: 0.41 });
   await lot;
   expect(magi).toHaveBeenCalledTimes(2);
-  expect(p.ready['video:2']).toBe(true);
-  expect(p.state.bilan.demandes).toMatchObject([{ sortie: 'video:2', usd: 0.41 }]);
+  expect(p.ready['video:1']).toBe(true);
+  expect(p.state.bilan.demandes).toMatchObject([{ sortie: 'video:1', usd: 0.41 }]);
 });
 
 test('la pause garde les deux résultats, même simultanés, et ne paie pas une troisième vidéo', async () => {
@@ -449,8 +457,8 @@ test('la pause garde les deux résultats, même simultanés, et ne paie pas une 
   for (const { resolve } of attentes.values()) resolve(video);
   await lot;
   expect(magi).toHaveBeenCalledTimes(2);
-  expect(p.ready).toMatchObject({ 'video:1': true, 'video:2': true });
-  expect(records.get('state' + p.pkg.id).jobs).toMatchObject({ 'vid:1': { st: 'done' }, 'vid:2': { st: 'done' } });
+  expect(p.ready).toMatchObject({ 'video:3': true, 'video:1': true });
+  expect(records.get('state' + p.pkg.id).jobs).toMatchObject({ 'vid:3': { st: 'done' }, 'vid:1': { st: 'done' } });
 });
 
 test('arrêter trois vidéos puis rouvrir permet de récupérer chaque identifiant sans payer de nouveau', async () => {
@@ -495,8 +503,8 @@ test('un échec pendant le dépôt des images de la seconde vidéo interrompt ce
   premiere.resolve({ ok: false, submitted: true, error: 'Suivi interrompu' });
   await lot;
   expect(magi.mock.calls[1][1].aborted).toBe(true);
-  expect(p.state.bilan.demandes).toMatchObject([{ sortie: 'video:1' }]);
-  expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
+  expect(p.state.bilan.demandes).toMatchObject([{ sortie: 'video:3' }]);
+  expect(p.state.jobs['vid:3'].pendingResult).toBe(true);
   expect(magi).toHaveBeenCalledTimes(2);
 });
 
@@ -531,4 +539,19 @@ test('le coût réel remplace le prix accepté dans le film enregistré, sans to
   } finally {
     delete window.studio;
   }
+});
+
+test('Happy Wan à deux places commence par le raccord qui débloque la fin du film, même si le réglage a changé', async () => {
+  // 1 est indépendante. 2 → 3 dure 16 s. La vidéo 3 doit attendre le vrai raccord de 2.
+  p.pkg.scenes[1].cont = 'NOUVEAU DÉCOR';
+  p.pkg.scenes[2].cont = 'MÊME DÉCOR QUE SCÈNE 2';
+  for (const n of [2, 3]) await p.modifierMagi(n, `Prompt ${n} @Image1`);
+  settings.moteurVideo = 'magi';
+  await p.runStep(3, prixDuo);
+  expect(magi.mock.calls.map(([c]) => [c.prompt, c.duration, c.prix])).toEqual([
+    ['Prompt 2 @Image1', 6, 0.48],
+    ['Prompt 1 @Image1', 6, 0.48],
+    ['Prompt 3 @Image1', 10, 0.8],
+  ]);
+  expect(magi.mock.calls[2][0].files.at(-1).data).toBe('data:image/jpeg;base64,cmFjY29yZA==');
 });

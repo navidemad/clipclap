@@ -12,7 +12,7 @@ import { editScript, remplacerPlanche, remplacerPrompt, spoken } from './dialogu
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
-import { imagesIndependantes, jobOrder, prioriserImages } from './jobOrder';
+import { imagesIndependantes, jobOrder, prioriserImages, prioriserWan } from './jobOrder';
 import { mediasEnParallele, type TourMedia } from './mediasEnParallele';
 import { checkedMix, defaultMix, enAss, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
@@ -1725,7 +1725,7 @@ class Production {
       try {
         await mediasEnParallele(
           limite,
-          images ? prioriserImages(queue, !!writing) : queue,
+          images ? prioriserImages(queue, !!writing) : prioriserWan(queue, (j) => this.raccordVideo(j)),
           disponibles,
           () => this.stopFlag || this.pausing,
           async (j, tour) => {
