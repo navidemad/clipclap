@@ -12,10 +12,11 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
     if (immediat) void production.stopAll();
     else production.pauseAfter();
   });
-  const { projet, action, prix } = await atelier.debut();
+  const ordre = await atelier.debut();
+  const { projet } = ordre;
   await openDB();
   await loadSettings();
-  await production.loadOutDir();
+  if (!('reprises' in ordre)) await production.loadOutDir();
   await production.open(projet);
   if (production.pkg?.id !== projet) throw new Error('Film indisponible');
   const nettoyer = $effect.root(() => {
@@ -30,7 +31,13 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
     });
   });
   try {
-    if (!arret) {
+    if ('reprises' in ordre) {
+      for (const r of ordre.reprises) {
+        if (arret) break;
+        await production.collectOne(r.tache, r);
+      }
+    } else if (!arret) {
+      const { action, prix } = ordre;
       if ('etape' in action) await production.runStep(action.etape, prix, action.deuxImages, action.anticiper);
       else if (action.recuperer) await production.collectOne(action.tache);
       else await production.runOne(action.tache, prix);

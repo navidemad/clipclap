@@ -27,6 +27,8 @@ async function lancer({ reseau = false, profil = 'profil', fichier, env } = {}) 
     args: [join(racine, 'desktop'), ...(fichier ? [fichier] : []), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements, ...env },
   });
+  // Le suivi automatique peut lire la clé avant même l’ouverture du film après la panne.
+  if (env?.STUDIO_HIGGSFIELD) await simulerCoffre(app);
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
     await app
@@ -306,15 +308,13 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     faux.etapes = ['completed'];
     ({ app, page } = await lancer({ profil, env }));
     page.setDefaultTimeout(15000);
-    await simulerCoffre(app);
     await ouvrirTino(page);
     await page.locator('button[aria-label^="Scène 1,"]').click();
-    await page
-      .getByRole('button', { name: /^Récupérer la vidéo/ })
-      .first()
-      .click();
+    // Aucun clic de récupération et aucun nouvel accord. Seule la vidéo déjà payée peut revenir.
+    assert.equal(faux.demandes.length, 1);
     await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Happy Wan' }).waitFor();
     await page.locator('#detail').locator('video').first().waitFor({ state: 'attached' });
+    assert.equal(faux.demandes.length, 1);
     assert.deepEqual(faux.facture, { videos: 1, usd: 0.6 }, 'la vidéo payée avant l’arrêt est retrouvée, pas recommandée');
 
     // Après redémarrage, la scène 2 reste à relire avant de pouvoir acheter le lot.

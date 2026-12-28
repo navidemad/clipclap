@@ -8,6 +8,7 @@ import { ecartCalage } from './controles';
 import { corrigerPrompt, proposerCorrection, type Retouche, retoucherConsigne, retoucherPrompt } from './correction';
 import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
+import { correspond } from './demandeMedia';
 import { editScript, remplacerPlanche, remplacerPrompt, spoken } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
@@ -63,7 +64,7 @@ import {
 } from './parse';
 import { os } from './platform';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
-import { type ActionProduction, limiteVideos, type PrixConfirmes, type TravailProduction } from './platform/travaux';
+import { type ActionProduction, limiteVideos, type PrixConfirmes, type Reprise, type TravailProduction } from './platform/travaux';
 import { type Publication, publicationValide } from './publication';
 import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
@@ -112,7 +113,7 @@ export interface JobState {
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
   sent?: number;
-  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield };
+  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield; illustration?: boolean; sansReprise?: boolean };
   pendingResult?: boolean;
   collectionFailed?: boolean;
   lastCollection?: number;
@@ -1313,7 +1314,7 @@ class Production {
     if (attendue) reportIssue(`Récupère d’abord le résultat de « ${attendue.label} », ou abandonne cette demande.`, this.pkg?.id);
     return attendue;
   }
-  private async storeMedia(j: Job, blob: Blob, manual = false, selected?: string) {
+  private async storeMedia(j: Job, blob: Blob, manual = false, selected?: string, automatique = false) {
     if (!this.pkg) throw new Error('Film fermé');
     if (!manual) this.stage(j, 'Vérification du fichier reçu');
     const seconds = await validateMedia(blob, j.kind);
@@ -1372,6 +1373,7 @@ class Production {
     if (!manual && this.stopFlag) throw new Error('Arrêté');
     if (!manual) this.stage(j, 'Enregistrement dans le film');
     if (!manual && j.kind === 'video') {
+      if (automatique) next.copyMissing = true;
       next.moteurs ??= {};
       next.moteurs[j.out] = this.st(j).request?.moteur ?? 'grok';
     }
@@ -1389,7 +1391,7 @@ class Production {
     this.urls[j.out] = urls?.get(key) ?? URL.createObjectURL(blob);
     if (window.atelier) this.recu = j.id;
     // Les références restent dans le studio. Seules les vidéos rejoignent automatiquement le montage.
-    if (j.kind === 'image') return;
+    if (j.kind === 'image' || automatique) return;
     try {
       if (!manual) this.stage(j, 'Copie de la vidéo dans le dossier du film');
       await this.saveFile(j, blob);
@@ -1541,6 +1543,7 @@ class Production {
         err,
         code,
         ...submission,
+        ...(submission?.request && (this.stopFlag || this.pausing) && { request: { ...submission.request, sansReprise: true } }),
         ...(code === 'connexion' && { accountFailureAt: Date.now() }),
       };
     }
@@ -1603,14 +1606,14 @@ class Production {
       if (tour) await tour.retour(ok);
     }
   }
-  private async receive(j: Job, results: unknown[], wan?: { id: string; preparation?: number }) {
+  private async receive(j: Job, results: unknown[], wan?: { id: string; preparation?: number }, automatique = false) {
     const debut = performance.now();
     const r = results[results.length - 1] as { url?: string; data?: string | null; blob?: Blob } | undefined;
     if (!r?.url && !r?.blob) throw new Error('Résultat média manquant');
     this.stage(j, 'Lecture du fichier reçu');
     const blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
     if (this.stopFlag) throw new Error('Arrêté');
-    await this.storeMedia(j, blob);
+    await this.storeMedia(j, blob, false, undefined, automatique);
     // La transaction a remplacé l’état. Le dernier chronométrage ne doit jamais remettre en cause la prise payée.
     const temps = wan && this.state.bilan?.demandes.find((d) => d.id === wan.id)?.tempsWan;
     if (wan && temps) {
@@ -1629,18 +1632,63 @@ class Production {
   private lateText(j: Job, min: number) {
     return `${j.kind === 'image' ? 'Image' : 'Vidéo'} non reçue après ${min} min. Récupère le résultat sans nouvelle génération.`;
   }
+  private async repriseValide(j: Job, r: Reprise) {
+    const { request, sent, pendingResult, st, at, manual, collectionFailed } = this.st(j);
+    if (
+      window.studio?.travaux ||
+      r.projet !== this.pkg?.id ||
+      r.tache !== j.id ||
+      !request ||
+      request.id !== r.id ||
+      request.illustration ||
+      request.sansReprise ||
+      !sent ||
+      !pendingResult ||
+      st !== 'err' ||
+      collectionFailed ||
+      at ||
+      manual ||
+      this.ready[j.out] ||
+      this.state.stale?.[j.out] ||
+      this.takesFor(j.out).length ||
+      this.missingImages(j).length
+    )
+      return false;
+    const d = this.state.bilan?.demandes.findLast((x) => x.sortie === j.out);
+    if (!d || d.reprise || d.moteur !== request.moteur || (d.moteur && (d.id !== r.id || !d.usd))) return false;
+    const acquise = (x: Job) => this.ready[x.out] || this.awaitingResult(x);
+    if (j.kind === 'video') {
+      if (
+        !this.state.imagesApproved ||
+        !this.imagesReady ||
+        this.propositions.length ||
+        (request.moteur && !this.magiAJour(j.n ?? 0)) ||
+        this.jobs.some((x) => x.kind === 'video' && this.raccordVideo(x) === j.n && acquise(x))
+      )
+        return false;
+    } else if (this.state.imagesApproved || dependants(j.out, this.jobs).some(acquise)) return false;
+    if (!(await this.readyState(j)).ok) return false;
+    const { files, names } = await this.filesFor(j);
+    return correspond(r.revision, {
+      requestId: r.id,
+      prompt: this.messageFor(j, names),
+      files,
+      ...(j.kind === 'video' && { duration: j.duration, modele: request.moteur, prix: d.usd }),
+    });
+  }
   /** Va chercher le résultat d'une demande déjà envoyée (délai dépassé, studio fermé entre-temps), sans la renvoyer */
-  async collectOne(id: string) {
+  async collectOne(id: string, reprise?: Reprise) {
     return this.exclusive(async () => {
       const j = this.jobs.find((x) => x.id === id);
       if (!j || this.running) return;
       const before = this.st(j);
+      if (reprise && (!(await this.repriseValide(j, reprise)) || this.stopFlag)) return;
       if (!before.request || before.request.tab != null) {
         this.operationError = 'Demande introuvable. Ajoute le fichier à la main ou relance la tâche.';
         return;
       }
       if (window.studio?.travaux) return this.confier({ tache: id, recuperer: true });
-      if (j.kind === 'video') await this.dirReady();
+      if (!reprise && j.kind === 'video') await this.dirReady();
       this.running = true;
       this.stopFlag = false;
       const progress = this.begin(j, `Recherche du résultat de ${this.service(j)}, sans nouvel envoi`);
@@ -1650,7 +1698,7 @@ class Production {
       try {
         const resp = await this.requestMedia(j, { cmd: 'collect', requestId: before.request.id });
         const wan = before.request.moteur === 'wan' ? { id: before.request.id } : undefined;
-        if (wan && 'suiviWan' in resp) {
+        if (wan && (!reprise || resp.ok) && 'suiviWan' in resp) {
           const demande = this.state.bilan?.demandes.find((d) => d.id === wan.id);
           if (demande) demande.tempsWan = { ...demande.tempsWan, recuperation: resp.suiviWan };
         }
@@ -1659,12 +1707,14 @@ class Production {
           perdue = !!before.request.moteur && resp.submitted === false;
           throw new ErreurService(resp.error, resp.code);
         }
-        await this.receive(j, resp.results, wan);
+        await this.receive(j, resp.results, wan, !!reprise);
         toast(`Récupéré : ${j.label}`);
       } catch (e) {
         const err = errText(e);
         const code = this.stopFlag ? 'panne' : codeDe(e);
         this.logFilm(`Récupération impossible (${j.label}) : ${err}`, true);
+        // Un contrôle automatique infructueux ne vaut pas une tentative manuelle et ne débloque aucune relance.
+        if (reprise && !perdue && !this.stopFlag) return;
         const facture = this.state.bilan?.demandes.findLast((d) => d.sortie === j.out && d.moteur);
         if (perdue && facture) facture.usd = 0;
         this.state.jobs[j.id] = perdue
@@ -1675,7 +1725,7 @@ class Production {
               err: this.stopFlag ? 'Arrêté' : err,
               code,
               sent: before.sent,
-              request: before.request,
+              request: this.stopFlag ? { ...before.request, sansReprise: true } : before.request,
               pendingResult: true,
               collectionFailed: !this.stopFlag,
               lastCollection: this.stopFlag ? before.lastCollection : Date.now(),
