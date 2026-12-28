@@ -139,7 +139,7 @@ const rail: [keyof typeof ICONS | 'bookmark', string][] = [
           {#each rail as [icon, count] (icon)}
             <span class="grid justify-items-center gap-[.25cqh] text-[1.55cqh] leading-[1.8cqh] font-medium whitespace-nowrap">
               {#if icon === 'bookmark'}<Bookmark class="size-[3.6cqh] fill-white" />
-              {:else}<svg viewBox="0 0 24 24" class="size-[3.6cqh] fill-white/95"><path fill-rule="evenodd" d={ICONS[icon]} /></svg>{/if}
+              {:else}<svg viewBox="0 0 24 24" class="size-[3.6cqh] fill-white/95"><path d={ICONS[icon]} /></svg>{/if}
               {count}
             </span>
           {/each}
