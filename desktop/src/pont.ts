@@ -9,6 +9,7 @@ import type { Choix } from '../../src/lib/platform/transcription.ts';
 import type { Avancement, OrdreProduction } from '../../src/lib/platform/travaux.ts';
 import type { Bureau } from './bureau.ts';
 import { montageCommand } from './commande.ts';
+import type { CompteTikTok } from './compte-tiktok.ts';
 import type { TentativeVideo } from './couts.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Generations } from './generations.ts';
@@ -66,6 +67,7 @@ export function brancherPont({
   miseAJour,
   connecter,
   higgsfield,
+  compteTikTok,
   partage,
 }: {
   fenetre: () => BrowserWindow | null;
@@ -86,6 +88,7 @@ export function brancherPont({
   miseAJour: SuiviMiseAJour;
   connecter: (agent: unknown) => Promise<void>;
   higgsfield: Higgsfield;
+  compteTikTok: CompteTikTok;
   partage: Partage;
 }) {
   const commandes = new Set([
@@ -292,6 +295,11 @@ export function brancherPont({
   });
   gerer('higgsfield:suivre', (id, delai) => higgsfield.suivre(id, delai));
   gerer('higgsfield:lacher', (id) => higgsfield.lacher(id));
+  gerer('compteTikTok:etat', () => compteTikTok.etat());
+  gerer('compteTikTok:connecter', (cle, secret) => compteTikTok.connecter(cle, secret));
+  gerer('compteTikTok:annuler', () => compteTikTok.annuler());
+  gerer('compteTikTok:relever', () => compteTikTok.relever());
+  gerer('compteTikTok:oublier', () => compteTikTok.oublier());
   gerer('fermeture:prete', () => {
     pageVidee?.();
     pageVidee = undefined;

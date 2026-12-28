@@ -3,6 +3,7 @@
 import type { Montage } from './montage.ts';
 import type { Projets } from './projets.ts';
 import type { Telephone } from './telephone.ts';
+import type { CompteTikTok } from './tiktok.ts';
 import type { Transcription } from './transcription.ts';
 import type { Travaux } from './travaux.ts';
 
@@ -161,6 +162,8 @@ export interface Pont {
     suivre?(id: string, delai: number): Promise<SuiviMagi>;
     lacher?(id: string): Promise<void>;
   };
+  /** Statistiques du compte TikTok du créateur, en lecture seule. */
+  compteTikTok?: CompteTikTok;
   fermeture: { preparer(f: () => Promise<void>): void };
   stockage: {
     lire(cles?: string | string[] | null): Promise<Record<string, unknown>>;

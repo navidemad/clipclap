@@ -163,6 +163,13 @@ const studio = {
     estimer: appel('higgsfield:estimer'),
     couts: appel('higgsfield:couts'),
   },
+  compteTikTok: {
+    etat: appel('compteTikTok:etat'),
+    connecter: appel('compteTikTok:connecter'),
+    annuler: appel('compteTikTok:annuler'),
+    relever: appel('compteTikTok:relever'),
+    oublier: appel('compteTikTok:oublier'),
+  },
   fermeture: {
     preparer(f: () => unknown) {
       avantFermeture = f;
