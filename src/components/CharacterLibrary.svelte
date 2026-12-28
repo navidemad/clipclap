@@ -4,6 +4,7 @@ import Library from '@lucide/svelte/icons/library';
 import Search from '@lucide/svelte/icons/search';
 import ZoomIn from '@lucide/svelte/icons/zoom-in';
 import { type CharacterStyle, families, rangerStyles, styles } from '@/lib/characterStyles';
+import type { Conseil } from '@/lib/recommandation';
 import { field, pastille, puce } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -11,19 +12,20 @@ import Dialog from './ui/Dialog.svelte';
 let {
   ouverte = true,
   value,
-  conseille,
+  conseil,
   onpick,
   busy,
 }: {
   /** Fermée, elle garde sa recherche et sa fiche reste ouvrable. */
   ouverte?: boolean;
   value?: string;
-  /** Style conseillé pour cette histoire : il passe devant avec sa famille, sans être choisi. */
-  conseille?: string;
+  /** Style conseillé pour cette histoire : il passe devant avec sa famille et dit pourquoi, sans être choisi. */
+  conseil?: Conseil['personnage'];
   onpick: (id: string) => void;
   busy?: string;
 } = $props();
 
+const conseille = $derived(conseil?.styleId);
 let query = $state('');
 let family = $state('');
 let preview = $state.raw<CharacterStyle>();
@@ -110,8 +112,14 @@ function filter(name: string) {
   <p class="sr-only" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Flèches pour parcourir, Entrée pour choisir' : ''}</p>
   <div bind:this={grid} class="-m-1 grid max-h-[max(360px,calc(100vh-530px))] content-start gap-bloc overflow-y-auto p-1 [scrollbar-width:thin]" role="group" aria-label="Styles de personnages">
     {#each sections as { nom, styles } (nom)}
+      {const conseilIci = $derived(styles.find((s) => s.id === conseille))}
       <div class="grid grid-flow-row-dense grid-cols-4 gap-2 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-10 @min-[1240px]:grid-cols-12">
-        {#if nom}<h4 class="col-span-full text-sm font-semibold text-fg-muted">{nom}</h4>{/if}
+        {#if nom || conseilIci}
+          <div class="col-span-full flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+            {#if nom}<h4 class="font-semibold text-fg-muted">{nom}</h4>{/if}
+            {#if conseilIci}<p class="text-link">Conseillé : {conseilIci.label}. {conseil?.pourquoi}</p>{/if}
+          </div>
+        {/if}
         {#each styles as style (style.id)}
           {const selected = $derived(value === style.id)}
           <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">

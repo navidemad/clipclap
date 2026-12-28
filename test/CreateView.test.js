@@ -245,9 +245,10 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
     await click('Continuer');
     await click('90 à 110 s');
     await click('Continuer');
-    await click('Gros retournement final');
-    // Le ton ne remet pas la durée en automatique.
-    expect(draft.d.options).toEqual(['longue', 'twist']);
+    await click('Avec de l’humour');
+    await click('À suivre');
+    // Ni le ton ni la fin ne remettent la durée en automatique.
+    expect(draft.d.options).toEqual(['longue', 'humour', 'suite']);
     await click('Retour');
     await click('Retour');
     await click('Continuer');
@@ -257,7 +258,8 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
     const text = draft.firstMessage();
     expect(text).toContain('verre soufflé');
     expect(text).toContain('Suspense');
-    expect(text).toContain('révélation finale');
+    expect(text).toContain('répliques drôles');
+    expect(text).toContain('partie 2');
     expect(text).toContain('90 à 110 secondes');
     expect(text).not.toContain('même cliffhanger');
     expect(text).toContain('Au café');

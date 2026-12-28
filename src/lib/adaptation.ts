@@ -1,4 +1,4 @@
-/** `text` part à l’IA. `exemple` ne sert qu’à l’écran : la même robe volée, dite dans chaque ton. */
+/** `text` part à l’IA. `exemple` ne sert qu’à l’écran : la même robe volée, dite dans chaque ton. `ancien` n’est plus proposé. */
 export const directions = [
   {
     id: 'france',
@@ -25,16 +25,17 @@ export const directions = [
     exemple: '« Ma robe a disparu… et pourquoi le chat porte du satin ? »',
   },
   {
+    // Le metaprompt prévoit déjà un retournement dans chaque histoire.
     id: 'twist',
+    ancien: true,
     label: 'Gros retournement final',
     text: 'Fais basculer le sens de l’histoire avec une révélation finale.',
     exemple: '« Cette robe ? C’est moi qui l’ai cachée, depuis le début. »',
   },
   {
     id: 'suite',
-    label: 'Fin pour une partie 2',
+    label: 'À suivre',
     text: 'Termine par un cliffhanger pour une partie 2. Règle d’abord le conflit de cet épisode, puis laisse une seule question en suspens, claire et plus grave, et coupe juste avant la réponse.',
-    exemple: '« On frappe. La robe est sur le palier, tachée de rouge. À suivre. »',
   },
   { id: 'courte', label: 'Version courte · 18 s', text: 'Prévois exactement trois scènes de six secondes chacune.' },
   { id: 'longue', label: 'Version longue · 90 à 110 s', text: 'Développe les scènes pour que la vidéo dure de 90 à 110 secondes.' },
@@ -48,5 +49,10 @@ export function instructions(options: Direction[] = []) {
     .join('\n');
 }
 
-/** Sans les deux formats de durée, qui ont leurs propres vignettes. */
-export const tons = directions.filter((d) => 'exemple' in d);
+type Ton = Extract<(typeof directions)[number], { exemple: string }>;
+const tousTons = directions.filter((d): d is Ton => 'exemple' in d);
+/** Les tons à cocher. La fin et les deux formats de durée ont leurs propres vignettes. */
+export const tons = tousTons.filter((t) => !('ancien' in t));
+/** Tons d’anciens brouillons : ils partent encore avec la demande, et restent à l’écran tant qu’on ne les retire pas. */
+export const anciensTons = tousTons.filter((t) => 'ancien' in t);
+export const estTon = (id: Direction) => tousTons.some((t) => t.id === id);

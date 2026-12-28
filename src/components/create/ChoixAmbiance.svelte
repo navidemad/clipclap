@@ -4,12 +4,11 @@ import { ambiances } from '@/lib/regie';
 import Vignette from './Vignette.svelte';
 
 // La lumière du film, montrée par des portraits du catalogue déjà éclairés ainsi. Rien n’est généré.
-let { value, writer, busy, onchoisir }: { value?: string; writer: string; busy?: string; onchoisir: (ambiance?: string) => void } =
-  $props();
+let { value, busy, onchoisir }: { value?: string; busy?: string; onchoisir: (ambiance?: string) => void } = $props();
 </script>
 
 <div class="grid grid-cols-6 gap-bloc" role="group" aria-label="Ambiance">
-  <Vignette titre="Automatique" detail="{writer} accorde la lumière à ton histoire." choisi={!value} conseil="Chaque scène garde la lumière qui lui va." {busy} onclick={() => onchoisir(undefined)}>
+  <Vignette titre="Automatique" detail="L’IA accorde la lumière à ton histoire." choisi={!value} conseil="Chaque scène garde la lumière qui lui va." {busy} onclick={() => onchoisir(undefined)}>
     {#snippet visuel()}
       <span class="relative flex h-80 overflow-hidden bg-sunk" aria-hidden="true">
         {#each ambiances as a (a.nom)}<img src={a.image} alt="" class="h-full w-1/5 object-cover object-[50%_20%] opacity-60" />{/each}
