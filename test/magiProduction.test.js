@@ -261,6 +261,12 @@ test('la vidéo reçue part avec la demande, et une proposition qui change une r
   acp.mockResolvedValueOnce({ data: serre(scene1).replace('room', 'street'), cut: false });
   const { texte } = await p.proposerRetouche(job, serre(scene1), 'Un bruit de rue', new AbortController().signal);
   expect(texte).toContain('street');
+  // Même règle pour un film qui commence en silence : l’ancien texte se corrige, une retouche n’en ajoute pas un.
+  const tardif = (texte) => texte.replace('[0-6s]', '[0-1s] Wide.\n[1-6s]');
+  acp.mockResolvedValueOnce({ data: tardif(scene1), cut: false });
+  await expect(demander()).rejects.toThrow(/commence par 1 s sans parole/);
+  acp.mockResolvedValueOnce({ data: tardif(scene1).replace('room', 'street'), cut: false });
+  await expect(p.proposerRetouche(job, tardif(scene1), 'Un bruit de rue', new AbortController().signal)).resolves.toBeTruthy();
 });
 
 vi.mock('../src/lib/media', () => ({

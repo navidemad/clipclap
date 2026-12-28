@@ -49,8 +49,20 @@ export class DefautPrompt extends Error {
   }
 }
 
-/** Contrôle la réponse de l'IA : une réplique changée ou un plan trop court coûterait une vidéo payante. */
-export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, images: number, voix: ReturnType<typeof voixParlees> = []) {
+const PREMIERE_SCENE = 'aucune, première scène';
+/** Silence toléré avant la première réplique du film, en secondes. */
+const SILENCE_OUVERTURE = 0.3;
+const secondesFr = new Intl.NumberFormat('fr', { maximumFractionDigits: 2 });
+
+/** Contrôle la réponse de l'IA : une réplique changée ou un plan trop court coûterait une vidéo payante.
+ * `ouverture` : la scène ouvre le film, sa première réplique doit retenir le spectateur tout de suite. */
+export function lirePrompt(
+  reponse: string,
+  scene: Pick<Scene, 'dur' | 'vid'>,
+  images: number,
+  voix: ReturnType<typeof voixParlees> = [],
+  ouverture = false,
+) {
   const texte = reponse
     .trim()
     .replace(/^```\w*\s*\n/, '')
@@ -74,6 +86,12 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
   const suivis = temps.every(([debut, fin], i) => fin > debut && debut === (i ? temps[i - 1][1] : 0));
   if (!temps.length || !suivis || temps[temps.length - 1][1] !== scene.dur)
     throw refus(`les plans ne couvrent pas les ${scene.dur} secondes`);
+  const debutParole = plansParles(texte)[0]?.start ?? 0;
+  if (ouverture && debutParole > SILENCE_OUVERTURE) {
+    const defaut = `le film commence par ${secondesFr.format(debutParole)} s sans parole`;
+    // Sans le mot « réplique » : l'écran du prix proposerait de changer le texte, alors que seul le découpage est en cause.
+    throw new DefautPrompt(defaut, `${defaut}. Réécris la consigne vidéo pour faire parler dès la première image`);
+  }
   // Une réplique pressée se dit mal, et seule une nouvelle vidéo payante la corrige.
   const secondes = tempsParole(scene);
   const parMot = repliques(scene.vid).flatMap((r, i) => Array<number>(nombreMots(r)).fill(secondes[i] / nombreMots(r)));
@@ -83,10 +101,9 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
     const voulu = parMot.splice(0, mots).reduce((a, b) => a + b, 0);
     // Dix pour cent de marge : les plans s'écrivent au dixième de seconde.
     if (fin - debut < voulu * 0.9) {
-      const secondes = new Intl.NumberFormat('fr', { maximumFractionDigits: 2 });
       throw new DefautPrompt(
         `la réplique qui commence à ${debut} s manque de temps`,
-        `à ${secondes.format(debut)} s, la réplique a ${secondes.format(fin - debut)} s pour être dite. Prévois ${secondes.format(Math.ceil(voulu * 10 - 1e-6) / 10)} s`,
+        `à ${secondesFr.format(debut)} s, la réplique a ${secondesFr.format(fin - debut)} s pour être dite. Prévois ${secondesFr.format(Math.ceil(voulu * 10 - 1e-6) / 10)} s`,
       );
     }
   }
@@ -139,7 +156,7 @@ export function donneesMagi(pkg: Package, n: number, images: Reference[], preced
     duree: scene.dur,
     images: images.map((r, k) => `@Image${k + 1} : ${r.nom}`),
     ...(scene.change && { ce_qui_change: scene.change }),
-    scene_precedente: avant ? { titre: avant.title, ...(avant.change && { ce_qui_change: avant.change }) } : 'aucune, première scène',
+    scene_precedente: avant ? { titre: avant.title, ...(avant.change && { ce_qui_change: avant.change }) } : PREMIERE_SCENE,
     ...(plans && { plans_precedents: plans }),
     personnages: pkg.chars
       .filter((c) => presents.has(`char:${norm(c.name)}`) || (c.tag && scene.vid.includes(c.tag)))

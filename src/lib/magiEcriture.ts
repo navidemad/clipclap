@@ -20,5 +20,5 @@ export async function ecrirePrompt(
   const text = `${await consigne.text()}\n${JSON.stringify(donneesMagi(pkg, n, references, precedent))}`;
   const { data, cut, suiteBrouillons } = await acp(agent, { writing, text, images }, { signal, started: brouillon?.envoye });
   if (cut) throw new Error('Prompt reçu incomplet : la réponse a été coupée. Relance l’écriture.');
-  return { texte: lirePrompt(data, scene, references.length, voixParlees(pkg, scene)), suiteBrouillons };
+  return { texte: lirePrompt(data, scene, references.length, voixParlees(pkg, scene), scene === pkg.scenes[0]), suiteBrouillons };
 }

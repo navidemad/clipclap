@@ -103,16 +103,16 @@ export async function retoucherPrompt(
   const retouche = lireRetouche(data);
   const defaut = (prompt: string) => {
     try {
-      lirePrompt(prompt, scene, references.length, voixParlees(pkg, scene));
+      lirePrompt(prompt, scene, references.length, voixParlees(pkg, scene), scene === pkg.scenes[0]);
       return '';
     } catch (e) {
       return errText(e);
     }
   };
-  // Une réplique déjà trop serrée dans le texte du créateur ne bloque pas un autre changement : la proposition n’est pas pire.
-  const serree = /manque de temps/;
+  // Une réplique déjà trop serrée ou trop tardive dans le texte du créateur ne bloque pas un autre changement : la proposition n’est pas pire.
+  const malPlacee = /manque de temps|commence par .* sans parole/;
   const probleme = defaut(retouche.texte);
-  if (probleme && !(serree.test(probleme) && serree.test(defaut(texte))))
+  if (probleme && !(malPlacee.test(probleme) && malPlacee.test(defaut(texte))))
     throw new Error(probleme.replace('Prompt reçu incomplet', 'Proposition écartée').replace('Relance l’écriture', 'Redemande-la'));
   return verifierChange(retouche, texte);
 }

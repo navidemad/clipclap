@@ -98,6 +98,8 @@ paths:
 - **Relecture de l’histoire** (`src/public/prompt-relecture-histoire.txt`, `relectureHistoire.ts`) : l’IA d’écriture reçoit les versions
   de la proposition, la transcription et les réglages, sans le metaprompt. Une histoire déjà retouchée ainsi le dit (`deja_relue`) :
   deux points au plus, pour ne pas tourner en rond. Essayé sur les trois versions de l’épisode 1 de Tino avec Claude Opus (décembre 2026).
+  Elle juge aussi le milieu : sur l’histoire de Tino, l’ancienne consigne n’a jamais vu que la vraie menace arrivait à 38 s sur 75,
+  la nouvelle l’a dit en premier (deux essais chacune, Claude Opus, 28 décembre 2026).
 - **Relecture des images** (`src/public/prompt-relecture.txt`, `relectureImages.ts`) : l’IA d’écriture reçoit au plus quatre images
   à juger, avec leurs planches et la scène voisine, réduites à 1024 px. Le format 9:16 se mesure sans IA. L’avis est lié à
   l’adresse du fichier : une autre prise n’en a pas. Essayé sur l’épisode 1 de Tino avec Claude Opus, effort bas (décembre 2026) :
@@ -105,7 +107,10 @@ paths:
   sur une planche limite. D’où `essais_precedents` et le rappel affiché sur une image déjà refaite.
 - **Prompt Higgsfield**, commun aux deux modèles : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques et voix mot pour mot,
-  durée, images citées). Une rubrique renommée se change des deux côtés. Les repères `@Image1`… suivent l’ordre d’envoi
+  durée, images citées). Une rubrique renommée se change des deux côtés. La scène qui ouvre le film parle dès son premier plan :
+  sans règle dédiée, l’IA pose d’abord le cadre large de @Image1 en silence (1,5 s sur Tino). Avec elle, la voix part à 0,2 s,
+  mais la réplique se partage souvent entre deux plans et un guillemet peut manquer : la consigne demande de les fermer
+  dans chaque plan (cinq essais acceptés sur cinq, Claude Opus, 28 décembre 2026). Les repères `@Image1`… suivent l’ordre d’envoi
   des fichiers. Ils viennent de ComfyUI et d’autres intégrations, la doc du modèle chez Higgsfield ne les décrit pas.
   Vérifié le 23 décembre 2026, un prompt écrit d’après l’image de raccord reste à jour quand la vidéo arrive : un lot écrit et fait
   payer tous ses prompts avant la première vidéo, et le périmer en route l’arrête à la scène 2. Écrit d’après une vidéo,
