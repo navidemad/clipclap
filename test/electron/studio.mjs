@@ -24,11 +24,15 @@ const telechargements = join(donnees, 'Téléchargements');
 async function lancer({ reseau = false, profil = 'profil', fichier, env } = {}) {
   const app = await lancerElectron({
     executablePath: electron,
-    args: [join(racine, 'desktop'), ...(fichier ? [fichier] : []), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    args: [
+      // Le suivi automatique lit la clé avant même l’ouverture du film après la panne.
+      ...(env?.STUDIO_HIGGSFIELD ? ['-r', join(import.meta.dirname, 'coffre.cjs')] : []),
+      join(racine, 'desktop'),
+      ...(fichier ? [fichier] : []),
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+    ],
     env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements, ...env },
   });
-  // Le suivi automatique peut lire la clé avant même l’ouverture du film après la panne.
-  if (env?.STUDIO_HIGGSFIELD) await simulerCoffre(app);
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
     await app
