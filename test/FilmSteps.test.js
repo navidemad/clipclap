@@ -1,7 +1,9 @@
-import { mount, unmount } from 'svelte';
+import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import FilmSteps from '../src/components/FilmSteps.svelte';
 import Onglets from '../src/components/Onglets.svelte';
+import StepHead from '../src/components/StepHead.svelte';
+import { barre } from '../src/lib/barreEtape.svelte';
 import {
   createHead,
   etapeAtteinte,
@@ -11,13 +13,16 @@ import {
   libelleRetour,
   ongletOf,
   ongletOuvert,
+  ongletsDuFilm,
   productionStage,
   stages,
   stepCounts,
   stepOf,
-  stepPath,
 } from '../src/lib/filmSteps';
 import { lesImages } from '../src/lib/visuels';
+
+const monterOnglets = (target, current, { reached = current, onaller = vi.fn(), ...reste } = {}) =>
+  mount(Onglets, { target, props: { etape: etapes[etapeOf(current)].name, onglets: ongletsDuFilm(current, reached, reste), onaller } });
 
 // Cinq étapes dans le bandeau : seules les étapes terminées permettent d’y revenir, et le clic ouvre
 // leur dernier onglet. Une étape à venir cliquable ouvrirait un écran sans rien à y faire.
@@ -66,12 +71,16 @@ test('en relecture, une étape déjà commencée rouvre son dernier onglet attei
 // Ouvrir une étape ou un onglet déjà terminé lui retirait sa coche : le libellé rétrécissait et toute la rangée
 // glissait sous le pointeur. La coche dit ce qui est fait, pas ce qui est affiché : elle ne dépend pas de l’ouverture.
 test.each([
-  ['étape', FilmSteps, 'li', [true, true, true, true, false], [0, 1, 5, 7, 8]],
-  ['onglet', Onglets, 'nav > *', [true, true, false], [5, 6]],
-])('%s : ce qui est terminé garde sa coche une fois ouvert', async (_, composant, sel, attendu, ouverts) => {
+  ['étape', 'li', [true, true, true, true, false], [0, 1, 5, 7, 8]],
+  ['onglet', 'nav > *', [true, true, false], [5, 6]],
+])('%s : ce qui est terminé garde sa coche une fois ouvert', async (type, sel, attendu, ouverts) => {
   for (const current of [stepOf('Planches'), ...ouverts]) {
     const target = document.createElement('div');
-    const component = mount(composant, { target, props: { current, reached: stepOf('Montage'), onreview: vi.fn() } });
+    const reached = stepOf('Montage');
+    const component =
+      type === 'étape'
+        ? mount(FilmSteps, { target, props: { current, reached, onreview: vi.fn() } })
+        : monterOnglets(target, current, { reached });
     try {
       expect([...target.querySelectorAll(sel)].map((el) => !!el.querySelector('svg'))).toEqual(attendu);
     } finally {
@@ -81,22 +90,22 @@ test.each([
 });
 
 // Les onglets gardent chacun l’écran d’une ancienne étape. Un onglet à venir cliquable ouvrirait
-// un écran vide ; une étape à un seul onglet n’a pas de sélecteur inutile.
+// un écran vide. Une étape à un seul onglet garde sa ligne : sans elle, la page sauterait d’une étape à l’autre.
 test('les onglets de l’étape ouvrent seulement les onglets atteints', async () => {
   const target = document.createElement('div');
-  const onreview = vi.fn();
-  let component = mount(Onglets, { target, props: { current: 5, onreview } });
+  const onaller = vi.fn();
+  let component = monterOnglets(target, 5, { onaller });
   try {
     expect(target.querySelector('nav').getAttribute('aria-label')).toBe('Onglets : Visuels');
     expect(target.querySelector('[aria-current=step]').textContent).toContain('Images');
     target.querySelector('button').click();
-    expect(onreview).toHaveBeenLastCalledWith(stepOf('Planches'));
+    expect(onaller).toHaveBeenLastCalledWith(stepOf('Planches'));
     await unmount(component);
-    component = mount(Onglets, { target, props: { current: 1, onreview } });
+    component = monterOnglets(target, 1);
     expect([...target.querySelectorAll('nav > *')].map((o) => o.tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
     await unmount(component);
-    component = mount(Onglets, { target, props: { current: stepOf('Vidéos'), onreview } });
-    expect(target.querySelector('nav')).toBeNull();
+    component = monterOnglets(target, stepOf('Vidéos'));
+    expect([...target.querySelectorAll('nav > *')].map((o) => o.textContent.trim())).toEqual(['Vidéos']);
   } finally {
     await unmount(component);
   }
@@ -193,13 +202,13 @@ test('l’onglet Miniature s’ouvre dès les planches sans devenir l’onglet d
   expect(ongletOuvert(stepOf('Images'), stepOf('Planches'))).toBe(false);
   expect(ongletOf(etapeOf(miniature), stepOf('Montage'))).toBe(stepOf('Images'));
   const target = document.createElement('div');
-  const onreview = vi.fn();
-  const component = mount(Onglets, { target, props: { current: stepOf('Planches'), onreview } });
+  const onaller = vi.fn();
+  const component = monterOnglets(target, stepOf('Planches'), { onaller });
   try {
     const [, images, mini] = target.querySelectorAll('nav > *');
     expect(images.tagName).toBe('SPAN');
     mini.click();
-    expect(onreview).toHaveBeenLastCalledWith(miniature);
+    expect(onaller).toHaveBeenLastCalledWith(miniature);
     expect(mini.querySelector('svg')).toBeNull();
   } finally {
     await unmount(component);
@@ -215,8 +224,6 @@ test('l’en-tête de Créer suit ce que le brouillon attend, pas seulement le n
   expect(createHead(2, { ...s, chat: true }).title).toBe('Relis l’adaptation');
   expect(createHead(3, { ...s, chat: true, writing: true }).title).toBe('ChatGPT écrit le scénario');
   expect(createHead(3, { ...s, chat: true, resume: true }).title).toBe('Reprends l’import du scénario');
-  expect(stepPath(5)).toBe('Visuels · Images');
-  expect(stepPath(stepOf('Vidéos'))).toBe('Animation');
 });
 
 // Parti d’une idée, il n’y a ni vidéo ni transcription : une consigne qui parle d’adapter une source
@@ -231,13 +238,69 @@ test('parti d’une idée, l’en-tête parle de l’histoire et jamais de la so
 // Le film passe à l’export sans attendre la fin du contrôle : une coche ferait croire que tout a été regardé.
 test('un onglet dépassé où il reste des scènes à vérifier montre « ! », pas une coche', () => {
   const target = document.createElement('div');
-  const props = { current: stepOf('Export'), reached: stepOf('Export'), onreview: vi.fn() };
-  let component = mount(Onglets, { target, props });
+  const exporter = stepOf('Export');
+  let component = monterOnglets(target, exporter);
   const premier = () => target.querySelector('nav > *').textContent;
-  expect(premier()).toContain('terminé');
+  expect(premier()).toContain('Terminé');
   unmount(component);
-  component = mount(Onglets, { target, props: { ...props, aVerifier: stepOf('Montage') } });
+  component = monterOnglets(target, exporter, { aVerifier: stepOf('Montage') });
   expect(premier()).toContain('À vérifier');
-  expect(premier()).not.toContain('terminé');
+  expect(premier()).not.toContain('Terminé');
   unmount(component);
+});
+
+// Une étape terminée remplaçait son numéro par une coche : on ne savait plus laquelle c’était. Elle garde les deux.
+// Ouverte, elle laisse son compteur à ses onglets, juste dessous : le même « 1/3 » deux fois n’apprend rien.
+test('chaque étape garde son numéro, et l’étape ouverte ne répète pas le compteur de ses onglets', async () => {
+  const target = document.createElement('div');
+  const counts = { 4: '2/2', 5: '1/3', 7: '0/3' };
+  const component = mount(FilmSteps, { target, props: { current: 5, counts, onreview: vi.fn() } });
+  try {
+    const steps = [...target.querySelectorAll('li')];
+    expect(steps.map((s) => s.querySelector('.rounded-full').textContent)).toEqual(['1', '2', '3', '4', '5']);
+    expect(steps[2].textContent).not.toContain('3/5');
+    expect(steps[3].textContent).toContain('0/3');
+  } finally {
+    await unmount(component);
+  }
+});
+
+// Une étape relue sur une seule page n’a pas d’autre partie à ouvrir : proposer Planches ou Images mènerait à des écrans disparus.
+test('une étape relue sur une page porte le nom de cette page, seule sur la ligne', () => {
+  const onglets = ongletsDuFilm(stepOf('Images'), stepOf('Montage'), { page: 'Tous les visuels' });
+  expect(onglets.map((o) => [o.nom, o.ici])).toEqual([['Tous les visuels', true]]);
+});
+
+// L’action principale doit rester visible quand la page défile : elle vit dans le bandeau, et part avec son écran.
+// Oubliée là, elle lancerait la génération d’une étape qu’on a quittée.
+test('les actions d’un écran se rangent dans le bandeau et disparaissent avec lui', async () => {
+  const lieu = document.createElement('div');
+  const target = document.createElement('div');
+  const onclick = vi.fn();
+  const children = createRawSnippet(() => ({
+    render: () => '<button>Générer</button>',
+    setup: (el) => el.addEventListener('click', onclick),
+  }));
+  const ouvrir = () => mount(StepHead, { target, props: { title: 'Génère les images', children } });
+  let ecran = ouvrir();
+  try {
+    await tick();
+    expect(target.querySelector('button'), 'sans bandeau, l’action reste sur place').toBeTruthy();
+    barre.lieu = lieu;
+    await tick();
+    expect(target.querySelector('button')).toBeNull();
+    lieu.querySelector('button').click();
+    expect(onclick).toHaveBeenCalledOnce();
+    await unmount(ecran);
+    expect(lieu.querySelector('button')).toBeNull();
+    ecran = ouvrir();
+    await tick();
+    expect(lieu.querySelectorAll('button')).toHaveLength(1);
+    barre.lieu = null;
+    await tick();
+    expect(target.querySelector('button')).toBeTruthy();
+  } finally {
+    barre.lieu = null;
+    await unmount(ecran);
+  }
 });

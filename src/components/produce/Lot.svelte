@@ -26,7 +26,6 @@ import { durationLabel } from '@/lib/text';
 import { voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Essai from './Essai.svelte';
-import ProductionCounts from './ProductionCounts.svelte';
 
 let {
   pilot,
@@ -35,7 +34,6 @@ let {
   onview,
   onshow,
   onselect,
-  counts,
 }: {
   /** La scène qui dit le mieux si les voix conviennent. Son essai reste proposé tant que d’autres prompts manquent. */
   pilot?: Job;
@@ -45,7 +43,6 @@ let {
   onview: (url: string, video: boolean) => void;
   onshow: (j: Job) => void;
   onselect: (n: number) => void;
-  counts: boolean;
 } = $props();
 const essaiVoix = $derived(production.running ? undefined : pilot);
 const clip = $derived(essaiVoix && production.urls[essaiVoix.out]);
@@ -107,5 +104,3 @@ $effect(() => {
     <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
   </div>
 {/if}
-
-{#if counts}<ProductionCounts />{/if}

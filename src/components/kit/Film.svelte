@@ -2,7 +2,7 @@
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { toast } from '@/lib/feedback.svelte';
-import { libelleRetour, stepOf } from '@/lib/filmSteps';
+import { libelleRetour, ongletsDuFilm, stepOf } from '@/lib/filmSteps';
 import { filmDuration } from '@/lib/text';
 import type { Verification } from '@/lib/verification.svelte';
 import BandeImages from '../BandeImages.svelte';
@@ -69,11 +69,13 @@ let passage = $state(0);
         <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
       </div>
       {@render motif('Étapes du film')}
-      <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/1',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
-      <div class="w-full"><FilmSteps current={5} reached={8} counts={{4:'2/2',5:'3/3',6:'1/1',7:'3/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+      <div class="w-full bg-card px-cartes py-1"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/1',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+      <div class="w-full bg-card px-cartes py-1"><FilmSteps current={5} reached={8} counts={{4:'2/2',5:'3/3',6:'1/1',7:'3/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
       {@render motif('Onglets d’étape')}
-      <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/1'}} onreview={(index)=>toast('Onglet '+(index+1))} />
-      <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
+      <div class="w-full bg-partie px-cartes"><Onglets etape="Visuels" onglets={ongletsDuFilm(5, 5, { counts: {4:'2/2',5:'1/3',6:'0/1'} })} onaller={(cle)=>toast('Onglet '+cle)} /></div>
+      <div class="w-full bg-partie px-cartes"><Onglets etape="Montage" onglets={ongletsDuFilm(9, 9, { aVerifier: 8 })} onaller={(cle)=>toast('Onglet '+cle)} /></div>
+      {@render motif('Onglets dans une carte')}
+      <div class="{segmentGroup} justify-self-start"><span class={onglet}>Histoire</span><span class={onglet} aria-current="step">Scène 1</span></div>
       {@render motif('Retour au travail')}
       <div class="flex flex-wrap gap-controle">
         {#each [libelleRetour(stepOf('Images'), true), libelleRetour(stepOf('Vidéos')), libelleRetour(stepOf('Montage'))] as retour (retour)}<Button size="sm" onclick={()=>toast('Exemple du kit')}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>{/each}
@@ -93,8 +95,8 @@ let passage = $state(0);
       <div class="w-full"><SourceParoles brouillon={{transcript:'Qui a pris ma robe ?\nPas moi.',tsource:'Sous-titres TikTok (fr)',sourceCues:[{start:0,end:3,text:'Qui a pris ma robe ?'},{start:65,end:67,text:'Pas moi.'}]}} instant={passage} onaller={(s)=>passage=s} /></div>
       {@render motif('En-tête d’étape')}
       <div class="w-full">
-        <StepHead path="Visuels · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">
-          <Button variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
+        <StepHead title="Génère les images de départ" sub="4 générations sur ChatGPT · Durée variable selon le service.">
+          <Button size="sm" variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
           {#snippet rappel()}<span class="font-semibold text-warning">Copie à terminer</span>{/snippet}
         </StepHead>
       </div>

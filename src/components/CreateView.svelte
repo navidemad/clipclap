@@ -5,22 +5,10 @@ import ListChecks from '@lucide/svelte/icons/list-checks';
 import MessageSquareText from '@lucide/svelte/icons/message-square-text';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import { onMount, tick } from 'svelte';
-import {
-  departDe,
-  type Ecran,
-  ecranDe,
-  enTete,
-  parcoursDe,
-  precedent,
-  repere,
-  stadeDe,
-  suivant,
-  texteCourt,
-  tonLibre,
-} from '@/lib/creation';
+import { departDe, type Ecran, ecranDe, enTete, ongletsCreation, stadeDe, suivant, texteCourt, tonLibre } from '@/lib/creation';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
-import { createHead, stepPath } from '@/lib/filmSteps';
+import { createHead } from '@/lib/filmSteps';
 import { preparation } from '@/lib/preparation.svelte';
 import { conseiller, garderConseils, suivreConseil } from '@/lib/recommandation';
 import type { Regie } from '@/lib/regie';
@@ -37,7 +25,6 @@ import EtapeSource from './create/EtapeSource.svelte';
 import PointDepart from './create/PointDepart.svelte';
 import Proposal from './create/Proposal.svelte';
 import Recapitulatif from './create/Recapitulatif.svelte';
-import SuiteEcrans from './create/SuiteEcrans.svelte';
 import Preparation from './Preparation.svelte';
 import StepHead from './StepHead.svelte';
 import { card, lienIcone } from './ui';
@@ -67,7 +54,12 @@ let volet = $derived(Math.max(2, reached()));
 export function current() {
   return ecran === 'proposition' ? volet : stadeDe(ecran);
 }
-export async function goToStep(index: number) {
+export function onglets() {
+  return ongletsCreation(ecran, D, { current: current(), reached: reached(), pret: draft.canAsk(), contenu: draft.hasContent() });
+}
+/** Une étape ou une partie du bandeau : son rang dans `stages`, ou l’écran de la création. */
+export async function goToStep(index: number | string) {
+  if (typeof index === 'string') return aller(index as Ecran);
   if (index > 1) {
     volet = index;
     if (ecran !== 'proposition') draft.aller('proposition');
@@ -110,23 +102,16 @@ const tropPleines = $derived(validating ? draft.tropPleines : []);
 const depart = $derived(departDe(D));
 const head = $derived(
   ecran === 'proposition'
-    ? {
-        path: stepPath(volet),
-        ...createHead(volet, {
-          chat,
-          writing: !!draft.live,
-          concepts: D.phase === 'concepts',
-          resume: D.phase === 'import',
-          idea: original,
-          writer,
-        }),
-      }
-    : {
-        path: repere(ecran),
-        ...enTete(ecran, { depart, video: !!draft.videoUrl, writer, serie: !!D.bible }),
-      },
+    ? createHead(volet, {
+        chat,
+        writing: !!draft.live,
+        concepts: D.phase === 'concepts',
+        resume: D.phase === 'import',
+        idea: original,
+        writer,
+      })
+    : enTete(ecran, { depart, video: !!draft.videoUrl, writer, serie: !!D.bible }),
 );
-const avant = $derived(precedent(ecran, D));
 const apres = $derived(suivant(ecran, D));
 const raccourci = $derived(!chat && stadeDe(ecran) === 1 && ecran !== 'demande');
 // Avant la vidéo, l’action de l’écran est de l’apporter : « Continuer » n’aurait rien à continuer.
@@ -193,29 +178,26 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 {:else}
 <div class="grid gap-cartes">
   {#snippet rappel()}
+    <!-- Un raccourci, pas la suite : près de l’aide, il laisse sa place à la troisième ligne du bandeau, même sur un petit portable. -->
+    {#if raccourci}<Button size="sm" variant="ghost" disabled={!!attente} title={attente} onclick={toutGarder}><ListChecks size={16} aria-hidden="true" />Garder les réglages conseillés</Button>{/if}
     {#if tropPleines.length}
       <span class="font-semibold text-warning">{tropPleines.length > 1 ? `${tropPleines.length} scènes trop pleines` : `Scène ${tropPleines[0].scene} trop pleine`}</span>
       <a href="#tropPleines" class="{lienIcone} text-link underline">Voir quoi faire</a>
     {/if}
   {/snippet}
-  <StepHead id="tEcran" {rappel} path={head.path} title={head.title} sub={head.sub}>
+  <StepHead id="tEcran" {rappel} title={head.title} sub={head.sub}>
     {#if ecran !== 'proposition'}
-      {#if avant}<Button onclick={() => aller(avant)}><ArrowLeft size={16} aria-hidden="true" />Retour</Button>{/if}
-      {#if raccourci}<Button disabled={!!attente} title={attente} onclick={toutGarder}><ListChecks size={18} aria-hidden="true" />Garder les réglages conseillés</Button>{/if}
       {#if apres && !sansSource}
-        <Button variant={chat || conseilSuivi ? 'secondary' : 'primary'} disabled={!!attente} title={attente} onclick={() => continuer(apres)}><ArrowRight size={18} aria-hidden="true" />{conseilSuivi ? 'Continuer sans le conseil' : 'Continuer'}</Button>
-        {#if conseilSuivi}<Button variant="primary" disabled={!!attente} title={attente} onclick={() => garderConseil(apres)}><Sparkles size={18} aria-hidden="true" />Garder le conseil et continuer</Button>{/if}
+        <Button size="sm" variant={chat || conseilSuivi ? 'secondary' : 'primary'} disabled={!!attente} title={attente} onclick={() => continuer(apres)}><ArrowRight size={16} aria-hidden="true" />{conseilSuivi ? 'Continuer sans le conseil' : 'Continuer'}</Button>
+        {#if conseilSuivi}<Button size="sm" variant="primary" disabled={!!attente} title={attente} onclick={() => garderConseil(apres)}><Sparkles size={16} aria-hidden="true" />Garder le conseil</Button>{/if}
       {/if}
-      {#if chat}<Button variant="primary" onclick={() => aller('proposition')}><MessageSquareText size={18} aria-hidden="true" />Revenir à la proposition</Button>{/if}
+      {#if chat}<Button size="sm" variant="primary" onclick={() => aller('proposition')}><MessageSquareText size={16} aria-hidden="true" />Revenir à la proposition</Button>{/if}
     {:else if validating}
-      <Button id="writeFilm" variant={aRetoucher ? 'secondary' : 'primary'} disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
-        <ArrowRight size={18} aria-hidden="true" />
+      <Button size="sm" id="writeFilm" variant={aRetoucher ? 'secondary' : 'primary'} disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
+        <ArrowRight size={16} aria-hidden="true" />
         {D.phase === 'import' ? 'Reprendre l’import du scénario' : original ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
       </Button>
     {/if}
-    {#snippet extra()}
-      {#if ecran !== 'proposition'}<SuiteEcrans ecrans={parcoursDe(D)} {ecran} ouverts={draft.canAsk()} onaller={aller} />{/if}
-    {/snippet}
   </StepHead>
 
   {#if ecran === 'source'}

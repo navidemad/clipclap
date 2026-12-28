@@ -3,7 +3,7 @@ import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import Send from '@lucide/svelte/icons/send';
 import { filmARevoir } from '@/lib/aRevoir';
-import { stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
+import { stepOf, stepTitles } from '@/lib/filmSteps';
 import { styleSousTitres } from '@/lib/mix';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
@@ -49,14 +49,14 @@ const scenes = $derived(filmARevoir(clips, verification));
 const aRevoir = $derived(enCours ? [] : scenes);
 </script>
 
-<section class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(260px,calc((100dvh-390px)*9/16),520px)]" aria-label="Export du film">
-  <StepHead path={stepPath(etape)} title={enCours ? 'Suivi du montage' : stepTitles[etape]} sub={enCours ? (rendu?.etape ? 'La publication s’ouvre dès que le MP4 est prêt. Le rendu continue même si tu quittes cet écran.' : undefined) : film ? 'Ton MP4 existe déjà. Recrée-le si tu as changé le montage.' : undefined}>
-    <Button onclick={onmontage}><ArrowLeft size={16} aria-hidden="true" />Retour au montage</Button>
+<section class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(260px,calc((100dvh-352px)*9/16),520px)]" aria-label="Export du film">
+  <StepHead title={enCours ? 'Suivi du montage' : stepTitles[etape]} sub={enCours ? (rendu?.etape ? 'La publication s’ouvre dès que le MP4 est prêt. Le rendu continue même si tu quittes cet écran.' : undefined) : film ? 'Ton MP4 existe déjà. Recrée-le si tu as changé le montage.' : undefined}>
+    <Button size="sm" onclick={onmontage}><ArrowLeft size={16} aria-hidden="true" />Retour au montage</Button>
     {#if !enCours}
-      <Button id={pret ? undefined : 'nextStep'} variant={pret ? 'secondary' : 'primary'} disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined}
+      <Button size="sm" id={pret ? undefined : 'nextStep'} variant={pret ? 'secondary' : 'primary'} disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined}
         onclick={() => production.creerFilm()}><Clapperboard size={16} aria-hidden="true" />{film ? 'Recréer le MP4' : 'Créer le MP4'}</Button>
     {/if}
-    {#if pret}<Button id="nextStep" variant="primary" onclick={onpublier}><Send size={16} aria-hidden="true" />Passer à la publication</Button>{/if}
+    {#if pret}<Button size="sm" id="nextStep" variant="primary" onclick={onpublier}><Send size={16} aria-hidden="true" />Passer à la publication</Button>{/if}
   </StepHead>
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
