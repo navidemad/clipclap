@@ -60,6 +60,16 @@ test('une réponse coupée ou ambiguë ne doit pas consommer une génération d�
   expect(() => promptImage(fixture('conforme'))).toThrow();
 });
 
+test('le 9:16 est annoncé avant la description : l’outil de Codex n’a pas de réglage de taille et une image en 2:3 rogne la vidéo', async () => {
+  const { demandeImage } = await import('../scripts/acp/protocole.mjs');
+  const description = 'Une gare la nuit. Composition verticale portrait 9:16.';
+  const [avant, apres] = demandeImage(description).split(description);
+  expect(apres).toBe('');
+  expect(avant).toMatch(/Commence le texte transmis à l’outil par.*9:16.*jamais en 2:3/);
+  // Les planches jointes sortent souvent en 2:3 : la scène ne doit pas copier leur format.
+  expect(avant).toMatch(/Garde ce format même si les images jointes en ont un autre/);
+});
+
 test('un message de réussite ou un lien de fichier ne prouve pas la réception d’un PNG', () => {
   expect(() => verifierPNG(undefined)).toThrow();
   expect(() => verifierPNG(Buffer.from('/tmp/image.png'))).toThrow();
