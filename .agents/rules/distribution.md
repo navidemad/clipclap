@@ -17,7 +17,8 @@ paths:
 - Quand la branche touche l’app installée, exécute `bun run ci:mac` sur le commit propre dans le worktree Apple Silicon.
   `needsMac` (`scripts/ci/versions.mjs`) en tient la liste : paquet, ressources, outils, liaison compilée, mise à jour,
   verrou et code qui change de chemin une fois empaqueté. `bun run ci` le signale au départ et à la fin.
-  `ci:mac` inclut `bun run ci` et garde le ZIP et le DMG dans `.output/ci-mac/<commit>`. Elle ne pousse rien
+  `ci:mac` inclut `bun run ci` et garde le ZIP et le DMG dans `.output/ci-mac/<commit>`, à la place
+  de ceux du commit précédent (330 Mo par commit). Elle ne pousse rien
   et ne déclenche aucun workflow. Tout nouveau fichier du bureau qui lit `app.isPackaged` ou `resourcesPath` entre dans
   la liste, `test/ci-locale.test.js` le vérifie.
 - `ci` et `ci:mac` passent par `scripts/ci/tour.mjs`, qui tient le port local 21730 pendant toute la suite. Les suites
@@ -102,6 +103,11 @@ paths:
 
 - `ci:mac` garde aussi l’archive des sources de lecture d’Electron (`sourcesKey`) : le script retéléchargeait tout,
   20 à 60 s par essai. La publication appelle toujours `sources-electron.sh`.
+- Vérifié le 28 décembre 2026, Bun clone ses paquets entre worktrees, mais Electron décompresse lui-même son application :
+  266 Mo réels par worktree, 16 Go pour 64. Sous Mac, le `postinstall` de la racine (`scripts/ci/electron.mjs`) garde une
+  application par version dans `~/Library/Caches/studio-ci/electron-<version>-<arch>` et la clone avec `cp -c`. `du` compte
+  toujours les clones en entier : seul `ATTR_CMNEXT_PRIVATESIZE` donne la place réelle. Ne partage pas `node_modules` par
+  un lien : les branches épinglent des versions différentes, et Vite et Vitest y écrivent leurs caches.
 - Vérifié le 24 décembre 2026, electron-builder lançait 786 `codesign` par paquet Mac, surtout sur les fichiers `.pak`.
   `mac.signIgnore` saute les ressources sauf `liaison/` : 4 s au lieu de 15 par application, signature toujours valide.
   Un nouvel exécutable placé dans `Resources` doit être ajouté à cette exception.

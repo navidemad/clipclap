@@ -100,7 +100,7 @@ let passage = $state(0);
       </div>
     </div>
   </div>
-  <div class="grid grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-6">
+  <div class="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-start gap-6">
     <div class="grid content-start gap-2">
       {@render motif('Vignette 9:16')}
       <div class="flex gap-3">
