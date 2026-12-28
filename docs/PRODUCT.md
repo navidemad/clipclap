@@ -22,10 +22,13 @@ Dans l’ordre : en cas de conflit, le premier l’emporte.
    compté dans le quota. Chercher d’abord le résultat. Seul le créateur décide de renvoyer.
 4. **Le créateur choisit, l’app exécute.** Il relit le scénario et valide les images avant les vidéos. L’app ne change jamais
    d’IA ou de moteur à sa place, même après un échec. Une tendance du Radar suggère, elle ne lance rien.
-5. **Dire ce qui est vrai.** Une mesure absente s’affiche comme inconnue. Une erreur dit ce qui s’est passé et quoi faire.
+5. **L’IA règle, le créateur juge.** Calage, raccords, prompts, vérifications, musique : l’IA propose un résultat et le contrôle
+   d’abord. Le créateur l’accepte ou dit ce qui le gêne avec ses mots. Un réglage technique reste accessible, replié,
+   mais n’est jamais une étape à remplir. Ce principe ne passe pas avant le 2 ni le 4 : l’accord et le choix restent au créateur.
+6. **Dire ce qui est vrai.** Une mesure absente s’affiche comme inconnue. Une erreur dit ce qui s’est passé et quoi faire.
    « Prêt » veut dire vérifié.
-6. **Toujours une sortie manuelle.** Si TikTok ou une IA bloque, il peut déposer un MP4, une image ou un scénario et continuer.
-7. **S’inspirer, pas recopier.** La source donne une histoire ou ses ressorts. Les personnages, images et voix du film sont créés pour lui.
+7. **Toujours une sortie manuelle.** Si TikTok ou une IA bloque, il peut déposer un MP4, une image ou un scénario et continuer.
+8. **S’inspirer, pas recopier.** La source donne une histoire ou ses ressorts. Les personnages, images et voix du film sont créés pour lui.
 
 ## Ce que ClipClap ne fait pas
 
@@ -45,4 +48,4 @@ Une demande qui contredit une ligne de ce tableau se discute avec l’utilisateu
 - À quelle étape du film sert-elle ? Sans réponse, elle n’a pas sa place dans le parcours.
 - Que voit le créateur si elle échoue au milieu, ou s’il ferme l’app ?
 - Peut-elle consommer du quota ou de l’argent ? Où le dit-elle, et avant quel clic ?
-- Un bon choix par défaut peut-il remplacer un nouveau réglage ?
+- Un bon choix par défaut, ou une proposition de l’IA, peut-il remplacer un nouveau réglage ?

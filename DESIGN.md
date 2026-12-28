@@ -277,6 +277,14 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 | Jetons du thème | Couleur en dur, ombre sur une carte, thème clair |
 | `renderMd()` pour le texte de ChatGPT | `{@html}` sur du texte venu d'ailleurs |
 | Grille fixe pour l’app agrandie | Points de rupture mobiles (`sm:`, `md:`) |
+| Une page quand le contenu la remplit, une fenêtre large pour un geste court | Une petite fenêtre ou un tiroir devant une page à moitié vide |
+| Un choix visuel en vignettes, chacune avec son exemple | Une liste déroulante, ou un seul exemple pour tous les choix |
+| Les actions courantes en boutons visibles dès que la place existe | Les ranger dans « ⋯ » à côté d’un espace vide |
+| Une information à un seul endroit, là où elle sert | Le prix, un état ou les planches répétés sur l’écran suivant |
+| Une proposition de l’IA à accepter ou à corriger | Un champ technique que le créateur ne saurait pas remplir |
+
+Les cinq dernières lignes viennent des remarques de l’utilisateur sur 77 écrans (décembre 2026), où elles revenaient d’un écran à l’autre.
+Vérifie-les avant de lui montrer un nouvel écran.
 
 ### Lois vérifiées par les tests
 

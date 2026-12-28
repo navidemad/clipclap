@@ -7,7 +7,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 ## Avant d'écrire
 
-1. Lis `DESIGN.md` (sections 2 Couleurs, 4 Composants, 5 Mise en page, 8 Texte) et la fiche de l’écran dans `docs/design/ecrans/`. Ouvre la page Kit UI
+1. Lis `DESIGN.md` (sections 2 Couleurs, 4 Composants, 5 Mise en page, 8 Texte, 9 À faire, à éviter) et la fiche de l’écran dans `docs/design/ecrans/`. Ouvre la page Kit UI
    (`/kit.html` avec `bun run preview`) et l'écran voisin le plus proche
    dans `src/components/` : on prolonge l'existant, on n'invente pas un style.
 2. Repère l'état concerné dans `src/lib/` (`production`, `draft`, `settings`, `feedback`) : le composant lit cet état
