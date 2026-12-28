@@ -1,5 +1,6 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
+import CircleAlert from '@lucide/svelte/icons/circle-alert';
 import { etapeOf, etapes, ongletOuvert, stages } from '@/lib/filmSteps';
 import { onglet, segmentGroup } from './ui';
 
@@ -9,8 +10,16 @@ let {
   current,
   reached = current,
   counts = {},
+  aVerifier,
   onreview,
-}: { current: number; reached?: number; counts?: Record<number, string>; onreview: (index: number) => void } = $props();
+}: {
+  current: number;
+  reached?: number;
+  counts?: Record<number, string>;
+  /** Onglet déjà dépassé où il reste quelque chose à regarder : « ! » à la place de la coche. */
+  aVerifier?: number;
+  onreview: (index: number) => void;
+} = $props();
 
 const etape = $derived(etapes[etapeOf(current)]);
 const onglets = $derived(stages.slice(etape.from, etape.to + 1).map((name, k) => ({ name, i: etape.from + k })));
@@ -18,17 +27,22 @@ const onglets = $derived(stages.slice(etape.from, etape.to + 1).map((name, k) =>
 const fini = (name: string, i: number) => i < reached && name !== 'Miniature';
 </script>
 
+{#snippet etat(name: string, i: number, texte: string)}
+  {#if fini(name, i) && i === aVerifier}<CircleAlert size={13} class="shrink-0 text-warning" aria-hidden="true" /><span class="sr-only">À vérifier</span>
+  {:else if fini(name, i)}<Check size={13} class="shrink-0 text-success" aria-hidden="true" /><span class="sr-only">{texte}</span>{/if}
+{/snippet}
+
 {#if onglets.length > 1}
   <nav aria-label="Onglets : {etape.name}" class="{segmentGroup} self-start justify-self-start">
     {#each onglets as { name, i } (name)}
       {#if i === current || !ongletOuvert(i, reached)}
         <span class="{onglet} {!ongletOuvert(i, reached) ? 'cursor-default text-fg-subtle' : ''}" aria-current={i === current ? 'step' : undefined}>
-          {#if fini(name, i)}<Check size={13} class="shrink-0 text-success" aria-hidden="true" /><span class="sr-only">Onglet terminé</span>{/if}
+          {@render etat(name, i, 'Onglet terminé')}
           {name}{#if counts[i]}<span class="font-normal tabular-nums text-fg-subtle">{counts[i]}</span>{/if}
         </span>
       {:else}
         <button type="button" class={onglet} onclick={() => onreview(i)}>
-          {#if fini(name, i)}<Check size={13} class="shrink-0 text-success" aria-hidden="true" /><span class="sr-only">Revoir l’onglet terminé</span>{/if}
+          {@render etat(name, i, 'Revoir l’onglet terminé')}
           {name}{#if counts[i]}<span class="font-normal tabular-nums text-fg-subtle">{counts[i]}</span>{/if}
         </button>
       {/if}

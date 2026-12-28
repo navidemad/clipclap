@@ -89,18 +89,25 @@ export class Dialogues {
     const { signal } = this.controller;
     this.ecoutees = clips.filter(({ url, line }) => url && line);
     try {
-      for (const clip of this.ecoutees) {
+      const { length: total } = this.ecoutees;
+      for (const [i, clip] of this.ecoutees.entries()) {
         const { url, n, line } = clip;
         if (!url) continue;
         const progress = (message: string) => {
-          if (!signal.aborted) this.progress = `Scène ${n} · ${message}`;
+          // Le nom du modèle et ses Mo ne disent rien de l’avancement du film.
+          const etat = message.includes('modèle') ? 'Préparation de l’écoute…' : message;
+          if (!signal.aborted) this.progress = `Scène ${n} · ${i + 1} sur ${total} · ${etat}`;
         };
         progress('Lecture du son…');
         let result: Dialogue;
         try {
           const blob = await (await fetch(url, { signal })).blob();
           signal.throwIfAborted();
-          const response = await recognize(blob, progress, { signal, timestamps: true });
+          const response = await recognize(blob, progress, {
+            signal,
+            timestamps: true,
+            onModelLoad: () => progress('Préparation de l’écoute…'),
+          });
           result = entendu(line, response);
         } catch {
           result = { warning: 'Écoute impossible. Vérifie le son et la connexion au premier téléchargement, puis réessaie.' };

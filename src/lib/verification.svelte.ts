@@ -9,6 +9,7 @@ import {
   scenesDecalees,
 } from './controles';
 import { corrigerPrompt } from './correction';
+import { prixEnviron } from './estimation';
 import { repliques } from './parse';
 import { preparation } from './preparation.svelte';
 import { production } from './production.svelte';
@@ -275,5 +276,5 @@ export function coutReprise(n: number) {
   const job = production.producer(`video:${n}`);
   if (!job) return '';
   if (!estHiggsfield(production.prochainMoteur)) return `1 génération sur ${production.service(job)}`;
-  return `${writerName(storyWriter())} réécrit d’abord la consigne vidéo avec ton abonnement. Payant avec ${production.service(job)}.`;
+  return `${writerName(storyWriter())} réécrit d’abord la consigne vidéo avec ton abonnement. La vidéo coûte ${prixEnviron(job.duration ?? 0) || 'un montant affiché'} avec ${production.service(job)}, à confirmer ensuite.`;
 }

@@ -104,3 +104,22 @@ test('une vidéo reçue pendant l’écoute ne l’arrête pas, une prise rempla
   await reprise;
   expect(check.results['blob:1']).toBeUndefined();
 });
+
+// « 14 Mo lus » ne dit ni quelle scène s’écoute ni combien il en reste.
+test('l’avancement compte les scènes du film, jamais les mégaoctets du modèle', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('prise')),
+  );
+  const vus = [];
+  const check = new Dialogues();
+  vi.spyOn(speech, 'recognize').mockImplementation(async (_, progress, options) => {
+    progress('Chargement du modèle Whisper');
+    expect(check.progress).not.toContain('Whisper');
+    options.onModelLoad(14);
+    vus.push(check.progress);
+    return { text: 'Arrête !' };
+  });
+  await check.check([clip, { ...clip, n: 4, url: 'blob:2' }]);
+  expect(vus).toEqual(['Scène 1 · 1 sur 2 · Préparation de l’écoute…', 'Scène 4 · 2 sur 2 · Préparation de l’écoute…']);
+});

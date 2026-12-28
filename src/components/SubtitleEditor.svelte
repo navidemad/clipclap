@@ -10,6 +10,7 @@ import { marginVChoices } from '@/lib/mix';
 import { type Scene, splitCues, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { timeLabel } from '@/lib/text';
+import type { Timing } from '@/lib/timing';
 import { fieldInline, label, voletTitre } from './ui';
 import Button from './ui/Button.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
@@ -40,21 +41,47 @@ const places = $derived([
   { marge: undefined, nom: 'Comme le film', haut: production.mix.marginV },
   ...marginVChoices.map(([marge, nom]) => ({ marge, nom, haut: marge })),
 ]);
+// Le dernier calage remplacé, à rendre d’un clic. `undefined` : rien à annuler. Un tableau vide : les temps étaient estimés.
+let avant = $state.raw<Timing[]>();
+let place = $state('');
+const annulable = () => $state.snapshot(scene.timing) ?? [];
+/** Garde les temps d’avant seulement si le nouvel enregistrement a changé quelque chose. */
+function retenir(ancien: Timing[]) {
+  if (JSON.stringify(ancien) !== JSON.stringify(annulable())) avant = ancien;
+}
+async function placer(marge?: number) {
+  place = '';
+  place = (await production.setPosition(scene.n, marge)) ? '✓ Position enregistrée' : 'Position non enregistrée. Réessaie.';
+}
+async function annuler() {
+  const retour = avant;
+  avant = undefined;
+  if ((await production.setTiming(scene.n, retour?.length ? retour : undefined)) !== undefined) message = 'Dernier calage annulé.';
+}
 async function align() {
+  const ancien = annulable();
   controller = new AbortController();
   try {
     message = (await production.setTiming(scene.n, { signal: controller.signal, progress: (text) => (message = text) })) ?? '';
+    retenir(ancien);
   } finally {
     controller = undefined;
   }
 }
 async function save(form: HTMLFormElement) {
   const data = new FormData(form);
+  const ancien = annulable();
   message =
     (await production.setTiming(
       scene.n,
       cues.map((_, i) => ({ start: Number(data.get(`start${i}`)), end: Number(data.get(`end${i}`)) })),
     )) ?? '';
+  retenir(ancien);
+}
+async function estimer() {
+  const ancien = annulable();
+  message = (await production.setTiming(scene.n, undefined)) ?? '';
+  retenir(ancien);
 }
 </script>
 <details bind:open class="group rounded-md bg-app p-2 text-sm">
@@ -68,12 +95,13 @@ async function save(form: HTMLFormElement) {
       <div class="grid grid-cols-6 gap-2" role="group" aria-labelledby="{hint}-place">
         {#each places as {marge,nom,haut} (nom)}
           <button type="button" class="grid content-start justify-items-center gap-1 rounded-md border border-border-strong bg-card p-1 text-center text-xs font-normal hover:border-accent disabled:text-disabled-fg aria-pressed:border-accent aria-pressed:bg-accent-soft"
-            aria-pressed={position===marge} aria-label="{nom}{marge===undefined&&positionFilm?` (${positionFilm})`:''}" disabled={production.running} title={reason} onclick={()=>production.setPosition(scene.n,marge)}>
+            aria-pressed={position===marge} aria-label="{nom}{marge===undefined&&positionFilm?` (${positionFilm})`:''}" disabled={production.running} title={reason} onclick={()=>placer(marge)}>
             <span class="relative block aspect-[9/16] w-full rounded-sm bg-sunk"><span class="absolute inset-x-1 h-1 rounded-full bg-fg" style:bottom="{haut/2.88}%"></span></span>
             {nom}
           </button>
         {/each}
       </div>
+      <p class="min-h-4 text-xs font-normal" role="status">{#if place}{place}{:else}<span class="text-fg-muted">Ton choix s’enregistre tout seul.</span>{/if}</p>
     </div>
     <p class="text-xs text-fg-muted">Ajuste les temps à la voix de cette scène. Ton texte reste intact.{#if coupe}{' '}Les temps suivent la vidéo entière. Le film garde la partie de {timeLabel(coupe.debut / CADENCE)} à {timeLabel(coupe.fin / CADENCE)} s.{/if}</p>
     {#if controller}
@@ -101,11 +129,12 @@ async function save(form: HTMLFormElement) {
         <div class="flex flex-wrap gap-2">
           <Button type="submit" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined}><Save size={16} aria-hidden="true" />Enregistrer les temps</Button>
           {#if scene.timing}
-            <Button variant="ghost" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</Button>
+            <Button variant="ghost" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={estimer}>Revenir à l’estimation</Button>
           {/if}
         </div>
       </form>
     {/key}
     <p role="status" class={message ? undefined : 'sr-only'}>{message}</p>
+    {#if avant}<Button size="sm" class="justify-self-start" disabled={!!reason} title={reason} onclick={annuler}><Undo2 size={16} aria-hidden="true" />Annuler le dernier calage</Button>{/if}
   </div>
 </details>

@@ -39,7 +39,18 @@ const principales = () => [...target.querySelectorAll('button.bg-drama')].map((b
 async function publier(rendu = {}, reste = {}) {
   if (app) await unmount(app);
   target = document.createElement('div');
-  app = mount(PublicationFilm, { target, props: { rendu: { projet: 'p', film, ...rendu }, onexport() {}, onminiature() {}, ...reste } });
+  app = mount(PublicationFilm, {
+    target,
+    props: {
+      rendu: { projet: 'p', film, ...rendu },
+      clips: [],
+      verification: verif(),
+      onexport() {},
+      onrevoir() {},
+      onminiature() {},
+      ...reste,
+    },
+  });
   await tick();
 }
 const bouton = (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
@@ -113,6 +124,23 @@ test('recréer le MP4 depuis la publication ouvre l’export puis lance le rendu
   expect(ordre).toEqual(['export', 'rendu']);
   await publier({ etape: 'Assemblage' });
   expect(bouton('Recréer le MP4')).toBeUndefined();
+});
+
+// « Vérifié » sans dire quoi laissait croire que l’histoire et les images l’étaient aussi.
+test('un MP4 au bon format n’efface pas les scènes signalées : la publication les rappelle, sans bloquer l’envoi', async () => {
+  production.buildJobs();
+  vi.spyOn(production, 'calage').mockReturnValue('cale');
+  const onrevoir = vi.fn();
+  const clips = [{ n: 1, title: 'Titre 1', line: '', url: '/m/1', report: { warnings: [] } }];
+  const proposition = { cle: 'video:1', nature: 'video', n: 1, constats: ['Un bras en trop.'], correction: '', sure: true };
+  await publier({}, { clips, verification: verif([proposition]), onrevoir });
+  expect(target.textContent).toContain('Fichier MP4 vérifié');
+  expect(target.textContent).toContain('la scène 1 attend encore ton regard');
+  expect(principales()).toEqual(['Envoyer vers mon téléphone']);
+  bouton('Revoir au montage').click();
+  expect(onrevoir).toHaveBeenCalledWith(1);
+  await publier({}, { clips: [{ ...clips[0] }] });
+  expect(target.textContent).not.toContain('attend encore ton regard');
 });
 
 test('l’export ne montre que l’export : la musique et les fichiers attendent la publication', async () => {

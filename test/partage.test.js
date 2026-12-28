@@ -52,6 +52,8 @@ test('le téléphone reçoit le film, la miniature et le texte à partir du seul
   const page = await lire(adresse);
   expect(page.statut).toBe(200);
   expect(page.corps.toString()).toContain('Viré !\n\n#garage</textarea>');
+  // Le rappel suit jusqu’au téléphone : c’est là que l’on publie.
+  expect(page.corps.toString()).toContain('active « Contenu généré par l’IA »');
   expect((await lire(`${adresse}film`)).corps).toEqual(FILM);
   expect((await lire(`${adresse}miniature`)).corps).toEqual(IMAGE);
   // Safari ne lit une vidéo que si le serveur répond par morceaux.

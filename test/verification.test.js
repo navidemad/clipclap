@@ -117,15 +117,61 @@ test('arriver au montage suffit : l’IA contrôle tout, l’écoute locale d’
   expect(appels).toHaveLength(3);
 });
 
-test('une scène choisie à l’export montre sa carte, même au-delà des trois premières', async () => {
+// Des cartes entières obligeaient à défiler sans savoir combien de scènes restaient.
+test('chaque problème tient sur une ligne, un seul est ouvert, et le lecteur suit celui qu’on ouvre', async () => {
   const { visual, verification } = controles();
   verification.couper();
-  const clips = [1, 2, 3, 4, 5].map((n) => clip(n, { report: { warnings: ['Durée trop courte.'] } }));
+  const clips = [1, 2, 3, 4, 5].map((n) => clip(n, { report: { warnings: [`Coupure ${n}, vers 1,6 s et 4,4 s.`] } }));
   p.state.essai = { videos: [], images: [], clips };
-  const props = { verification, visual, dialogues: p.dialogues, clips, onscene: vi.fn(), auto: false };
-  expect(ouvrir(Verifications, props).querySelectorAll('li')).toHaveLength(3);
+  for (const n of [1, 2, 3]) p.urls[`video:${n}`] = `/media/${n}`;
+  const props = {
+    verification,
+    visual,
+    dialogues: p.dialogues,
+    clips,
+    onscene: vi.fn(),
+    onouvrir: vi.fn(),
+    onmoment: vi.fn(),
+    auto: false,
+  };
+  const cible = ouvrir(Verifications, props);
+  const lignes = () => [...cible.querySelectorAll('li h3 button')];
+  const ouvertes = () => lignes().flatMap((l, i) => (l.getAttribute('aria-expanded') === 'true' ? [i + 1] : []));
+  expect(lignes()).toHaveLength(5);
+  expect(ouvertes()).toEqual([1]);
+  // Fermée, une ligne dit déjà ce qui ne va pas.
+  expect(lignes()[3].textContent).toContain('Coupure 4');
+  lignes()[1].click();
+  await tick();
+  expect(ouvertes()).toEqual([2]);
+  expect(props.onouvrir).toHaveBeenCalledWith(2);
+  bouton(cible, 'Voir à 4,4 s').click();
+  expect(props.onmoment).toHaveBeenCalledWith(2, 4.4);
+  lignes()[1].click();
+  await tick();
+  expect(ouvertes()).toEqual([]);
   await unmount(app);
-  expect(ouvrir(Verifications, { ...props, scene: 5 }).querySelectorAll('li')).toHaveLength(5);
+  // Choisie à l’export, la scène 5 s’ouvre au lieu de la première.
+  const depuisExport = ouvrir(Verifications, { ...props, scene: 5 });
+  expect(depuisExport.querySelector('[aria-expanded=true]').textContent).toContain('Scène 5');
+});
+
+// Une prise déjà reçue peut suffire : ne proposer que « Refaire » faisait payer pour rien.
+test('une vidéo signalée se remplace sans payer, et le prix d’une nouvelle se lit avant le clic', async () => {
+  const { moteurVideo } = settings;
+  settings.moteurVideo = 'wan';
+  const { verification } = controles();
+  const clips = clip(1, { report: { warnings: ['Deux badges.'] } });
+  const [proposition] = propositionsVideos([clips]);
+  const cible = ouvrir(PropositionControle, { proposition, calages: [], verification, onscene: vi.fn(), onretry: vi.fn(), clip: clips });
+  expect(cible.textContent).toMatch(/coûte environ \d+,\d\d\s\$US/);
+  expect(bouton(cible, 'Refaire la scène 1')).toBeTruthy();
+  bouton(cible, 'Utiliser une autre vidéo').click();
+  await tick();
+  const fenetre = [...cible.querySelectorAll('dialog')].find((d) => d.textContent.includes('Utiliser une autre vidéo'));
+  expect(fenetre.textContent).toContain('gratuit');
+  expect(fenetre.querySelector('input[type=file]').accept).toBe('video/*');
+  settings.moteurVideo = moteurVideo;
 });
 
 test('une vidéo gênante passe avant une image contrôlée plus tôt, et une carte affichée ne bouge plus', async () => {
@@ -139,7 +185,7 @@ test('une vidéo gênante passe avant une image contrôlée plus tôt, et une ca
   });
   const cible = ouvrirMontage();
   await vi.waitFor(() => expect(finir).toBeTruthy());
-  const cartes = () => [...cible.querySelectorAll('li h3')].map((h) => h.textContent);
+  const cartes = () => [...cible.querySelectorAll('li h3 .font-semibold')].map((h) => h.textContent);
   // Trois propositions se voient d’abord : une image arrivée la première en prendrait la place.
   expect(cartes()).toEqual([]);
   finir();
@@ -294,7 +340,7 @@ test('refaire une vidéo demande d’abord un accord, et un prompt retouché à 
   const onretry = vi.fn();
   const cible = ouvrir(PropositionControle, { proposition, calages: [], verification, onscene: vi.fn(), onretry, clip: clip(1) });
   expect(cible.textContent).toContain('Ce qui change');
-  bouton(cible, 'Refaire la vidéo').click();
+  bouton(cible, 'Refaire la scène 1').click();
   await tick();
   expect(appliquer).not.toHaveBeenCalled();
   expect(onretry).not.toHaveBeenCalled();

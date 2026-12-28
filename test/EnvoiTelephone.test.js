@@ -191,3 +191,17 @@ test('un texte corrigé après l’affichage du code propose un nouveau code : l
   expect(telephone.ouvrir).toHaveBeenCalledTimes(2);
   expect(bouton('Créer un nouveau code')).toBeUndefined();
 });
+
+// Découvert une fois le téléphone en main, le texte manquant oblige à revenir à l’ordinateur et à refaire un code.
+test('sans description, le manque se dit avant de créer le code, sans empêcher l’envoi', async () => {
+  expect(target.textContent).not.toContain('Pas encore de description');
+  await unmount(app);
+  app = mount(EnvoiTelephone, { target, props: { projet: 'film', description: false } });
+  await tick();
+  expect(target.textContent).toContain('Pas encore de description');
+  // TikTok demande de signaler un contenu fait par IA : le rappel est dans les étapes, au moment de publier.
+  expect(target.querySelector('ol').textContent).toContain('Contenu généré par l’IA');
+  bouton('Envoyer vers mon téléphone').click();
+  await reponse();
+  expect(telephone.ouvrir).toHaveBeenCalledOnce();
+});

@@ -25,7 +25,8 @@ let {
   aRevoir,
 }: {
   onexport: () => void;
-  verifier: Snippet;
+  /** Reçoit de quoi lire un moment d’une scène dans le lecteur. */
+  verifier: Snippet<[(n: number, temps: number) => void]>;
   shots: ComponentProps<typeof FriseTemps>['shots'];
   selected: number;
   verification: Pick<Verification, 'propositions'>;
@@ -75,7 +76,7 @@ async function montrer(oui: boolean) {
     {:else}
       {const cote = $derived(!points || ouverts)}
       <div class="{cote ? 'grid grid-cols-2' : 'flex justify-between'} min-w-0 items-start gap-sections">
-        <div class={cote ? 'min-w-0' : 'max-w-[820px] min-w-0 grow [--colonne-vignette:96px]'}>{@render verifier()}</div>
+        <div class={cote ? 'min-w-0' : 'max-w-[820px] min-w-0 grow [--colonne-vignette:96px]'}>{@render verifier((n, temps) => lecteur?.voir(n, temps))}</div>
         {#if !cote}
           <div class="grid max-w-72 shrink-0 justify-items-end gap-2 text-right">
             <Button id="montrerSousTitres" size="sm" variant="ghost" onclick={() => montrer(true)}><Captions size={16} aria-hidden="true" />Régler les sous-titres</Button>

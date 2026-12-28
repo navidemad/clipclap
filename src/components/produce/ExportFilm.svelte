@@ -2,10 +2,9 @@
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import Send from '@lucide/svelte/icons/send';
-import { scenesARevoir } from '@/lib/avantExport';
+import { filmARevoir } from '@/lib/aRevoir';
 import { stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { styleSousTitres } from '@/lib/mix';
-import { repliques } from '@/lib/parse';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
 import { qualitySummary, type Reviewed } from '@/lib/quality';
@@ -45,12 +44,7 @@ const film = $derived(rendu?.film);
 // Après un échec, l’ancien film reste lisible, mais le recréer passe avant la publication.
 const pret = $derived(!!film && !rendu?.erreur && !enCours);
 const { pending, total } = $derived(qualitySummary(clips));
-const scenes = $derived(
-  scenesARevoir(clips, verification.propositions(false), {
-    sansVoix: production.timeline.filter((s) => repliques(s.vid).length && production.calage(s) === 'estime').map((s) => s.n),
-    decalees: verification.calages.map((c) => c.n),
-  }),
-);
+const scenes = $derived(filmARevoir(clips, verification));
 // Le détail des scènes n’a plus d’intérêt pendant le rendu : une correction ferait échouer ce MP4.
 const aRevoir = $derived(enCours ? [] : scenes);
 </script>

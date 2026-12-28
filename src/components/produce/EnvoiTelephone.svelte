@@ -13,7 +13,13 @@ import Notice from '../ui/Notice.svelte';
 // Le lien n’existe que tant que ce bloc est à l’écran : quitter l’onglet ou le film coupe l’accès au MP4.
 // `avant` finit d’enregistrer le texte et rend son refus : sans lui, un clic juste après la saisie enverrait l’ancien texte.
 // `contenu` change avec le texte, la musique ou la miniature : le téléphone garde ce qui était prêt quand le code est apparu.
-let { projet, avant, contenu = '' }: { projet: string; avant?: () => Promise<string>; contenu?: string } = $props();
+// `description` : faux quand le texte à coller manque. On le dit avant de créer le code, sans empêcher l’envoi.
+let {
+  projet,
+  avant,
+  contenu = '',
+  description = true,
+}: { projet: string; avant?: () => Promise<string>; contenu?: string; description?: boolean } = $props();
 const telephone = window.studio?.telephone;
 let titre = $state<HTMLElement>();
 let lien = $state<LienTelephone>();
@@ -128,9 +134,11 @@ onDestroy(fermer);
         <ol class="grid list-decimal gap-2 pl-5 text-sm marker:font-semibold marker:text-link">
           <li>Clique : un QR code s’affiche ici, valable 30 minutes.</li>
           <li>Scanne-le. Ton téléphone ouvre une page avec le film, sa miniature, la musique choisie et la description.</li>
-          <li>Enregistre la vidéo, puis publie-la dans TikTok.</li>
+          <li>Enregistre la vidéo, puis ouvre-la dans TikTok et ajoute la musique.</li>
+          <li>Avant de publier, active « Contenu généré par l’IA » dans « Plus d’options ». TikTok indique que ce réglage ne réduit pas la diffusion.</li>
         </ol>
       {/if}
+      {#if !description}<Notice tone="warning">Pas encore de description : ton téléphone n’aura pas de texte à copier. Écris-la à gauche, ou envoie le film sans elle.</Notice>{/if}
       <Button id="nextStep" variant="primary" onclick={creer}><Smartphone size={16} aria-hidden="true" />{erreur ? 'Réessayer' : expire ? 'Créer un nouveau code' : 'Envoyer vers mon téléphone'}</Button>
       <p class={hint}>Ton téléphone doit être sur le même Wi-Fi que cet ordinateur. Rien ne passe par Internet.</p>
     {/if}

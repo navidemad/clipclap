@@ -125,6 +125,14 @@ export function aller(vers: number) {
   } else if (videoEl) videoEl.currentTime = debut + temps;
   local = temps;
 }
+/** Lit une scène une seconde avant un moment de sa vidéo reçue : un changement se juge en voyant ce qui le précède. */
+export function voir(n: number, moment: number) {
+  const i = scenes.findIndex((s) => s.n === n);
+  if (i < 0) return;
+  const dans = moment - 1 - (scenes[i].coupe?.debut ?? 0) / CADENCE;
+  aller(starts[i] + Math.max(0, Math.min(scenes[i].dur - 0.1, dans)));
+  playing = true;
+}
 function next() {
   if (idx < scenes.length - 1) go(idx + 1);
   else {

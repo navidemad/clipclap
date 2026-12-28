@@ -166,7 +166,7 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
   const target = document.createElement('div');
   const app = mount(ProduceView, { target, props: { onview } });
   try {
-    await vi.waitFor(() => expect(target.textContent).toContain('Dernier MP4 vérifié'));
+    await vi.waitFor(() => expect(target.textContent).toContain('Fichier MP4 vérifié'));
     // Un film monté avant le passage en 1080p reste en 720p : l’annoncer en 1080p ferait publier une vidéo hors critère.
     const sonde = target.querySelector('video[hidden]');
     const annoncer = async (largeur, hauteur) => {

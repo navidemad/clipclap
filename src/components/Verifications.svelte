@@ -15,13 +15,15 @@ import PropositionControle from './produce/PropositionControle.svelte';
 import { hint, sectionHead } from './ui';
 import Button from './ui/Button.svelte';
 
-// « À vérifier » : l’IA contrôle le film toute seule, puis une liste courte de propositions à accepter ou non.
+// « À vérifier » : l’IA contrôle le film toute seule, puis une ligne par problème, une seule ouverte.
 let {
   clips,
   verification,
   visual,
   dialogues,
   onscene,
+  onouvrir,
+  onmoment,
   onretry,
   auto = true,
   scene,
@@ -31,6 +33,9 @@ let {
   visual: VisualReview;
   dialogues: Dialogues;
   onscene: (n: number) => void;
+  /** Scène de la ligne qui s’ouvre : le lecteur la montre. */
+  onouvrir?: (n: number) => void;
+  onmoment?: (n: number, temps: number) => void;
   onretry?: (n: number) => void;
   /** Faux avant le montage : seulement ce qui est déjà signalé, sans rien envoyer. */
   auto?: boolean;
@@ -38,7 +43,6 @@ let {
   scene?: number;
 } = $props();
 const id = $props.id();
-const PREMIERES = 3;
 const calages = $derived(verification.calages);
 const images = $derived(production.jobs.filter((j) => j.kind === 'image' && j.group !== 'char'));
 const analyse = $derived(clips.some((c) => c.url && !c.report));
@@ -50,9 +54,16 @@ const propositions = $derived.by(() => {
   for (const { cle } of trouvees) if (!rangs.has(cle)) rangs.set(cle, rangs.size);
   return trouvees.toSorted((a, b) => (rangs.get(a.cle) ?? 0) - (rangs.get(b.cle) ?? 0));
 });
-// Arrivé de l’export sur une scène précise, le créateur doit voir sa carte, même au-delà des premières.
-let toutes = $state(untrack(() => scene !== undefined && propositions.findIndex((p) => p.n === scene) >= PREMIERES));
-const visibles = $derived(toutes ? propositions : propositions.slice(0, PREMIERES));
+// Arrivé de l’export sur une scène précise, le créateur doit voir sa carte. Sinon, la première est déjà ouverte.
+let choisie = $state(untrack(() => propositions.find((p) => scene !== undefined && p.n === scene)?.cle));
+// Tout replier est un choix. Une ligne réglée laisse sa place à la suivante.
+let repliee = $state(false);
+const ouverte = $derived(repliee ? undefined : (propositions.find((p) => p.cle === choisie) ?? propositions[0])?.cle);
+function basculer({ cle, n }: (typeof propositions)[number]) {
+  repliee = cle === ouverte;
+  choisie = cle;
+  if (!repliee && n !== undefined) onouvrir?.(n);
+}
 const reste = $derived(verification.reste);
 const soucis = $derived(auto && !enCours ? (verification.erreurs.length ? verification.erreurs : verification.comptes) : []);
 const aFaire = $derived(reste.videos + reste.images + reste.dialogues > 0);
@@ -111,13 +122,10 @@ $effect(() => {
   </div>
   {#if propositions.length}
     <ul aria-label="Propositions" class="grid">
-      {#each visibles as proposition (proposition.cle)}
-        <PropositionControle {proposition} {calages} {verification} clip={clips.find((c) => proposition.nature === 'video' && c.n === proposition.n)} {onscene} {onretry} />
+      {#each propositions as proposition (proposition.cle)}
+        <PropositionControle {proposition} {calages} {verification} clip={clips.find((c) => proposition.nature === 'video' && c.n === proposition.n)} {onscene} {onretry}
+          {onmoment} ouverte={proposition.cle === ouverte} onouvrir={() => basculer(proposition)} />
       {/each}
     </ul>
-    {#if propositions.length > PREMIERES}
-      <Button size="sm" variant="ghost" class="justify-self-start" aria-expanded={toutes} onclick={() => (toutes = !toutes)}>
-        {toutes ? 'Voir moins' : propositions.length === PREMIERES + 1 ? 'Voir l’autre proposition' : `Voir les ${propositions.length - PREMIERES} autres`}</Button>
-    {/if}
   {/if}
 </section>
