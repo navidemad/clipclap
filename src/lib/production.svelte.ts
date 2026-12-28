@@ -10,6 +10,7 @@ import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
 import { correspond, empreinte } from './demandeMedia';
 import { editScript, remplacerPlanche, remplacerPrompt, spoken } from './dialogueEdit';
+import { prixEnviron } from './estimation';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
@@ -2411,6 +2412,7 @@ class Production {
       [taches].flat().map((j) => j.out),
       this.jobs,
       this.ready,
+      prixEnviron,
     );
   /** Ajouter un fichier à la main. Un remplacement qui retire d’autres médias se confirme d’abord. */
   proposerFichier(job: Job, fichier: File | Blob) {
