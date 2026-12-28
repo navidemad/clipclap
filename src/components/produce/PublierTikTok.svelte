@@ -1,5 +1,10 @@
 <script lang="ts">
+import Copy from '@lucide/svelte/icons/copy';
+import Image from '@lucide/svelte/icons/image';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import type { Snippet } from 'svelte';
 import { toast } from '@/lib/feedback.svelte';
+import { musiques } from '@/lib/musiques.svelte';
 import { modKey } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
 import { ecrireHashtags, lireHashtags, textePublication } from '@/lib/publication';
@@ -11,11 +16,8 @@ import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import EnvoiTelephone from './EnvoiTelephone.svelte';
 
-// À droite du MP4 : ce qu’il reste à régler et à coller dans TikTok. ClipClap ne publie rien.
-let {
-  principal = false,
-  onprofil,
-}: { /** Envoyer le film est l’action principale de l’écran */ principal?: boolean; onprofil?: () => void } = $props();
+// Ce qu’il reste à régler et à coller dans TikTok, puis l’envoi au téléphone à droite. ClipClap ne publie rien.
+let { onminiature, children }: { onminiature?: () => void /** Sous les réglages : les fichiers du film */; children?: Snippet } = $props();
 const projet = $derived(production.pkg?.id);
 const miniature = $derived(production.ready.mini ? production.urls.mini : undefined);
 const publication = $derived(production.state.publication);
@@ -35,6 +37,8 @@ const saisie = $derived({
   hashtags: hashtags === undefined ? (publication?.hashtags ?? []) : lireHashtags(hashtags),
 });
 const texte = $derived(textePublication(saisie));
+// Ce que le téléphone recevrait maintenant : un code déjà affiché garde la version de son ouverture.
+const contenu = $derived(JSON.stringify([publication && textePublication(publication), musiques.choisie(projet)?.id, miniature]));
 const occupe = $derived(
   production.running
     ? 'Attends la fin de la production.'
@@ -78,13 +82,10 @@ async function copier() {
 }
 </script>
 
-<section aria-labelledby="tPublier" class="{card} grid gap-cartes">
-  <div class="flex flex-wrap items-center gap-bloc">
-    <h2 id="tPublier" class="min-w-0 flex-1 text-lg font-semibold">Publier sur TikTok</h2>
-    {#if projet}<EnvoiTelephone {projet} avant={enregistrer} {principal} />{/if}
-  </div>
-  <div class="grid grid-cols-2 items-start gap-sections">
-    <div class="grid min-w-0 gap-3">
+<div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-etroit)] items-start gap-cartes">
+  <div class="grid min-w-0 grid-cols-2 items-start gap-cartes">
+    <section aria-labelledby="tPublier" class="{card} grid gap-bloc">
+      <h3 id="tPublier" class="text-lg font-semibold">Description et hashtags</h3>
       {#if enCours}
         <Notice tone="info" title="{ia} écrit la description">
           <p>Tu peux continuer dans ClipClap, le texte t’attendra ici.</p>
@@ -94,7 +95,7 @@ async function copier() {
       {:else}
         {#if erreur}<p role="alert" class="text-sm text-danger">{erreur}</p>{/if}
         <label class={label}>Description
-          <textarea class={field} rows="4" maxlength="2000" readonly={production.running} placeholder="Écris-la ou demande-la à {ia}." value={saisie.description}
+          <textarea class={field} rows="5" maxlength="2000" readonly={production.running} placeholder="Écris-la ou demande-la à {ia}." value={saisie.description}
             oninput={(e) => { description = e.currentTarget.value; }} onchange={enregistrer}></textarea>
         </label>
         <label class={label}>Hashtags, cinq au plus
@@ -111,31 +112,31 @@ async function copier() {
             <Button size="sm" variant="danger" onclick={ecrire}>Remplacer mon texte</Button>
             <Button size="sm" variant="ghost" onclick={() => (confirmer = false)}>Garder mon texte</Button>
           {:else}
-            {#if texte}<Button size="sm" onclick={copier}>Copier la description et les hashtags</Button>{/if}
+            {#if texte}<Button size="sm" onclick={copier}><Copy size={16} aria-hidden="true" />Copier le texte</Button>{/if}
             <Button size="sm" variant={texte ? 'ghost' : 'secondary'} disabled={!!occupe} title={occupe}
-              onclick={() => { if (texte && (publication?.modifie || !publication)) confirmer = true; else void ecrire(); }}>{texte ? 'Réécrire' : `Écrire avec ${ia}`}</Button>
+              onclick={() => { if (texte && (publication?.modifie || !publication)) confirmer = true; else void ecrire(); }}><Sparkles size={16} aria-hidden="true" />{texte ? 'Réécrire' : `Écrire avec ${ia}`}</Button>
           {/if}
         </div>
         {#if !texte}<p class={hint}>{ia} reçoit le texte des scènes et, si tu as cherché des séries dans le Radar, les hashtags communs à plusieurs chaînes. Cette demande compte dans ton abonnement.</p>{/if}
       {/if}
-    </div>
-    <dl class="grid min-w-0 gap-cartes text-sm">
-      <div class="grid gap-1">
-        <dt class="font-semibold">Musique</dt>
-        <dd><MusicLibrary compact /></dd>
-      </div>
-      <div class="flex items-start gap-3 border-t border-border-subtle pt-3">
+      <div class="flex items-start gap-3 border-t border-border-subtle pt-3 text-sm">
         {#if miniature}<img src={miniature} alt="Miniature du film" class="aspect-[9/16] w-20 shrink-0 rounded-md object-cover" />{/if}
-        <div class="grid justify-items-start gap-1">
-          <dt class="font-semibold">Couverture</dt>
-          <dd class={hint}>{miniature ? 'Ta miniature part avec le film vers ton téléphone. Elle est aussi dans le dossier du film.' : 'Choisis dans TikTok une image où l’on voit le personnage principal.'}</dd>
-          {#if onprofil}<dd><Button size="sm" onclick={onprofil}>Voir sur ton profil</Button></dd>{/if}
+        <div class="grid justify-items-start gap-2">
+          <h4 class="font-semibold">Couverture</h4>
+          <p class={hint}>{miniature ? 'Elle part avec le film vers ton téléphone.' : 'Choisis dans TikTok une image où l’on voit le personnage principal.'}</p>
+          {#if onminiature}<Button size="sm" onclick={onminiature}><Image size={16} aria-hidden="true" />{miniature ? 'Modifier la miniature' : 'Créer une miniature'}</Button>{/if}
         </div>
       </div>
-      <div class="grid gap-1 border-t border-border-subtle pt-3">
-        <dt class="font-semibold">Contenu généré par l’IA : à activer</dt>
-        <dd class={hint}>Dans « Plus d’options », avant de publier. TikTok indique que ce réglage ne réduit pas la diffusion.</dd>
+    </section>
+    <section aria-labelledby="tMusique" class="{card} grid gap-bloc">
+      <h3 id="tMusique" class="text-lg font-semibold">Musique</h3>
+      <MusicLibrary />
+      <div class="grid gap-1 border-t border-border-subtle pt-3 text-sm">
+        <h4 class="font-semibold">Contenu généré par l’IA : à activer</h4>
+        <p class={hint}>Dans « Plus d’options », avant de publier. TikTok indique que ce réglage ne réduit pas la diffusion.</p>
       </div>
-    </dl>
+    </section>
+    {#if children}<div class="col-span-2 min-w-0">{@render children()}</div>{/if}
   </div>
-</section>
+  {#if projet}<EnvoiTelephone {projet} avant={enregistrer} {contenu} />{/if}
+</div>

@@ -119,7 +119,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
-  await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
   // Le film se lit déjà dans l’habillage de TikTok (M01) : ici, le cadre seul.
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
   await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
@@ -139,15 +138,19 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/5 Montage/);
   await clic('Passer à l’export');
   await photo('E01', 'Avant l’export', 'produce/ExportFilm');
-  await volet('Une autre façon de monter le film', 'E02', 'Montage manuel', 'produce/MontageManuel');
   // Le vrai FFmpeg de l’app n’est assemblé que sur un Mac Apple Silicon.
   if (montage) {
     await clic('Créer le MP4');
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
     await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
     await photo('E04', 'Film exporté', 'produce/ExportFilm');
+    await clic('Passer à la publication');
+    await photo('E05', 'Publication sur TikTok', 'produce/PublicationFilm');
+    await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
     await clic('Choisir cette musique');
-    await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
+    await clic('Envoyer vers mon téléphone');
+    await page.getByRole('timer').waitFor();
+    await photo('E06', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 
   // La file s’ouvre seule quand quelque chose attend, et son bouton peut porter le nombre d’erreurs non lues.

@@ -616,8 +616,7 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
   assert.match(await page.locator('#tFilm + span').innerText(), /3 scènes · Durée prévue : 22 s · Estimée : 20,25 s/);
   // Le dossier d’un export précédent reste sur disque mais lancer son script assemblerait un film incomplet.
   // Tant qu’une vidéo manque, l’export reste fermé et aucun écran ne propose ce script.
-  assert.equal(await page.getByText('Une autre façon de monter le film').count(), 0);
-  assert.equal(await page.getByRole('button', { name: /montage\.(sh|bat)|Copier la commande de montage/ }).count(), 0);
+  assert.equal(await page.getByText(/montage\.(sh|bat)|montage manuel/).count(), 0);
   assert.equal(
     await page
       .getByRole('list', { name: 'Étapes du film' })
@@ -1633,7 +1632,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   const ouvrirSons = page.getByRole('button', { name: 'Explorer les musiques TikTok' });
   await ouvrirSons.click();
   const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
-  await sons.getByLabel('Titre ou artiste').fill('Kamin');
+  await sons.getByLabel('Titre, artiste ou style').fill('Kamin');
   await sons.getByRole('button', { name: /Favori/ }).click();
   await sons.getByText('Choisir', { exact: true }).click();
   await sons.getByText(/Pour ce film/).waitFor();

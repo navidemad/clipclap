@@ -1,13 +1,21 @@
 <script lang="ts">
+import Archive from '@lucide/svelte/icons/archive';
+import Copy from '@lucide/svelte/icons/copy';
+import FolderOpen from '@lucide/svelte/icons/folder-open';
 import { backupLabel, downloadMediaLabel } from '@/lib/delivery';
 import { production } from '@/lib/production.svelte';
-import { card } from '../ui';
+import { card, hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
 
-// Sous le film : les fichiers à garder. La miniature a son studio (`StudioFilm`).
+// Les fichiers à garder : sous le film pendant la production, dans l’onglet Publication (`montage`) une fois le MP4 créé. La miniature a son studio (`StudioFilm`).
 let { filmReady, montage = false, outLabel }: { montage?: boolean; filmReady: boolean; outLabel: string } = $props();
+// Une fois le film monté, la copie ajoute les sous-titres et les scripts de secours : le dossier suffit pour remonter le film ailleurs.
+async function copier() {
+  await production.saveAll();
+  if (montage && !production.state.copyMissing) await production.exportMontage();
+}
 const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>
 
@@ -27,13 +35,14 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
         {/if}
         <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
         <div class="flex flex-wrap gap-2">
-          <Button size="sm" onclick={() => production.chooseOutDir()}>Choisir un dossier de destination</Button>
-          {#if hasMedia}<Button size="sm" disabled={production.running} aria-describedby={production.running?'mediaBusy':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>{/if}
+          <Button size="sm" onclick={() => production.chooseOutDir()}><FolderOpen size={16} aria-hidden="true" />Choisir un dossier de destination</Button>
+          {#if hasMedia}<Button size="sm" disabled={production.running} aria-describedby={production.running?'mediaBusy':undefined} onclick={copier}><Copy size={16} aria-hidden="true" />{downloadMediaLabel}</Button>{/if}
         </div>
+        {#if montage && hasMedia}<p class={hint}>La copie contient aussi les sous-titres et un script pour remonter le film sans ClipClap.</p>{/if}
         {#if production.running}<p id="mediaBusy" class="text-xs text-fg-muted">Attends la fin de la production pour enregistrer les médias.</p>{/if}
       </div>
       <div class="{montage ? 'col-span-2 flex items-center gap-bloc' : 'grid justify-items-start gap-2'} border-t border-border-strong pt-3">
-        <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>{backupLabel}</Button>
+        <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}><Archive size={16} aria-hidden="true" />{backupLabel}</Button>
         <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : `Le fichier .studio regroupe ton scénario, tes médias et tes réglages de montage.${filmReady || montage ? '' : ' Pour publier la vidéo, crée le MP4 dans l’onglet Export du montage.'}`}</p>
       </div>
     </div>

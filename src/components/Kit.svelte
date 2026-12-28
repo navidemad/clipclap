@@ -189,6 +189,7 @@ import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectCard from './ProjectCard.svelte';
 import AlerteScene from './produce/AlerteScene.svelte';
+import EnvoiTelephone from './produce/EnvoiTelephone.svelte';
 import Essai from './produce/Essai.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
@@ -487,6 +488,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
     <PublierTikTok />
+    {@render motif('Envoi vers le téléphone')}
+    <div class="w-[420px]"><EnvoiTelephone projet="kit" /></div>
     {@render motif('Relecture des images')}
     <AvisImage job={{ id: 'img:1', group: 'scene', n: 1, lane: 'gpt', kind: 'image', label: 'Image de départ, scène 1', prompt: '', refs: [], out: 'scene:1', file: '' }}
       demo={{ verdict: 'refaire', raison: 'La plaque est foncée, alors qu’elle est claire dans la scène suivante.', correction: 'La plaque est en bois clair, avec des lettres noires. Garde les poses.' }} />
@@ -569,7 +572,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
         <Button variant="halo" size="sm"><Plus size={16} aria-hidden="true" />Nouveau projet</Button>
         <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
-        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Exporter les fichiers pour un montage manuel</Button>
+        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Passer à l’export</Button>
       </div>
       <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>
     </section>
