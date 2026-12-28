@@ -271,6 +271,11 @@ const COLORS: [string, string][] = [
   ['danger', 'échec'],
   ['danger-soft', 'fond d’alerte'],
   ['danger-fg', 'erreur du journal'],
+  ['marque-claude', 'initiales de Claude'],
+  ['marque-gpt', 'initiales de ChatGPT'],
+  ['marque-grok', 'initiales de Grok'],
+  ['marque-wan', 'initiales d’Happy Wan'],
+  ['marque-magi', 'initiales de Magi 2'],
 ];
 const hex = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 const SIZES: [string, string][] = [
