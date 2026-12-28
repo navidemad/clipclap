@@ -62,7 +62,7 @@ const surLaFin = (el: HTMLElement) => {
       {/each}
       </ol>
     </div>
-    <div class="grid shrink-0 place-items-center rounded-card border border-dashed border-border-strong p-cartes">
+    <div class="grid w-70 shrink-0 place-items-center rounded-card border border-dashed border-border-strong p-cartes">
       {#if commence}
         <Button disabled={draft.busy} title={draft.busy ? attente : undefined} onclick={() => onopen(dernier.p.key)}><SquarePen size={16} aria-hidden="true" />Reprendre l’épisode {numero}</Button>
       {:else}
