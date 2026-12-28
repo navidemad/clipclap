@@ -10,8 +10,9 @@ import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
+import { STATES } from '@/lib/states';
 import { estHiggsfield, siteName } from '@/lib/tabs';
-import { elapsed } from '@/lib/text';
+import { elapsed, sentenceStart } from '@/lib/text';
 import { field, hint, voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -77,7 +78,7 @@ async function copier() {
 <details class="group rounded-md bg-app p-3" bind:open={ouvert}>
   <summary class={voletTitre}>
     <h3 class="font-semibold">Consigne vidéo</h3>
-    <span class="grow text-xs text-fg-muted">{enCours ? 'Écriture en cours' : !prompt ? 'À écrire' : aJour ? '✓ Prête' : '! À réécrire'}</span>
+    <span class="grow text-xs text-fg-muted">{enCours ? 'Écriture en cours' : !prompt ? 'À écrire' : aJour ? `✓ ${sentenceStart(STATES.ready.word)}` : '! À réécrire'}</span>
     <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
   <div class="mt-2 grid gap-2 text-sm">

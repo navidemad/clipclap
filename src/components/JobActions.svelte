@@ -18,6 +18,7 @@ import { discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
+import { sentenceStart } from '@/lib/text';
 import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
@@ -243,7 +244,7 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   </div>
   {#each actions.filter((a) => a.cout) as a (a.nom)}<p class="text-xs text-fg-muted">{a.nom} compte pour une génération de plus.</p>{/each}
 {/if}
-{#if relance && !production.running}<p class="text-xs text-fg-muted first-letter:uppercase" id="cost-{uid}">{visibles ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `${prixEnviron(job.duration ?? 0) || 'payant'} avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
+{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{visibles ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `${sentenceStart(prixEnviron(job.duration ?? 0)) || 'Payant'} avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />

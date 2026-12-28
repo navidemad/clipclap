@@ -4,7 +4,6 @@ import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import ImageIcon from '@lucide/svelte/icons/image';
 import Play from '@lucide/svelte/icons/play';
 import Scissors from '@lucide/svelte/icons/scissors';
-import Square from '@lucide/svelte/icons/square';
 import { onDestroy } from 'svelte';
 import { nomScenes } from '@/lib/controles';
 import { prixEnviron } from '@/lib/estimation';
@@ -25,6 +24,7 @@ import { lienIcone } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
+import EcritureConsignes from './EcritureConsignes.svelte';
 import Lot, { essaisProposes } from './Lot.svelte';
 
 let {
@@ -235,17 +235,7 @@ const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : n
       {/if}
     {/if}
   </div>
-  {#if !production.running && !ecriture && production.state.brouillonEnAttente != null}
-    <Notice tone="warning" title="Consigne vidéo non enregistrée · Scène {production.state.brouillonEnAttente}">
-      Vérifie ton quota Claude avant de reprendre l’écriture après la validation des images. Une demande a pu être envoyée.
-    </Notice>
-  {/if}
-  {#if ecriture}
-    <Notice tone="info" title="{writerName(storyWriter())} écrit les consignes vidéo">
-      <p aria-live="polite">Scène {ecriture.n} · {ecriture.fait + 1} sur {ecriture.total}. Aucune vidéo n’est demandée.</p>
-      {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}><Square size={14} aria-hidden="true" />Arrêter</Button>{/snippet}
-    </Notice>
-  {/if}
+  <EcritureConsignes />
   {#snippet primary()}<Button id="nextStep" variant={premier ? 'secondary' : 'primary'} disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des consignes.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={lancer}><next.icone size={16} aria-hidden="true" />{action}</Button>{/snippet}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
