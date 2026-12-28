@@ -2092,7 +2092,8 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await library.getByRole('searchbox').fill('café');
   await library.getByRole('button', { name: 'Voir les 48 styles' }).click();
   assert.equal(await library.locator('button[aria-pressed] img').count(), 48);
-  assert.equal(await library.locator('button[aria-pressed=true]:has(img)').innerText(), 'Robots de récupération');
+  // La pastille dit le choix en toutes lettres : la bordure seule passait inaperçue.
+  assert.equal(await library.locator('button[aria-pressed=true]:has(img)').innerText(), 'Choisi\nRobots de récupération');
   await verifierDiscretion(app, 2);
   await kit.close();
   // Le lien est dans Réglages : revenir au brouillon pour constater qu'il n'a pas bougé.
@@ -2102,7 +2103,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await allerEcran(page, 'Personnages');
   assert.equal(
     await page.locator('[aria-label="Styles de personnages"] button[aria-pressed=true]').innerText(),
-    'Fruits humanoïdes',
+    'Choisi\nFruits humanoïdes',
     'sans choix du créateur, la bibliothèque montre le style qui servira',
   );
   await allerEcran(page, 'Ton');
