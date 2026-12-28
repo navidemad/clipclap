@@ -129,6 +129,10 @@ pas d’envoyer la consigne. Pour Codex, conserver le mode `read-only` de la ses
   Son dossier de travail `userData/liaison/<version>-<empreinte>` contient `installation.json`.
   La récupération lit le dossier voisin `recuperation`. Réserver stdout aux trames, y compris sous Bun.
   Pour Codex, relancer le même binaire avec `--adaptateur` dans le dossier temporaire de session.
+- Vérifié le 28 décembre 2026 hors ligne. Après une coupure, `Generations.retrouver` peut faire passer la tentative
+  ACP de `verification` à `reussite` sans enregistrer le média dans le film. Même un PNG tronqué après son en-tête
+  a passé cette vérification. Pour rattacher le fichier, garder `collect` avec l’identifiant d’origine, le décodage
+  de `validateMedia` et la transaction de `storeMedia`. Ne jamais rejouer la commande de génération.
 - Vérifié le 16 décembre 2026, préparer la configuration une seule fois par lancement. Recréer ce dossier entre
   deux demandes rapprochées supprime le répertoire de travail de l’hôte précédent, encore utilisé sous Windows.
   Pour servir un profil temporaire Windows, comparer la racine obtenue par `realpathSync.native` aux fichiers
