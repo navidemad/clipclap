@@ -36,7 +36,7 @@ const purs = [
 ];
 
 export default defineConfig({
-  plugins: [svelte({ configFile: false })],
+  plugins: [svelte()],
   resolve: { alias: { '@': resolve('src') }, conditions: ['browser'] },
   test: {
     setupFiles: ['test/adaptateur.js'],

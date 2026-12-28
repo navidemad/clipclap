@@ -44,8 +44,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
   await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
   const menuImage = page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 1' });
-  const voirPrises = page.getByRole('menuitem', { name: 'Voir les prises (2)', includeHidden: true });
-  await voirPrises.waitFor({ state: 'attached' });
+  await page.getByRole('menuitem', { name: 'Voir les prises (2)', includeHidden: true }).waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Sous-titres et coupe' }).click();
   // Le réglage s’ouvre sur place, dans la colonne de l’inspecteur : la frise reste visible, aucune fenêtre ne la couvre.
   const mixage = page.getByRole('region', { name: 'Sous-titres et coupe' });
@@ -81,7 +80,10 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     return ids.length === 2 && etats.every((etat) => JSON.parse(etat).mix?.font === 14);
   });
   await menuImage.click();
-  await voirPrises.click();
+  // Sous Xvfb, le menu ancré se déplace encore pendant le clic. Activer au clavier la commande du menu ouvert.
+  const voirPrises = page.getByRole('menuitem', { name: 'Voir les prises (2)' });
+  await voirPrises.waitFor();
+  await voirPrises.press('Enter');
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
   const prises = page.getByRole('region', { name: 'Prises · image de départ' });
   const images = prises.locator('img');
