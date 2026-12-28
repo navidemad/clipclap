@@ -12,7 +12,11 @@ Pour une simple lecture, une capture ou une revue sans changement, ne lance pas 
 Pour l’interface, utilise aussi `studio-verifier-interface`.
 
 Avant de pousser, vérifie l’état final une seule fois dans le worktree. Si le contrôle adapté a déjà réussi
-sur cet état, réutilise son résultat. En cas d’échec, consulte `test-results/`, corrige et rejoue.
+sur cet état, réutilise son résultat.
+
+Lance la commande seule, en arrière-plan : `bun run ci`, sans `>`, `| tail` ni `; echo`. Elle écrit son journal dans `.output/ci`,
+affiche les étapes puis un bilan (tests en échec, comptes, qualification restante) et rend le code de la suite.
+Son code de sortie fait foi. En cas d’échec, cible le test nommé, consulte `test-results/`, corrige et rejoue.
 
 | Changement | Commande |
 |---|---|

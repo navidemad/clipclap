@@ -1,6 +1,7 @@
 /* Une seule suite complète à la fois sur la machine, tous worktrees confondus, dans l’ordre d’arrivée. À plusieurs,
    les essais Electron dépassent leurs délais sans que le code soit en cause.
-   Usage : node scripts/ci/tour.mjs <commande> [arguments]
+   Usage : node scripts/ci/tour.mjs [--journal] <commande> [arguments]
+   `--journal` : hors d’un terminal, la sortie va dans .output/ci et l’écran garde les étapes puis le bilan (journal.mjs).
    Le tour est un port local tenu ouvert : le système le rend même si le processus est tué, sans verrou à nettoyer. */
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 import { setTimeout as patienter } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { vivant } from './jetable.mjs';
+import { ouvrirJournal } from './journal.mjs';
 
 const PORT = 21730;
 const HOTE = '127.0.0.1';
@@ -186,8 +188,10 @@ function trace(port) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [exe, ...args] = process.argv.slice(2);
-  if (!exe) throw new Error('Usage : node scripts/ci/tour.mjs <commande> [arguments]');
+  const recus = process.argv.slice(2);
+  const journalise = recus[0] === '--journal';
+  const [exe, ...args] = recus.slice(journalise ? 1 : 0);
+  if (!exe) throw new Error('Usage : node scripts/ci/tour.mjs [--journal] <commande> [arguments]');
   const { env } = process;
   // `ci:mac` lance `ci` dans sa copie : elle a déjà le tour. Les machines de GitHub ne servent qu'à une suite.
   const libre = env.CI || env.STUDIO_TOUR;
@@ -198,7 +202,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const suivi = !libre && process.platform !== 'win32' ? trace(port) : undefined;
   await suivi?.attendre(console.log);
   suite.depuis = Date.now();
-  const enfant = spawn(exe, args, { stdio: 'inherit', env: { ...env, STUDIO_TOUR: '1' } });
+  // Dans un terminal, la personne suit la suite en direct. Dans `ci:mac` et sur GitHub, la commande qui l’entoure garde tout.
+  const journal = journalise && !libre && !process.stdout.isTTY ? ouvrirJournal('.output/ci') : undefined;
+  const sorties = journal ? ['ignore', journal.descripteur, journal.descripteur] : 'inherit';
+  const enfant = spawn(exe, args, { stdio: sorties, env: { ...env, STUDIO_TOUR: '1' } });
   suivi?.noter(enfant.pid);
   let arret;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
@@ -212,6 +219,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await arret;
     process.exitCode ??= code ?? 1;
   } finally {
+    journal?.fermer(process.exitCode ?? 1);
     suivi?.effacer();
     liberer();
   }

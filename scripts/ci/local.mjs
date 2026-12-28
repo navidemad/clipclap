@@ -74,7 +74,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (notice) console.log(notice);
   console.time('CI du Studio');
   bun('install', '--frozen-lockfile');
-  bun('run', 'lint');
+  // Les avis de Biome n’arrêtent rien : 450 lignes cachaient l’erreur à corriger.
+  bun('run', 'lint', '--diagnostic-level=error');
   bun('run', 'check');
   // Un environnement DOM par processus. Limiter la mémoire quand plusieurs worktrees tournent.
   bun('run', 'test', '--maxWorkers', String(Math.min(4, availableParallelism())));
