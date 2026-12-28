@@ -816,6 +816,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
     ['Studio de miniatures', 'Miniatures'],
+    ['Mon TikTok', 'Mon TikTok'],
     ['Comptes', 'Comptes'],
     ['Réglages', 'Réglages'],
     ['Debug', 'Debug'],

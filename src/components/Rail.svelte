@@ -2,11 +2,12 @@
 import type { SettingsSection } from './SettingsNav.svelte';
 
 /** Page affichée. `serie` montre les épisodes d’une série, ouverte depuis Projets. */
-export type View = 'create' | 'prod' | 'projects' | 'serie' | 'radar' | 'miniatures' | 'accounts' | 'help' | SettingsSection;
+export type View = 'create' | 'prod' | 'projects' | 'serie' | 'radar' | 'miniatures' | 'tiktok' | 'accounts' | 'help' | SettingsSection;
 </script>
 
 <script lang="ts">
 import Bug from '@lucide/svelte/icons/bug';
+import ChartLine from '@lucide/svelte/icons/chart-line';
 import CircleCheck from '@lucide/svelte/icons/circle-check';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import ImageIcon from '@lucide/svelte/icons/image';
@@ -57,7 +58,7 @@ const etatComptes = $derived(
       ? `À vérifier : ${liste(preparation.comptes)}`
       : 'Comptes prêts',
 );
-const reglages = $derived(!['create', 'prod', 'projects', 'serie', 'radar', 'miniatures', 'accounts', 'help'].includes(view));
+const reglages = $derived(!['create', 'prod', 'projects', 'serie', 'radar', 'miniatures', 'tiktok', 'accounts', 'help'].includes(view));
 const projets = $derived(view === 'projects' || view === 'serie');
 const todo = $derived(lignes.visibles.filter((r) => projectStage(r.status).group === 'todo').length);
 const taille = $derived(rail.reduit ? 'rail' : 'ligne');
@@ -98,6 +99,11 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
       disabled={preparation.bloque && draft.busy} title={preparation.bloque && draft.busy ? 'Attends la fin de la tâche en cours pour préparer tes comptes.' : undefined}
       onclick={() => (preparation.bloque ? onnew() : onnav('miniatures'))}>
       <ImageIcon size={icone} aria-hidden="true" />Miniatures
+    </Button>
+  </div>
+  <div {@attach fromAction(tooltip, () => 'Abonnés et vues de ton compte')} data-tip-right>
+    <Button variant="ghost" size={taille} aria-current={view === 'tiktok' ? 'page' : undefined} onclick={() => onnav('tiktok')}>
+      <ChartLine size={icone} aria-hidden="true" />Mon TikTok
     </Button>
   </div>
   <RailFilms {current} {onopen} />

@@ -7,7 +7,8 @@ import { ajouterPoint, bilan, lireProfil, lireVideos, type PointTikTok } from '.
 import type { EtatTikTok, ReleveTikTok, VideoTikTok } from '../../src/lib/platform/tiktok.ts';
 import type { Stockage } from './stockage.ts';
 
-export const ADRESSES = { autorisation: 'https://www.tiktok.com/v2/auth/authorize/', api: 'https://open.tiktokapis.com' };
+const AUTORISATION = 'https://www.tiktok.com/v2/auth/authorize/';
+const API = 'https://open.tiktokapis.com';
 /** Le strict nécessaire : nom, compteurs du compte, vidéos publiques. Aucun droit de publier. */
 const DROITS = ['user.info.basic', 'user.info.stats', 'video.list'];
 const ATTENTE = 10 * 60_000;
@@ -53,7 +54,10 @@ const page = (titre: string, texte: string) => `<!doctype html><html lang="fr"><
 <style nonce="${NONCE}">body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:#0a0911;color:#f4f2ff;font:17px/1.5 system-ui,sans-serif}h1{margin:0;font-size:22px}p{margin:0;color:#c5c0dc}</style>
 </head><body><h1>${titre}</h1><p>${texte}</p></body></html>`;
 const PAGE_RECUE = page('Réponse reçue', 'Tu peux fermer cet onglet et revenir dans ClipClap.');
-const PAGE_INCONNUE = page('Connexion introuvable', 'Cette page ne correspond à aucune demande en cours. Relance la connexion depuis ClipClap.');
+const PAGE_INCONNUE = page(
+  'Connexion introuvable',
+  'Cette page ne correspond à aucune demande en cours. Relance la connexion depuis ClipClap.',
+);
 
 const egal = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -68,7 +72,7 @@ export class CompteTikTok {
     private readonly coffre: Coffre,
     private readonly ouvrir: (url: string) => Promise<void>,
     private readonly revenir: () => void = () => {},
-    private readonly adresses = ADRESSES,
+    private readonly api = API,
   ) {}
 
   /** Ne déchiffre rien : l'écran s'ouvre sans toucher au trousseau. */
@@ -193,7 +197,7 @@ export class CompteTikTok {
       });
       hote = `127.0.0.1:${(serveur.address() as AddressInfo).port}`;
       const redirection = `http://${hote}/callback/`;
-      const url = new URL(this.adresses.autorisation);
+      const url = new URL(AUTORISATION);
       url.search = new URLSearchParams({
         client_key: cle,
         response_type: 'code',
@@ -219,9 +223,7 @@ export class CompteTikTok {
   private async lireCompte(): Promise<EtatTikTok> {
     if (!this.etat().connecte) return this.etat();
     const acces = await this.lireAcces();
-    const profil = lireProfil(
-      await this.appeler(acces, 'GET', '/v2/user/info/?fields=open_id,display_name,follower_count'),
-    );
+    const profil = lireProfil(await this.appeler(acces, 'GET', '/v2/user/info/?fields=open_id,display_name,follower_count'));
     const videos = new Map<string, VideoTikTok>();
     let suite: number | undefined;
     for (let n = 0; n < PAGES; n++) {
@@ -265,9 +267,7 @@ export class CompteTikTok {
   private async renouveler(acces: Acces) {
     try {
       if (!acces.jetons) throw new RefusTikTok('invalid_grant');
-      acces.jetons = (
-        await this.demanderJetons(acces, { grant_type: 'refresh_token', refresh_token: acces.jetons.renouvellement })
-      ).jetons;
+      acces.jetons = (await this.demanderJetons(acces, { grant_type: 'refresh_token', refresh_token: acces.jetons.renouvellement })).jetons;
     } catch (e) {
       // Seul un refus met fin à l'accès. Une coupure de réseau le laisse intact pour le prochain relevé.
       if (e instanceof RefusTikTok && ['invalid_grant', 'invalid_client'].includes(e.code)) await this.stockage.ecrire({ connecte: false });
@@ -315,7 +315,7 @@ export class CompteTikTok {
     let texte: string;
     try {
       // Une redirection enverrait la clé ou le jeton à un autre serveur.
-      res = await fetch(new URL(chemin, this.adresses.api), { ...options, redirect: 'error', signal: AbortSignal.timeout(20_000) });
+      res = await fetch(new URL(chemin, this.api), { ...options, redirect: 'error', signal: AbortSignal.timeout(20_000) });
       texte = await res.text();
     } catch {
       throw new Error(INJOIGNABLE);

@@ -251,6 +251,69 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
   }
 });
 
+// Du formulaire au suivi, avec le vrai pont et la vraie adresse de retour. Seuls le navigateur et TikTok sont remplacés.
+test('le compte TikTok se relie par le navigateur, sans laisser de secret à la page ni sur le disque', async () => {
+  const reponses = {
+    '/v2/oauth/token/': {
+      access_token: 'act.secret',
+      refresh_token: 'rft.secret',
+      expires_in: 7200,
+      open_id: 'moi',
+      scope: 'user.info.basic,user.info.stats,video.list',
+    },
+    '/v2/user/info/': { data: { user: { open_id: 'moi', display_name: 'Le garage', follower_count: 3482 } }, error: { code: 'ok' } },
+    '/v2/video/list/': {
+      data: {
+        videos: [{ id: '74', title: 'Épisode 1', create_time: Math.floor(Date.now() / 1000) - 3600, view_count: 5200, duration: 65 }],
+        has_more: false,
+      },
+      error: { code: 'ok' },
+    },
+  };
+  const serveur = createServer((req, res) =>
+    res.setHeader('content-type', 'application/json').end(JSON.stringify(reponses[req.url.split('?')[0]] ?? {})),
+  );
+  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+  const env = { STUDIO_TIKTOK: `http://127.0.0.1:${serveur.address().port}` };
+  let { app, page } = await lancer({ profil: 'tiktok', env });
+  try {
+    await simulerCoffre(app);
+    await app.evaluate(({ shell }) => {
+      shell.openExternal = async (url) => {
+        globalThis.ouverte = url;
+      };
+    });
+    await page.getByRole('button', { name: 'Mon TikTok', exact: true }).click();
+    await page.getByLabel('Client key').fill('sbawclef');
+    await page.getByLabel('Client secret').fill('LeSecretColle');
+    await page.getByRole('button', { name: 'Connecter mon compte TikTok' }).click();
+    await page.getByText('ClipClap attend ta réponse', { exact: false }).waitFor();
+    const { origin, pathname, searchParams } = new URL(await app.evaluate(() => globalThis.ouverte));
+    assert.equal(origin + pathname, 'https://www.tiktok.com/v2/auth/authorize/');
+    const retour = `${searchParams.get('redirect_uri')}?${new URLSearchParams({ code: 'recu', state: searchParams.get('state') })}`;
+    assert.match(await (await fetch(retour)).text(), /revenir dans ClipClap/);
+    await page.getByRole('heading', { name: 'Le garage' }).waitFor();
+    assert.match(await page.getByRole('region', { name: 'Abonnés', exact: true }).innerText(), /3\s482 sur 10\s000/);
+    assert.match(await page.getByRole('row', { name: /Épisode 1/ }).innerText(), /1:05\s+5\s200/);
+    const vu = await page.evaluate(async () =>
+      JSON.stringify([await window.studio.compteTikTok.etat(), await window.studio.stockage.lire()]),
+    );
+    assert.doesNotMatch(vu, /act\.secret|rft\.secret|LeSecretColle|sbawclef/);
+    await assert.rejects(
+      page.evaluate(() => window.studio.compteTikTok.connecter('../x', 7)),
+      /en entier, sans espace/,
+    );
+    await app.close();
+    // Au lancement suivant, le suivi s’affiche sans redemander l’accord ni relire TikTok, donc sans ouvrir le vrai trousseau.
+    ({ app, page } = await lancer({ profil: 'tiktok', env }));
+    await page.getByRole('button', { name: 'Mon TikTok', exact: true }).click();
+    await page.getByRole('heading', { name: 'Le garage' }).waitFor();
+  } finally {
+    await app.close();
+    serveur.close();
+  }
+});
+
 // Chaque étape d’un vrai film payant, sans payer : prix, dépôt, file d’attente, préparation, MP4 rangé. L’arrêt brutal arrive
 // au pire moment, quand la vidéo est déjà payée mais pas encore reçue.
 test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer une scène deux fois', { timeout: 180000 }, async () => {

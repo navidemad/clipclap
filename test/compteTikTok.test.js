@@ -22,10 +22,7 @@ const coffre = {
 let dossier, serveur, tiktok, service, ouvertes;
 const fichier = () => join(dossier, 'compte-tiktok.json');
 const lancer = (ouvrir) =>
-  new CompteTikTok(new Stockage(fichier()), coffre, ouvrir, () => {}, {
-    autorisation: 'https://www.tiktok.com/v2/auth/authorize/',
-    api: `http://127.0.0.1:${serveur.address().port}`,
-  });
+  new CompteTikTok(new Stockage(fichier()), coffre, ouvrir, () => {}, `http://127.0.0.1:${serveur.address().port}`);
 /** Requête brute : `fetch` ne laisse pas choisir l'en-tête Host. */
 const visiter = (url, headers = {}) =>
   new Promise((ok, non) => {
@@ -46,7 +43,13 @@ const accepter = async (url) => {
   ouvertes.push(url);
   void visiter(retour(url, { code: 'code-recu', scopes: DROITS }));
 };
-const video = (id, vues, creee, autres = {}) => ({ id, title: `Film ${id}`, create_time: Math.floor(creee / 1000), view_count: vues, ...autres });
+const video = (id, vues, creee, autres = {}) => ({
+  id,
+  title: `Film ${id}`,
+  create_time: Math.floor(creee / 1000),
+  view_count: vues,
+  ...autres,
+});
 
 beforeEach(async () => {
   dossier = mkdtempSync(join(tmpdir(), 'clipclap-tiktok-'));
@@ -76,7 +79,9 @@ beforeEach(async () => {
         scope: tiktok.droits,
       });
     }
-    if (req.headers.authorization !== `Bearer ${tiktok.valide}`) return repondre(401, { data: {}, error: { code: 'access_token_invalid' } });
+    if (req.headers.authorization !== `Bearer ${tiktok.valide}`)
+      return repondre(401, { data: {}, error: { code: 'access_token_invalid' } });
+    if (tiktok.panneLecture) return repondre(503, {});
     const ok = { code: 'ok', message: '' };
     if (pathname === '/v2/user/info/')
       return repondre(200, { data: { user: { open_id: tiktok.compte, display_name: 'Tino', follower_count: tiktok.abonnes } }, error: ok });
@@ -156,7 +161,9 @@ describe('connexion', () => {
 
   test('annuler arrête l’attente et ferme l’adresse de retour', async () => {
     let adresse;
-    service = lancer(async (url) => void (adresse = retour(url, { code: 'trop-tard' })));
+    service = lancer(async (url) => {
+      adresse = retour(url, { code: 'trop-tard' });
+    });
     const attente = service.connecter(CLE, SECRET);
     await vi.waitFor(() => expect(adresse).toBeTruthy());
     service.annuler();
@@ -165,13 +172,15 @@ describe('connexion', () => {
     expect(tiktok.appels).toEqual([]);
   });
 
-  test.each([[undefined, SECRET], [CLE, undefined], ['avec espace', SECRET], [CLE, {}]])(
-    'une clé incomplète n’ouvre pas TikTok (%s, %s)',
-    async (cle, secret) => {
-      await expect(service.connecter(cle, secret)).rejects.toThrow(/en entier, sans espace/);
-      expect(ouvertes).toEqual([]);
-    },
-  );
+  test.each([
+    [undefined, SECRET],
+    [CLE, undefined],
+    ['avec espace', SECRET],
+    [CLE, {}],
+  ])('une clé incomplète n’ouvre pas TikTok (%s, %s)', async (cle, secret) => {
+    await expect(service.connecter(cle, secret)).rejects.toThrow(/en entier, sans espace/);
+    expect(ouvertes).toEqual([]);
+  });
 });
 
 describe('relevés', () => {
@@ -216,6 +225,11 @@ describe('relevés', () => {
     tiktok.compte = 'autre';
     tiktok.videos = [video('1', 90000, Date.now() - 2 * PERIODE)];
     expect((await service.connecter()).bilan.vues30).toEqual({ vues: 0, complet: false });
+    // Même si sa première lecture échoue, l'écran ne doit pas lui prêter les abonnés du précédent.
+    tiktok.compte = 'troisieme';
+    tiktok.panneLecture = true;
+    await expect(service.connecter()).rejects.toThrow(/indisponible/);
+    expect(service.etat()).toEqual({ cle: true, connecte: true });
   });
 
   test('déconnecter efface tout de ce poste, même sans Internet, et dit si TikTok l’a confirmé', async () => {
@@ -275,7 +289,13 @@ describe('réponses de TikTok', () => {
   const lire = (v) => lireVideos({ videos: [{ id: '1', create_time: 1, ...v }] }).videos[0];
   test('un lien ne mène qu’à TikTok', () => {
     expect(lire({ share_url: 'https://www.tiktok.com/@tino/video/1' }).lien).toBe('https://www.tiktok.com/@tino/video/1');
-    for (const share_url of ['javascript:alert(1)', 'http://www.tiktok.com/x', 'https://tiktok.com.pirate.example/', 'https://faux-tiktok.com/', 7])
+    for (const share_url of [
+      'javascript:alert(1)',
+      'http://www.tiktok.com/x',
+      'https://tiktok.com.pirate.example/',
+      'https://faux-tiktok.com/',
+      7,
+    ])
       expect(lire({ share_url }).lien).toBeUndefined();
   });
   test('une mesure absente reste inconnue, une réponse méconnaissable arrête la lecture', () => {

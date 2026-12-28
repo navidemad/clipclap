@@ -228,6 +228,59 @@ function historiqueDemo(ids) {
           lignes.map((l) => (new URLSearchParams(location.search).get('couts') === 'reels' ? l.usd * 0.45 : null)),
       };
     })(),
+    // ?tiktok=releve ouvre un compte suivi, ?tiktok=debut un premier relevé, ?tiktok=coupe un accès retiré. Le secret « refusee » montre l’erreur.
+    compteTikTok: (() => {
+      const choix = new URLSearchParams(location.search).get('tiktok');
+      const jour = 24 * 3600 * 1000;
+      const titres = [
+        'Le garage de Tino, épisode 3 : la clé de 12',
+        'La pêche découvre le secret de l’abricot',
+        'Un citron vend sa famille',
+        '',
+      ];
+      const videos = Array.from({ length: 64 }, (_, i) => ({
+        id: String(7400000000000000000n - BigInt(i)),
+        titre: titres[i % titres.length],
+        lien: i % 9 === 4 ? undefined : 'https://www.tiktok.com/@demo',
+        creee: Date.now() - (i * 1.5 + 0.4) * jour,
+        duree: 45 + ((i * 17) % 60),
+        vues: i === 0 ? 312 : 900 + ((i * 7919) % 24000),
+        likes: 40 + ((i * 613) % 2100),
+        commentaires: (i * 31) % 140,
+        partages: i === 2 ? null : (i * 47) % 260,
+      }));
+      const releve = { le: Date.now() - 12 * 60000, nom: 'Le garage de Tino', abonnes: 3482, videos };
+      const suivi = {
+        releve,
+        bilan:
+          choix === 'debut'
+            ? { vues30: { vues: 41250, complet: false }, taux: null }
+            : { vues30: { vues: 128400, complet: true }, taux: { valeur: 6.4, depuis: Date.now() - 30 * jour } },
+      };
+      let etat = { cle: !!choix, connecte: !!choix && choix !== 'coupe', ...(choix && suivi) };
+      let refuser;
+      return {
+        etat: async () => etat,
+        connecter: async (_cle, secret) => {
+          if (secret === 'refusee')
+            throw new Error(
+              'TikTok refuse cette clé. Recopie la « Client key » et le « Client secret » de ta sandbox, puis reconnecte ton compte.',
+            );
+          await new Promise((ok, non) => {
+            refuser = non;
+            setTimeout(ok, 4000);
+          });
+          etat = { cle: true, connecte: true, ...suivi };
+          return etat;
+        },
+        annuler: async () => refuser?.(new Error('Connexion annulée.')),
+        relever: async () => etat,
+        oublier: async () => {
+          etat = { cle: false, connecte: false };
+          return { revoque: true };
+        },
+      };
+    })(),
     notifier: async () => {},
     // ?telephone=erreur montre l’échec, ?telephone=expire un code périmé, ?telephone=complet un film avec sa description et sa musique. L’adresse ne mène nulle part.
     telephone: {

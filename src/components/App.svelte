@@ -32,6 +32,7 @@ import SerieView from './SerieView.svelte';
 import SettingsPage, { titreDePage } from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
+import MonTikTok from './tiktok/MonTikTok.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
@@ -86,7 +87,6 @@ function reviewStep(index: number) {
   produceView?.goToStep(index);
 }
 const serie = $derived(lignes.series.find((s) => s.cle === cle));
-const pages: Partial<Record<View, string>> = { projects: 'Projets', help: 'Debug', miniatures: 'Studio de miniatures' };
 const pageTitle = $derived(
   view === 'create' && createView?.prepare()
     ? 'Préparation'
@@ -94,7 +94,7 @@ const pageTitle = $derived(
       ? projectTitle
       : view === 'serie'
         ? `Série ${serie?.nom ?? ''}`
-        : (pages[view] ?? titreDePage(view)),
+        : titreDePage(view),
 );
 
 const title = $derived(
@@ -239,6 +239,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           <RadarView onadapter={adapter} onouvrir={openProject} />
         {:else if view === 'miniatures'}
           <StudioLibre />
+        {:else if view === 'tiktok'}<MonTikTok />
         {:else}
           <SettingsPage {view} onselect={v => view = v}>
             <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />

@@ -1,5 +1,5 @@
 // Lecture des réponses de TikTok et calculs du suivi. Aucun accès au réseau ni au disque.
-import type { BilanTikTok, ReleveTikTok, VideoTikTok } from './platform/tiktok.ts';
+import type { BilanTikTok, EtatTikTok, ReleveTikTok, VideoTikTok } from './platform/tiktok.ts';
 
 /** Seuils du Programme de récompenses pour les créateurs, lus dans l'aide de TikTok le 28 décembre 2026. */
 export const SEUILS = { abonnes: 10_000, vues30: 100_000 };
@@ -97,3 +97,15 @@ export function bilan(r: ReleveTikTok, points: PointTikTok[]): BilanTikTok {
     taux: depart && vues >= VUES_POUR_UN_TAUX ? { valeur: ((r.abonnes - depart.abonnes) * 1000) / vues, depuis: depart.le } : null,
   };
 }
+
+/** Vues encore nécessaires pour atteindre les 10 000 abonnés au rythme mesuré. `null` : seuil atteint, ou rythme nul ou négatif. */
+export function vuesRestantes(abonnes: number, taux: number) {
+  if (abonnes >= SEUILS.abonnes || taux <= 0) return null;
+  const vues = ((SEUILS.abonnes - abonnes) * 1000) / taux;
+  // Deux chiffres suffisent : le taux n'est pas plus précis.
+  const pas = 10 ** Math.max(0, Math.floor(Math.log10(vues)) - 1);
+  return Math.ceil(vues / pas) * pas;
+}
+
+/** Rouvrir l'app ou l'écran dans l'heure ne redemande rien à TikTok ni au trousseau. « Actualiser » le fait à la demande. */
+export const aRelever = ({ connecte, releve }: EtatTikTok) => connecte && Date.now() - (releve?.le ?? 0) > 3600_000;

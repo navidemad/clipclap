@@ -17,7 +17,7 @@ Le danger vient de ce qu’elle **lit** (TikTok, réponses des IA, fichiers reç
 1. **L’ordinateur** : ne rien exécuter ni écrire hors des dossiers prévus.
 2. **Le canal de mise à jour** : une clé de signature volée toucherait tous les utilisateurs.
 3. **L’argent et les quotas** : aucune dépense sans accord, aucune scène payée deux fois.
-4. **Les accès** : comptes Claude, ChatGPT et Grok, clé Higgsfield, lien du Radar.
+4. **Les accès** : comptes Claude, ChatGPT et Grok, clé Higgsfield, clé et compte TikTok, lien du Radar.
 5. **Les films** : ni perdus, ni envoyés ailleurs que vers les services choisis.
 
 ## À qui on fait confiance
@@ -46,6 +46,8 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 | Une clé d’API de la machine est utilisée à l’insu du créateur | Environnement filtré, connexion par abonnement exigée | `scripts/acp/gardes.mjs` | `acp` |
 | Une dépense non voulue | Quota et dépassement contrôlés avant envoi, prix confirmé, tentative inscrite avant l’appel | `gardes.mjs`, `grok.mjs`, `desktop/src/higgsfield.ts` | `acp`, `grok-acp`, `higgsfield` |
 | La clé Higgsfield ou le lien du Radar fuit | Chiffrés par `safeStorage`, jamais rendus à la page, absents du journal et des sauvegardes. Le rapport de Debug masque en plus clés, jetons, adresses et noms de compte | `higgsfield.ts`, `radar.ts`, `src/lib/logs/rapport.ts` | `higgsfield`, `radar`, `TroubleshootingLog` |
+| La clé, le secret ou les jetons TikTok fuient | Chiffrés par `safeStorage` dans `compte-tiktok.json`, un fichier que la page ne peut pas lire et qu’aucune sauvegarde ne prend. Trois droits de lecture demandés, aucun de publication. « Déconnecter » efface le poste, puis révoque l’accès chez TikTok | `desktop/src/compte-tiktok.ts` | `compteTikTok`, `electron/studio.mjs` |
+| Une autre page répond à la place de TikTok pendant la connexion | Serveur ouvert au clic sur `127.0.0.1`, port libre, une seule adresse. Hôte exact, `state` de 256 bits et PKCE. Fermé à la réponse, à l’annulation ou après 10 minutes. Un lien de vidéo reçu ne mène qu’à `tiktok.com` | `desktop/src/compte-tiktok.ts`, `src/lib/compteTikTok.ts` | `compteTikTok` |
 | Quelqu’un du même Wi-Fi lit ou modifie un film pendant l’envoi vers le téléphone | Serveur ouvert au clic, sur la seule adresse locale. Secret de 128 bits dans le lien, hôte exact, lecture seule, trois adresses fixes. Fermé avec la fenêtre du QR code, au plus tard après 15 minutes | `desktop/src/partage.ts` | `partage` |
 | Une archive piégée | Clés, liens et réglages filtrés, jeton de lecture à usage unique | `src/lib/studioArchive.ts`, `backup.ts`, `desktop/src/ouvertures.ts` | `studioArchive`, `backup`, `ouvertures` |
 | Une mise à jour falsifiée ou plus ancienne | Index signé, empreintes, retour en arrière refusé | `desktop/src/index-signe.ts`, `mise-a-jour.ts` | `desktop-maj` |
@@ -76,6 +78,7 @@ identifiants pour la récupération.
 | Claude, ChatGPT, Grok | Textes et images nécessaires à la demande, par le compte du créateur. Les idées de musique, sur clic, joignent les titres du catalogue et des 50 derniers sons importés. Le texte de publication joint les hashtags communs à plusieurs chaînes du Radar, sans légende ni nom de chaîne |
 | Higgsfield, si choisi | Prompt, images de la scène et planches des personnages. Avec la même clé, l’app lit le relevé de consommation du compte. Le film ouvert n’en reçoit que le coût de ses vidéos |
 | TikTok | Le lien demandé, sans compte ni cookie du navigateur. « Chercher des séries » ouvre jusqu’à 80 vidéos du Radar par clic, trois à la fois, en texte seul |
+| TikTok, si le créateur relie son compte avec sa propre clé développeur | La clé, le secret et les jetons de cette clé, vers `open.tiktokapis.com`. L’app y lit le nom, le nombre d’abonnés et les compteurs des vidéos publiques, à l’ouverture si le relevé a plus d’une heure, puis toutes les 6 heures. Elle n’envoie aucun film |
 | Hugging Face, GitHub | Téléchargement des modèles, des outils et des mises à jour. Aucun film |
 | Téléphone sur le même réseau local, au clic sur « Envoyer vers mon téléphone » | Dernier MP4, miniature, titre, description et hashtags de ce film, nom et lien TikTok de la musique choisie. Rien ne passe par Internet. La page n’a qu’un lien extérieur, vers TikTok : la coquille le construit elle-même (`musiqueChoisie`) et le téléphone ne lui transmet pas l’adresse de la page |
 | Apify, si le Radar est activé | Lecture d’un relevé par un lien signé |
