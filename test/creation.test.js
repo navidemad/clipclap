@@ -205,3 +205,14 @@ test('un texte bien plus court que le film prévient que l’IA inventera le res
   const duree = choixDe({ ...vide, transcript: douze }).find((c) => c.nom === 'Durée');
   expect(duree.detail).toMatch(/5 s.*inventera le reste/);
 });
+
+// Un personnage et un décor différents par ambiance empêchaient de comparer la lumière seule.
+test('chaque ambiance a sa propre image, tirée de la même scène et livrée avec l’app', async () => {
+  const { ambiances } = await import('../src/lib/regie');
+  const { existsSync } = await import('node:fs');
+  expect(new Set(ambiances.map((a) => a.image)).size).toBe(ambiances.length);
+  for (const { image } of ambiances) {
+    expect(image).toMatch(/^\/ambiances\//);
+    expect(existsSync(`src/public${image}`), image).toBe(true);
+  }
+});

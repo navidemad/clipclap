@@ -7,7 +7,9 @@ import { allerEcran, attendre } from '../commun.mjs';
 
 test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire', async (page) => {
   await page.evaluate(() => {
-    window.simuler = (_q, reply) => {
+    window.simuler = ({ check }, reply) => {
+      // Ouvrir « Demande » vérifie d’abord le compte.
+      if (check) return reply({ done: true });
       window.reply = reply;
       reply({ started: true, stream: true });
       reply({ part: 'Un quai désert.\n'.repeat(30) });
