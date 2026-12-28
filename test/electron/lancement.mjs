@@ -38,6 +38,18 @@ export async function lancerElectron({ env, reouverture = false, ...options }) {
       };
       shell.openPath.ouvertures = ouvertures;
     });
+    // L’écran virtuel de la CI Linux n’a pas de gestionnaire de fenêtres : maximize() n’y fait rien, et les essais jugeaient
+    // une fenêtre de 1280 × 1000 qu’aucun utilisateur n’ouvre.
+    if (mode === 'visible' && process.platform === 'linux') {
+      await app.evaluate(({ BrowserWindow, screen }) => {
+        const agrandir = (w) => w.setBounds(screen.getPrimaryDisplay().workArea);
+        BrowserWindow.prototype.maximize = function () {
+          agrandir(this);
+        };
+        // La fenêtre a pu s’ouvrir avant ce remplacement.
+        for (const w of BrowserWindow.getAllWindows()) if (w.isVisible()) agrandir(w);
+      });
+    }
     return app;
   } catch (error) {
     await app.close();

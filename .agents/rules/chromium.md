@@ -36,6 +36,9 @@ native qui sortirait du profil de test. Vérifier les fichiers produits dans le 
   et les deux restent visibles même après la réponse de `page.on('dialog')`. Utiliser `repondreConfirmation`
   (`test/electron/lancement.mjs`). `testStudio` échoue si une fenêtre est visible à la fin d’un parcours.
 - La fenêtre d’essai a la taille de l’app agrandie sur l’écran de la machine (`occuperEcran`, `desktop/src/ecran.ts`), sans être montrée.
+- Vérifié le 28 décembre 2026, Xvfb n’a pas de gestionnaire de fenêtres : `maximize()` n’y fait rien. La CI Linux jugeait une fenêtre
+  de 1280 × 1000 et trois parcours y échouaient, verts sur Mac. L’écran virtuel fait maintenant 1920 × 1080 (`ci.yml`, `montage.yml`)
+  et `lancement.mjs` y étend la fenêtre. Agrandir l’écran seul ne suffit pas : la fenêtre resterait à 1440 × 1000.
   N’appelle `setViewportSize` que si la règle testée dépend d’une taille, et dis pourquoi : aucun essai ne contrôle une petite fenêtre.
   Compare les positions à `innerWidth` et `innerHeight`,
   jamais à un nombre écrit en dur : un parcours doit passer sur tout écran.

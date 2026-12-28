@@ -8,6 +8,8 @@ import { ouvrirImport, ouvrirProjets } from '../electron/lancement.mjs';
 import { installerSeed, lancer } from './app.mjs';
 
 const clips = ['01-scene.mp4', '02-scene.webm', '03-scene.mp4'];
+// Une image du film en couleur, sans compression. La limite par défaut de Node, 1 Mo, ne suffit plus depuis le 1080p.
+const IMAGE = 1080 * 1920 * 3;
 
 // Les scripts ne mesurent rien : l’app doit pouvoir le faire à leur place, avec le même FFmpeg système.
 function videoSysteme() {
@@ -281,7 +283,7 @@ function verifyRender(cwd) {
     const frame = execFileSync(
       'ffmpeg',
       ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'],
-      { cwd },
+      { cwd, maxBuffer: IMAGE },
     );
     assert.ok(
       frame.some((pixel) => pixel > 200),
@@ -425,7 +427,7 @@ test('le son du MP4 vient des prises seules, même pour un ancien film avec musi
       const rgb = execFileSync(
         'ffmpeg',
         ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1'],
-        { cwd, maxBuffer: 4000000 },
+        { cwd, maxBuffer: IMAGE },
       );
       assert.ok(
         !rgb.some((r, i) => i % 3 === 0 && r > 190 && rgb[i + 1] > 190 && rgb[i + 2] < 60) &&

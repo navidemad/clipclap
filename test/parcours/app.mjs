@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -46,7 +47,10 @@ export async function lancer(dir, lot, video = {}) {
   await writeFile(resolve(outils, 'inactif'), '');
   for (const [outil, source] of Object.entries(video)) {
     chemins[outil] = basename(source);
-    await copyFile(source, resolve(outils, chemins[outil]));
+    const copie = resolve(outils, chemins[outil]);
+    await copyFile(source, copie);
+    // Sous Windows, le lanceur de Chocolatey ne marche pas hors de son dossier. L’app garderait alors le son sans l’égaliser, sans rien dire.
+    execFileSync(copie, ['-version'], { stdio: 'pipe' });
   }
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   // Un profil déjà écrit par le test reste intact.
