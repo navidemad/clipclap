@@ -6,22 +6,12 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { catalogue } from '../plaquette/catalogue.mjs';
 import { publier } from '../plaquette/planche.mjs';
-import { parcourir } from './parcours-tino.mjs';
+import { capturer } from './capture.mjs';
+import { groupes, parcourir } from './parcours-tino.mjs';
 import { construire, ouvrirSimulee } from './simulee.mjs';
 
 process.chdir(resolve(import.meta.dirname, '../..'));
 const destination = '.output/visite';
-const groupes = [
-  { codes: 'N', nom: 'Nouveau projet', question: 'Par où commencer, avec ou sans compte relié ?' },
-  { codes: 'S', nom: 'Source et histoire', question: 'Retrouve-t-on le scénario, les voix et les consignes ?' },
-  { codes: 'V', nom: 'Visuels', question: 'Peut-on juger les images avant de payer les vidéos ?' },
-  { codes: 'A', nom: 'Animation', question: 'Sait-on ce qui part, à quel prix, et où en est chaque scène ?' },
-  { codes: 'M', nom: 'Montage', question: 'Que peut-on encore corriger sans refaire de vidéo ?' },
-  { codes: 'E', nom: 'Export', question: 'Où est le film et que contient-il ?' },
-  { codes: 'P', nom: 'Projets et activité', question: 'Comment retrouver un film et ce qui s’est passé ?' },
-  { codes: 'R', nom: 'Réglages', question: 'Quels choix ont un effet sur le prochain film ?' },
-  { codes: 'C', nom: 'Comptes, Radar et aide', question: 'Sait-on quoi relier et où chercher de l’aide ?' },
-];
 
 // Réglages repérés mais laissés fermés, avec la raison. Tout autre réglage non ouvert est signalé à la fin.
 const ecartes = {
@@ -67,39 +57,12 @@ try {
     const source = `src/components/${composant}.svelte`;
     if (!existsSync(source)) throw new Error(`Composant introuvable : ${source}`);
     console.log(id, titre);
-    await cible?.waitFor();
-    await page.mouse.move(0, 0);
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      const visibles = [...document.images].filter((i) => i.checkVisibility());
-      await Promise.all(
-        visibles.map((i) =>
-          Object.assign(i, { loading: 'eager' })
-            .decode()
-            .catch(() => {}),
-        ),
-      );
-    });
-    // Un message éphémère cacherait le bas de l’écran.
-    await page.waitForFunction(() =>
-      [...document.querySelectorAll('[role=status].fixed')].every((e) => getComputedStyle(e).opacity === '0'),
-    );
-    const calque = (await page.locator('dialog[open], :popover-open').count()) > 0;
-    if (cible) await cible.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    else if (!calque) await page.evaluate(() => scrollTo(0, 0));
+    const fichier = `${id}.jpeg`;
+    const image = await capturer(page, `${dossier}/${fichier}`, { cible });
     for (const { texte, ouvert } of await reperer()) {
       const nom = nommer(texte);
       caches.set(nom, caches.get(nom) || ouvert);
     }
-    const fichier = `${id}.jpeg`;
-    const image = await page.screenshot({
-      path: `${dossier}/${fichier}`,
-      type: 'jpeg',
-      quality: 82,
-      scale: 'css',
-      animations: 'disabled',
-      fullPage: !calque && !cible,
-    });
     vues.push({ id, titre, source, capture: { fichier, octets: image.length } });
   };
   await parcourir({ ...simulee, photo, ouvert: (texte) => caches.set(nommer(texte), true) });

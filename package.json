@@ -31,7 +31,8 @@
     "maj": "bun scripts/pr/maj.mjs",
     "app": "bun scripts/pr/maj.mjs --signaler && bun scripts/release/mac.mjs",
     "app:simulee": "node scripts/essai/app-simulee.mjs",
-    "visite": "node scripts/essai/visite.mjs"
+    "visite": "node scripts/essai/visite.mjs",
+    "atelier": "node scripts/atelier/atelier.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
