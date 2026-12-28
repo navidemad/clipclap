@@ -1,6 +1,9 @@
 <script lang="ts">
 import Archive from '@lucide/svelte/icons/archive';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import FileUp from '@lucide/svelte/icons/file-up';
+import Save from '@lucide/svelte/icons/save';
+import Upload from '@lucide/svelte/icons/upload';
 import { backupLabel } from '@/lib/delivery';
 import { BACKUP_ACCEPT, type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
@@ -102,8 +105,8 @@ async function restore() {
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tStudioCopy"><Archive size={20} class="shrink-0 text-link" aria-hidden="true" />Sauvegarde complète</h2>
   <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète demande que ClipClap soit encore vide, sans projets ni réglages.</p>
   <div class="flex flex-wrap gap-controle">
-    <Button onclick={() => start()}>Tout sauvegarder</Button>
-    <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
+    <Button onclick={() => start()}><Save size={16} aria-hidden="true" />Tout sauvegarder</Button>
+    <Button onclick={() => picker.click()}><FileUp size={16} aria-hidden="true" />Vérifier ou restaurer une sauvegarde</Button>
     <input hidden type="file" accept={`${BACKUP_ACCEPT},.studio`} bind:this={picker} onchange={() => {
       const file = picker.files?.[0];
       picker.value = '';
@@ -115,7 +118,7 @@ async function restore() {
 <section class="{card} grid gap-bloc" aria-labelledby="tImportFilm">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tImportFilm"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Un seul film</h2>
   <p class="text-sm text-fg-muted">Ouvre ici un film gardé avec « {backupLabel} », ou un scénario déjà écrit par une IA. Tu vérifies son contenu avant de confirmer.</p>
-  <Button class="justify-self-start" onclick={onimport}>Importer un film ou un scénario IA</Button>
+  <Button class="justify-self-start" onclick={onimport}><Upload size={16} aria-hidden="true" />Importer un film ou un scénario IA</Button>
 </section>
 <Dialog heading={error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'} locked={progress || undefined} width="archive" bind:element={dialog} aria-labelledby="tTransfer"
   oncancel={(e) => { if (progress) e.preventDefault(); if (operation) stop(); }} onclose={() => copy = undefined}>
