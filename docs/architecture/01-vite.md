@@ -20,6 +20,11 @@ Retirer les anciens tests seulement après comparaison de leur couverture.
 
 **Repli.** Rétablir ensemble la construction et ses consommateurs. Aucune conversion de données ici.
 
+**Réglages vérifiés le 28 décembre 2026 (Vite 8.4.6).**
+- Garder l’alias `@` : avec `resolve.tsconfigPaths`, le build ne résout plus les imports `@/…` écrits dans les fichiers `.svelte`.
+- Dans `server.watch.ignored`, écrire des chemins absolus. `**/.claude/**` exclut tout le dépôt quand le serveur part d’un worktree.
+- Pas de `svelte.config.js` : le JS et le CSS construits sont identiques sans `vitePreprocess`, car aucun composant n’utilise `<style lang>`.
+
 ## Correspondance des parcours
 
 | Ancien test dans Chromium | Contrôle dans le Studio |

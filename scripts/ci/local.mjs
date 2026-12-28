@@ -1,25 +1,17 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { needsMac } from './versions.mjs';
 
-const publicFiles = [
-  'metaprompt.txt',
-  'prompt-magi.txt',
-  'prompt-publication.txt',
-  'prompt-relecture.txt',
-  'prompt-relecture-histoire.txt',
-  'prompt-miniature.txt',
-  'lib/transformers.min.js',
-  'lib/ort-wasm-simd-threaded.jsep.mjs',
-  'lib/ort-wasm-simd-threaded.jsep.wasm',
-];
+// Les textes envoyés aux IA sont lus dans le dossier : un nouveau prompt est contrôlé sans l’ajouter ici.
+const moteur = ['lib/transformers.min.js', 'lib/ort-wasm-simd-threaded.jsep.mjs', 'lib/ort-wasm-simd-threaded.jsep.wasm'];
 
 export function verifyBuild(root, read = readFileSync) {
-  for (const name of publicFiles) {
+  const textes = readdirSync(join(root, 'src/public')).filter((name) => name.endsWith('.txt'));
+  for (const name of [...textes, ...moteur]) {
     const source = read(join(root, 'src/public', name));
     if (!source.equals(read(join(root, '.output/studio', name)))) throw new Error(`Fichier modifié pendant le build : ${name}`);
   }

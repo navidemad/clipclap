@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { ouvrirProjets } from '../../electron/lancement.mjs';
 import { testStudio as test } from '../app.mjs';
-import { allerEcran, film } from '../commun.mjs';
+import { allerEcran, attendre, film, relancer } from '../commun.mjs';
 
-test('un brouillon rouvert revient à l’écran quitté, et revenir en arrière garde chaque choix', async (page) => {
+test('un brouillon rouvert revient à l’écran quitté, et revenir en arrière garde chaque choix', async (page, _downloads, app) => {
   const bouton = (name) => page.getByRole('button', { name, exact: true });
   await bouton('Partir d’une idée').click();
   await page.getByLabel('Ton idée de film').fill('Une patineuse vend ses patins');
@@ -17,7 +17,7 @@ test('un brouillon rouvert revient à l’écran quitté, et revenir en arrière
   await bouton('Continuer').click();
   await bouton('90 à 110 s').click();
   await page.locator('nav [data-film]').waitFor();
-  await page.reload();
+  await relancer(page, app);
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').click();
   await page.getByRole('heading', { name: 'Choisis la durée' }).waitFor();
@@ -210,7 +210,11 @@ test('l’ambiance et la caméra se retrouvent après réouverture, et les régl
   await bouton('Nuit urbaine').click();
   await allerEcran(page, 'Caméra');
   await bouton('Dynamique').click();
-  await page.locator('nav [data-film]').waitFor();
+  // Le rail apparaît dès la première sauvegarde. Attendre la dernière avant de réécrire le brouillon hors de l’app.
+  await attendre(page, async () => {
+    const cle = (await window.studio.projets.cles('state')).find((c) => /^draft:[^:]+$/.test(c));
+    return cle && JSON.parse(await window.studio.projets.lire('state', cle)).regie?.camera === 'Dynamique';
+  });
   // Un brouillon d’avant : son écran « Style » n’existe plus, ses rôles et sa précision n’ont plus d’écran.
   await page.evaluate(async () => {
     const cle = (await window.studio.projets.cles('state')).find((c) => /^draft:[^:]+$/.test(c));
