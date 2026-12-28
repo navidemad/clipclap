@@ -45,6 +45,18 @@ class Lignes {
       episodes: s.episodes.flatMap((p) => this.visibles.find((r) => r.p.key === p.key) ?? []),
     })),
   );
+  /** Les projets hors de toute série. */
+  seuls = $derived.by(() => {
+    const enSerie = new Set(this.series.flatMap((s) => s.episodes.map((e) => e.p.key)));
+    return this.visibles.filter((r) => !enSerie.has(r.p.key));
+  });
+  /** Une adaptation n’a pas encore de scénario où écrire son lien. */
+  reliables = $derived(this.seuls.filter((r) => r.p.key.startsWith('pkg:')));
+  /** Le brouillon ouvert en mémoire réécrirait son ancienne place dans la série à sa prochaine modification. */
+  suivreSerie() {
+    const serie = projects.list.find((p) => p.key === `draft:${draft.d.id}`)?.serie;
+    if (draft.d.bible && serie?.nom && serie.episode) Object.assign(draft.d.bible, { nom: serie.nom, episode: serie.episode });
+  }
 }
 export type LigneProjet = Lignes['rows'][number];
 export type SerieStudio = Lignes['series'][number];

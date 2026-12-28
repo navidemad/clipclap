@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { enteteSerie } from '../src/lib/catalogue';
 import { mdToHtml, parsePackage } from '../src/lib/parse';
-import { episodeSuivant, inscrireSerie, nommerSerie, seriesDuStudio } from '../src/lib/serie';
+import { episodeSuivant, inscrireSerie, nomDeSerie, numeroter, placerFilm, placeSeule, seriesDuStudio } from '../src/lib/serie';
 import { fixture } from './load';
 
 const film = (key, scenario, serie, at = 0) => ({ key: `pkg:${key}`, scenario, serie, at });
@@ -29,16 +29,52 @@ test('le film d’origine rejoint sa série par son titre et son numéro, jamais
   expect(cles([film('3', 'La fuite', { nom: 'Viré', episode: 3 }), film('1', 'Viré', {})])).toEqual([]);
 });
 
-test('le moteur lit la série comme la page, sans DOM, même après un changement de nom', () => {
+test('le moteur lit la série comme la page, sans DOM, même après un changement de place', () => {
   const html = mdToHtml(fixture('conforme'));
   const bible = { ...episodeSuivant(parsePackage(html)), nom: 'L’été & <co>', episode: 4 };
   const inscrit = inscrireSerie(html, bible);
   const lu = ({ nom, episode } = {}) => ({ nom, episode });
   expect(enteteSerie(inscrit)).toEqual({ nom: 'L’été & <co>', episode: 4 });
   expect(enteteSerie(inscrit)).toEqual(lu(parsePackage(inscrit).serie));
-  const renomme = nommerSerie(inscrit, 'Hiver', 9);
-  // Le numéro déjà écrit reste ; seul un premier épisode qui n'en avait pas le reçoit.
-  expect(enteteSerie(renomme)).toEqual({ nom: 'Hiver', episode: 4 });
-  expect(parsePackage(renomme).scenes).toEqual(parsePackage(inscrit).scenes);
-  expect(enteteSerie(nommerSerie(html, 'Hiver', 1))).toEqual(lu(parsePackage(nommerSerie(html, 'Hiver', 1)).serie));
+  const place = placerFilm(inscrit, { nom: 'Hiver', episode: 9 });
+  expect(enteteSerie(place)).toEqual({ nom: 'Hiver', episode: 9 });
+  expect(parsePackage(place).scenes).toEqual(parsePackage(inscrit).scenes);
+  expect(enteteSerie(placerFilm(html, { nom: 'Hiver', episode: 1 }))).toEqual({ nom: 'Hiver', episode: 1 });
+  // Séparé, le film perd son lien, pas l'histoire ni les secrets écrits pour sa suite.
+  const seul = placerFilm(place, {});
+  expect(enteteSerie(seul)).toEqual({});
+  expect(parsePackage(seul).serie.faits).toBe(parsePackage(inscrit).serie.faits);
+});
+
+test('un numéro de partie écrit par l’IA suit la nouvelle place : l’affiche garderait sinon l’ancien', () => {
+  const html = mdToHtml(fixture('miniature'));
+  expect(enteteSerie(html).episode).toBe(2);
+  const place = parsePackage(placerFilm(html, { nom: 'La clé', episode: 1 }));
+  expect(place.serie.episode).toBe(1);
+  expect(place.meta.join('|')).not.toMatch(/Partie 2/);
+});
+
+// Les numéros sont déjà dessinés sur les affiches : ajouter un film à la fin ne doit en changer aucun.
+test('relier garde les numéros des épisodes en place et ne renumérote que ce que l’ordre impose', () => {
+  const [e1, e3, e3bis] = [1, 3, 3].map((episode, i) => film(`e${i}`, 'x', { nom: 'Tino', episode }));
+  const ajout = film('n', 'x', { episode: 7 });
+  const serie = [e1, e3, e3bis];
+  expect(numeroter([...serie, ajout], serie)).toEqual([1, 3, 3, 4]);
+  expect(numeroter([ajout, ...serie], serie)).toEqual([1, 2, 3, 3]);
+  expect(numeroter([e3, e3bis, e1, ajout], serie)).toEqual([1, 1, 2, 3]);
+  expect(numeroter([film('a', 'x', { episode: 1 }), film('b', 'y', { episode: 1 })])).toEqual([1, 2]);
+});
+
+test('le nom proposé est la partie commune des titres, sinon le premier titre', () => {
+  expect(nomDeSerie('Le garage de Tino : Viré', 'Le garage de Tino : Embauché')).toBe('Le garage de Tino');
+  expect(nomDeSerie('Viré : la suite', 'La fuite')).toBe('Viré : la suite');
+});
+
+test('le film qui a donné son nom à la série peut la quitter sans la rejoindre aussitôt', () => {
+  const origine = film('1', 'Viré', { nom: 'Viré', episode: 1 });
+  const suites = [film('2', 'La fuite', { nom: 'Viré', episode: 2 }), film('3', 'Le procès', { nom: 'Viré', episode: 3 })];
+  const place = placeSeule(origine, [origine, ...suites]);
+  expect(cles([{ ...origine, serie: place }, ...suites])).toEqual([['Viré', ['pkg:2', 'pkg:3']]]);
+  // Une vidéo dont le titre est libre redevient un film sans série.
+  expect(placeSeule(suites[0], [origine, ...suites])).toEqual({});
 });

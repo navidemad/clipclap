@@ -158,10 +158,9 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('P01', 'File de production dépliée', 'produce/FileProduction');
   await clic(/^Projets/);
   await photo('P03', 'Projets', 'ProjectsView');
-  await menu(/^Plus d’actions · /, 'P04', 'Actions d’un projet', 'ProjectCard');
+  await photo('P04', 'Actions d’un projet', 'ProjectCard', { cible: bouton(/^Relier à une autre vidéo · /) });
   await fenetre(/^Renommer /, 'P05', 'Renommer', 'ProjectEdit');
-  await clic(/^Plus d’actions · /);
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await clic(/^Supprimer · /);
   await photo('P06', 'Confirmer la suppression', 'ProjectEdit');
   await fermer();
 
@@ -197,6 +196,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Debug');
   await photo('C05', 'Debug', 'HelpView');
 
+  await clic(/^Projets/);
   await clic('Nouveau projet');
   await photo('N01', 'Comptes à préparer', 'Preparation');
   // Les agents IA sont absents : noter les comptes comme déjà vérifiés ouvre la suite, sans rien demander à un service.
@@ -213,6 +213,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Studio de miniatures');
   await titreDessine();
   await photo('N12', 'Studio de miniatures', 'miniatures/StudioLibre');
+  await clic(/^Projets/);
   await clic('Nouveau projet');
 
   const ecran = (nom) => page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
