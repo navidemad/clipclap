@@ -81,6 +81,10 @@
   /** Importe un scénario de test/fixtures par la fenêtre d'import (aperçu puis confirmation) */
   async function importFixture(name = 'conforme') {
     const md = await (await fetch(`/test/fixtures/${name}.md`)).text();
+    button('Réglages')?.click();
+    await wait(200);
+    document.querySelector('button[aria-label="Sauvegarde"]')?.click();
+    await wait(200);
     button('Importer un film ou un scénario IA')?.click();
     await wait(300);
     const dt = new DataTransfer();

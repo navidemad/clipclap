@@ -329,7 +329,8 @@ Un rôle ou une largeur qui change se change aux deux endroits : le test les com
   (lecteur collant et images clés, publication et répliques, demande et scénario) ; avec une idée ou un texte seul, deux colonnes, les personnages du film sous le texte ;
   pour un scénario importé ou une source supprimée, les personnages en vignettes verticales et l’histoire en blocs à gauche, « Le scénario en bref » à droite, chaque ligne avec son icône (`rangerFiche`). Les scènes se lisent dans Histoire, jamais ici. Une image clé ou une réplique mène à son moment de la vidéo.
   Le titre nomme l’origine (« Vidéo TikTok de @nom », « Idée originale », « Scénario importé »), l’aide dit ce qui manque.
-- Le nouveau projet pose une seule question, « D’où part ton film ? », avec cinq vignettes de même poids : lien TikTok, vidéo MP4, idée, transcription, film ou scénario IA à importer.
+- Le nouveau projet pose une seule question, « D’où part ton film ? », avec quatre vignettes de même poids : lien TikTok, vidéo MP4, idée, transcription.
+  Importer un film ou un scénario IA est dans Réglages → Sauvegarde : l’IA écrit le scénario, cette porte ne sert qu’à reprendre un travail.
   Chacune montre ce qu’on apporte. Aucune image décorative.
 - En production, chaque scène est une vignette 9:16 de 136 px de large, même quand le film n’en a qu’une : étirée, elle couperait les personnages.
   Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.

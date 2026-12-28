@@ -111,11 +111,19 @@ export async function repondreConfirmation(page, reponse, texte, agir) {
   assert.match(messages[0], texte);
 }
 
-/** Ouvre la fenêtre d'import. Le bouton vit sur l'écran « Nouveau projet » : depuis un film, passer par Projets. */
-export async function ouvrirImport(page) {
+/** Ouvre Réglages → Sauvegarde et rend le bouton d'import. */
+export async function allerImport(page) {
   const bouton = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
-  if (!(await bouton.isVisible())) await nouveauProjet(page);
-  await bouton.click();
+  if (!(await bouton.isVisible())) {
+    await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+    await page.getByRole('button', { name: 'Sauvegarde', exact: true }).click();
+  }
+  return bouton;
+}
+
+/** Ouvre la fenêtre d'import. */
+export async function ouvrirImport(page) {
+  await (await allerImport(page)).click();
 }
 
 export async function nouveauProjet(page) {

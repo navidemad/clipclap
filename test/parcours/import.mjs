@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { nouveauProjet, ouvrirImport, ouvrirProjets, repondreConfirmation, verifierDiscretion } from '../electron/lancement.mjs';
+import {
+  allerImport,
+  nouveauProjet,
+  ouvrirImport,
+  ouvrirProjets,
+  repondreConfirmation,
+  verifierDiscretion,
+} from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { comptes, lancer, testStudio as test } from './app.mjs';
 
@@ -93,13 +100,13 @@ test('aucun import ne peut partir avant l’ouverture de la base de projets', as
     while (!w.startDB) await new Promise((r) => setTimeout(r, 20));
   });
   await page.getByText('Ouverture des projets…').waitFor();
-  assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
+  assert.equal(await page.locator('#departs').count(), 0);
   await win.evaluate((w) => w.startDB(true));
   await importFilm(page, film);
 });
 
 test('l’import se ferme au clavier, avec Fermer et au clic extérieur sans conserver le texte abandonné', async (page) => {
-  const open = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
+  const open = await allerImport(page);
   const modal = page.getByRole('dialog', { name: 'Importer un film ou un scénario IA' });
   for (const method of ['escape', 'fermer', 'voile']) {
     await open.click();
@@ -133,7 +140,9 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
       },
       [event, name, type],
     );
-  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true }).count(), 1);
+  // La création ne propose plus l’import, mais un fichier déposé n’importe où l’ouvre toujours.
+  await page.locator('#departs').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true }).count(), 0);
   await drag('dragenter', 'video.mp4', 'video/mp4');
   assert.equal(await overlay.count(), 0);
   await drag('dragenter', 'film.html', 'text/html');
@@ -453,7 +462,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   });
   await page.reload();
   assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
-  assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
+  assert.equal(await page.locator('#departs').count(), 0);
   await other.close();
   await page.reload();
   await ouvrirProjets(page);
@@ -1939,7 +1948,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
 });
 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
-  const button = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
+  const button = await allerImport(page);
   const modal = page.getByRole('dialog');
   await button.press('Enter');
   assert.equal(await modal.evaluate((el) => el.getAnimations().length), 0);

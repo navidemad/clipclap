@@ -201,6 +201,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await page.reload();
   await bouton('Partir d’une transcription').waitFor();
   await photo('N04', 'Choisir le point de départ', 'create/PointDepart');
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await photo('N02', 'Importer', 'ImportDialog');
   await volet('Voir un exemple de structure', 'N03', 'Exemple de scénario', 'ImportExample', dialogue);

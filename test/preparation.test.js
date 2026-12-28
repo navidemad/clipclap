@@ -269,7 +269,7 @@ test('des comptes déjà connectés se vérifient sans clic et laissent la place
   acp.mockResolvedValue({});
   const target = document.createElement('div');
   document.body.append(target);
-  const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     await vi.waitFor(() => expect(target.querySelector('#departs')).toBeTruthy());
     expect(acp).toHaveBeenCalledTimes(3);
@@ -283,7 +283,7 @@ test('des comptes déjà connectés se vérifient sans clic et laissent la place
 const monter = () => {
   const target = document.createElement('div');
   document.body.append(target);
-  const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   return {
     target,
     button: (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === texte),

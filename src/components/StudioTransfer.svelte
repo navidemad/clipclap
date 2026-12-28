@@ -1,5 +1,6 @@
 <script lang="ts">
 import Archive from '@lucide/svelte/icons/archive';
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import { backupLabel } from '@/lib/delivery';
 import { BACKUP_ACCEPT, type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
@@ -8,7 +9,7 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
 
-let { onfilm }: { onfilm: (file: File) => void } = $props();
+let { onfilm, onimport }: { onfilm: (file: File) => void; onimport: () => void } = $props();
 let dialog = $state<HTMLDialogElement>();
 let picker: HTMLInputElement;
 let copy = $state.raw<StudioCopy>();
@@ -100,7 +101,6 @@ async function restore() {
 <section class="{card} grid gap-bloc" aria-labelledby="tStudioCopy">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tStudioCopy"><Archive size={20} class="shrink-0 text-link" aria-hidden="true" />Sauvegarde complète</h2>
   <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète demande que ClipClap soit encore vide, sans projets ni réglages.</p>
-  <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « {backupLabel} » dans « Fichiers du film », puis importe le fichier obtenu.</p>
   <div class="flex flex-wrap gap-controle">
     <Button onclick={() => start()}>Tout sauvegarder</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
@@ -111,6 +111,11 @@ async function restore() {
     }} />
   </div>
   <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
+</section>
+<section class="{card} grid gap-bloc" aria-labelledby="tImportFilm">
+  <h2 class="flex items-center gap-2 text-lg font-semibold" id="tImportFilm"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Un seul film</h2>
+  <p class="text-sm text-fg-muted">Ouvre ici un film gardé avec « {backupLabel} », ou un scénario déjà écrit par une IA. Tu vérifies son contenu avant de confirmer.</p>
+  <Button class="justify-self-start" onclick={onimport}>Importer un film ou un scénario IA</Button>
 </section>
 <Dialog heading={error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'} locked={progress || undefined} width="archive" bind:element={dialog} aria-labelledby="tTransfer"
   oncancel={(e) => { if (progress) e.preventDefault(); if (operation) stop(); }} onclose={() => copy = undefined}>
@@ -138,7 +143,7 @@ async function restore() {
           {/if}
         {:else}
           <p class="text-sm text-fg-muted">Tes projets et tes réglages restent intacts. Pour tout restaurer, ouvre cette sauvegarde dans une autre session de cet ordinateur ou sur un autre ordinateur où ClipClap n’a jamais servi.</p>
-          <p class="text-sm text-fg-muted">Pour ajouter un film ici, ouvre « Projets », choisis « Nouveau projet », puis « Importer un film ou un scénario IA » avec le fichier du film.</p>
+          <p class="text-sm text-fg-muted">Pour ajouter un seul film, ferme cette fenêtre et clique sur « Importer un film ou un scénario IA ».</p>
         {/if}
       {/if}
       {#if (reading && !copy) || (copy && empty)}
