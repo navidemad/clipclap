@@ -151,6 +151,9 @@ test('chaque problème tient sur une ligne, un seul est ouvert, et le lecteur su
   await tick();
   expect(ouvertes()).toEqual([]);
   await unmount(app);
+  // Le lecteur montre déjà la scène 3 : ouvrir la 1 obligerait à chercher laquelle on regarde.
+  expect(ouvrir(Verifications, { ...props, affichee: 3 }).querySelector('[aria-expanded=true]').textContent).toContain('Scène 3');
+  await unmount(app);
   // Choisie à l’export, la scène 5 s’ouvre au lieu de la première.
   const depuisExport = ouvrir(Verifications, { ...props, scene: 5 });
   expect(depuisExport.querySelector('[aria-expanded=true]').textContent).toContain('Scène 5');
