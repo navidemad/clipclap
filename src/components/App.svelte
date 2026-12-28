@@ -219,7 +219,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       {:else if ready}
         {#if view === 'create'}
           {#key draft.d}
-            <CreateView bind:this={createView} ondone={() => (view = 'prod')} onimport={() => (importOpen = true)} />
+            <CreateView bind:this={createView} ondone={() => (view = 'prod')} />
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
@@ -241,7 +241,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           <StudioLibre />
         {:else}
           <SettingsPage {view} onselect={v => view = v}>
-            <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
+            <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} onimport={() => (importOpen = true)} />
           </SettingsPage>
         {/if}
       {:else}

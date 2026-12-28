@@ -98,6 +98,8 @@ export async function parcours(page, photo) {
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
   await clic('Nouveau projet');
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
   await page.locator('#importText').fill('La robe volée');
@@ -312,6 +314,8 @@ export async function parcours(page, photo) {
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
   await clic('Nouveau projet');
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(filmLong(fixture('conforme')));
   await clic('Analyser le texte');
@@ -343,6 +347,8 @@ export async function parcours(page, photo) {
   await clic('Voir la scène · Image de départ, scène 9');
   await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));
   await accueil();
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(fixture('pire-cas'));
   await clic('Analyser le texte');

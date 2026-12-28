@@ -36,7 +36,7 @@ export function etapesDuFilm(writer: Writer, moteur: MoteurVideo): Etape[] {
 export const besoinsDuFilm = (writer: Writer, moteur: MoteurVideo): Besoin[] =>
   [...new Set(etapesDuFilm(writer, moteur).map(({ site }) => site))].map((site) => ({ site }));
 
-/** Services dont aucun choix actuel n’a besoin, avec le cas où ils serviraient. */
+/** Services dont aucun choix actuel n’a besoin, avec le cas où ils serviraient. Grok n’y est pas : il ne se montre que choisi pour animer. */
 export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin & { usage: string })[] {
   return [
     ...(writer === 'claude'
@@ -44,7 +44,7 @@ export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin &
       : [
           {
             site: 'claude' as const,
-            usage: 'Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans « Écrire ».',
+            usage: 'Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans «\u00a0Écrire\u00a0».',
           },
         ]),
     ...(moteur === 'grok'
@@ -53,15 +53,10 @@ export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin &
           {
             site: 'wan' as const,
             usage:
-              'Tu animes avec Grok, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan ou Magi 2 dans « Animer ».',
+              'Tu animes avec Grok, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan ou Magi 2 dans «\u00a0Animer\u00a0».',
           },
         ]
-      : [
-          {
-            site: 'grok' as const,
-            usage: `Tu animes avec ${siteName(moteur)}, donc Grok ne sert pas. Il servirait si tu le choisissais dans « Animer ».`,
-          },
-        ]),
+      : []),
   ];
 }
 

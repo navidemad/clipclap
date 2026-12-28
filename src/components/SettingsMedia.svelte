@@ -1,5 +1,6 @@
 <script lang="ts">
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import KeyRound from '@lucide/svelte/icons/key-round';
 import MonitorPlay from '@lucide/svelte/icons/monitor-play';
 import { prixDollars } from '@/lib/bilan';
 import type { DefinitionWan } from '@/lib/platform/contrat';
@@ -52,9 +53,10 @@ const cartes: Record<MoteurVideo, { conseil: string; resume: string; lignes: [st
   },
 };
 const minute = (p: DefinitionWan) => `Environ ${prixDollars(wan[p] * 60)} pour une minute de vidéo`;
-const definitions: Record<DefinitionWan, { conseil: string; resume: string; lignes: [string, string][] }> = {
+const definitions: Record<DefinitionWan, { conseil: string; recommande?: boolean; resume: string; lignes: [string, string][] }> = {
   '720p': {
-    conseil: 'Conseillé pour publier',
+    conseil: 'Pour publier',
+    recommande: true,
     resume: 'Image nette. ClipClap l’agrandit en 1080p dans ton film.',
     lignes: [['Coût', minute('720p')]],
   },
@@ -71,7 +73,7 @@ const definitions: Record<DefinitionWan, { conseil: string; resume: string; lign
     <h2 id="tRun" class="flex items-center gap-2 text-lg font-semibold"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Création des vidéos</h2>
     <Enregistre section="run" />
   </div>
-  <div class="grid grid-cols-3 gap-4" role="group" aria-label="Moteur des prochaines vidéos">
+  <div class="grid w-fit grid-cols-3 gap-4" role="group" aria-label="Moteur des prochaines vidéos">
     {#each moteursVideo as key (key)}
       <CarteChoix titre={siteName(key)} {...cartes[key]} choisi={settings.moteurVideo === key} onclick={() => {
         settings.moteurVideo = key;
@@ -86,20 +88,20 @@ const definitions: Record<DefinitionWan, { conseil: string; resume: string; lign
       <p>Si ton compte n’est pas Enterprise, Higgsfield refusera tes vidéos. Choisis plutôt Happy Wan.</p>
     </Notice>
   {/if}
-  <div class="flex items-center justify-between gap-3">
-    <p class={hint} aria-live="polite">Ce choix vaut pour les prochaines vidéos. Une vidéo déjà demandée garde son moteur.
+  <div class="flex items-center gap-cartes">
+    <p class="{hint} max-w-[70ch]" aria-live="polite">Ce choix vaut pour les prochaines vidéos. Une vidéo déjà demandée garde son moteur.
       {#if scenesLongues()}Tes prochains scénarios auront moins de scènes, plus longues. Ceux déjà commencés ne changent pas.{/if}</p>
-    {#if estHiggsfield(settings.moteurVideo)}<Button size="sm" onclick={() => cleHiggsfield()}>Voir ma clé Higgsfield</Button>{/if}
+    {#if estHiggsfield(settings.moteurVideo)}<Button size="sm" onclick={() => cleHiggsfield()}><KeyRound size={16} aria-hidden="true" />Voir ma clé Higgsfield</Button>{/if}
   </div>
 </section>
 
 {#if settings.moteurVideo === 'wan'}
-  <section class="{card} grid gap-bloc" aria-labelledby="tDefinition">
+  <section class="{card} grid gap-bloc justify-self-start" aria-labelledby="tDefinition">
     <div class="flex items-baseline gap-3">
       <h2 id="tDefinition" class="flex items-center gap-2 text-lg font-semibold"><MonitorPlay size={20} class="shrink-0 text-link" aria-hidden="true" />Définition d’Happy Wan</h2>
       <Enregistre section="definition" />
     </div>
-    <div class="grid grid-cols-2 gap-4" role="group" aria-labelledby="tDefinition">
+    <div class="grid w-fit grid-cols-2 gap-4" role="group" aria-labelledby="tDefinition">
       {#each definitionsWan as key (key)}
         <CarteChoix titre={key} {...definitions[key]} choisi={settings.definitionWan === key} onclick={() => {
           settings.definitionWan = key;

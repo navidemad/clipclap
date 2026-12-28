@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { nouveauProjet, ouvrirImport, ouvrirProjets, repondreConfirmation, verifierDiscretion } from '../electron/lancement.mjs';
+import {
+  allerImport,
+  nouveauProjet,
+  ouvrirImport,
+  ouvrirProjets,
+  repondreConfirmation,
+  verifierDiscretion,
+} from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { comptes, lancer, testStudio as test } from './app.mjs';
 
@@ -93,13 +100,13 @@ test('aucun import ne peut partir avant l’ouverture de la base de projets', as
     while (!w.startDB) await new Promise((r) => setTimeout(r, 20));
   });
   await page.getByText('Ouverture des projets…').waitFor();
-  assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
+  assert.equal(await page.locator('#departs').count(), 0);
   await win.evaluate((w) => w.startDB(true));
   await importFilm(page, film);
 });
 
 test('l’import se ferme au clavier, avec Fermer et au clic extérieur sans conserver le texte abandonné', async (page) => {
-  const open = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
+  const open = await allerImport(page);
   const modal = page.getByRole('dialog', { name: 'Importer un film ou un scénario IA' });
   for (const method of ['escape', 'fermer', 'voile']) {
     await open.click();
@@ -133,7 +140,9 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
       },
       [event, name, type],
     );
-  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true }).count(), 1);
+  // La création ne propose plus l’import, mais un fichier déposé n’importe où l’ouvre toujours.
+  await page.locator('#departs').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true }).count(), 0);
   await drag('dragenter', 'video.mp4', 'video/mp4');
   assert.equal(await overlay.count(), 0);
   await drag('dragenter', 'film.html', 'text/html');
@@ -453,7 +462,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   });
   await page.reload();
   assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
-  assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
+  assert.equal(await page.locator('#departs').count(), 0);
   await other.close();
   await page.reload();
   await ouvrirProjets(page);
@@ -621,8 +630,8 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
 });
 
 test('dès l’ouverture, le créateur peut choisir sa source et repartir de zéro sans perdre le brouillon', async (page) => {
-  // Cinq portes d’entrée à égalité : aucune ne se cache derrière une autre.
-  assert.equal(await page.locator('#departs button').count(), 5);
+  // Quatre portes d’entrée à égalité : aucune ne se cache derrière une autre.
+  assert.equal(await page.locator('#departs button').count(), 4);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'cTr');
   await page.locator('#cTr').fill('Mais où est passée ma clé ?');
@@ -854,7 +863,6 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
   const sections = page.getByRole('navigation', { name: 'Rubriques des réglages' });
   for (const [name, id] of [
-    ['Espace disque', 'tSpace'],
     ['Sauvegarde', 'tStudioCopy'],
     ['Dossier des films', 'tOut'],
     ['Vidéos', 'tRun'],
@@ -874,13 +882,16 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
-    // Une page étroite et centrée laissait deux bandes vides : chacune part de la marge gauche et va jusqu’à la droite.
+    // Une page étroite et centrée laissait deux bandes vides : chacune part de la marge gauche.
     const marges = await page.locator('#main').evaluate((main) => {
       const zone = main.getBoundingClientRect();
       const blocs = [...main.querySelectorAll('section, nav')].map((el) => el.getBoundingClientRect()).filter((b) => b.width);
       return [Math.min(...blocs.map((b) => b.left)) - zone.left, zone.right - Math.max(...blocs.map((b) => b.right))].map(Math.round);
     });
-    assert.deepEqual(marges, [20, 20], `${name} prend toute la largeur`);
+    assert.equal(marges[0], 20, `${name} part de la marge gauche`);
+    // Dans Réglages, un bloc suit son contenu : à pleine largeur, le bouton partait loin de son texte.
+    if (menu === rail) assert.equal(marges[1], 20, `${name} prend toute la largeur`);
+    else assert.ok(marges[1] >= 20, `${name} dépasse la marge droite`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
@@ -1939,7 +1950,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
 });
 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
-  const button = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
+  const button = await allerImport(page);
   const modal = page.getByRole('dialog');
   await button.press('Enter');
   assert.equal(await modal.evaluate((el) => el.getAnimations().length), 0);
@@ -2283,7 +2294,7 @@ test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, a
   assert.ok(!('adaptationWriter' in saved));
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
   await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-  await comptes.getByRole('heading', { name: 'Claude' }).waitFor();
+  await comptes.getByRole('group', { name: 'Service pour écrire' }).getByRole('button', { name: 'Claude', pressed: true }).waitFor();
   await page.reload();
   await page.getByText('Partir d’une transcription').click();
   await page.evaluate((pkg) => {
@@ -3007,7 +3018,7 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
 test('le Radar refuse une clé de compte et isole son accès des préférences du Studio', async (page) => {
   await page.getByRole('button', { name: 'Radar TikTok' }).click();
   const ecran = page.locator('#main');
-  await ecran.getByText('Ouvrir mon accès').waitFor();
+  await ecran.getByText('Importer mon fichier .radar').waitFor();
   await ecran.locator('input[type=file][accept=".radar"]').setInputFiles({
     name: 'invalide.radar',
     mimeType: 'text/plain',
@@ -3019,7 +3030,7 @@ test('le Radar refuse une clé de compte et isole son accès des préférences d
     /inconnue/,
   );
   // Un mauvais fichier se remplace sans chercher : le bouton reste à sa place.
-  await ecran.getByText('Ouvrir mon accès').waitFor();
+  await ecran.getByText('Importer mon fichier .radar').waitFor();
   await ecran.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
   await repondreConfirmation(page, true, /^Oublier l’accès au Radar/, () =>
     ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click(),
@@ -3210,7 +3221,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await oublier(false);
   assert.ok(await page.evaluate(() => window.studio.radar.lire()));
   await oublier(true);
-  await radar.getByText('Ouvrir mon accès').waitFor();
+  await radar.getByText('Importer mon fichier .radar').waitFor();
   assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);
 });
 

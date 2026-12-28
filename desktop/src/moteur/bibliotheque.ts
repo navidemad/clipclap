@@ -241,18 +241,6 @@ export class Bibliotheque {
       .all(m)
       .map((r) => String(r.cle));
   }
-  espace() {
-    this.exigerActive();
-    const ids = new Set<string>();
-    for (const { valeur } of this.base.sql
-      .prepare("SELECT valeur FROM projets WHERE magasin='media' UNION ALL SELECT valeur FROM migration WHERE magasin='media'")
-      .all()) {
-      const m = JSON.parse(String(valeur));
-      if (!mediaValide(m)) throw new Error('Référence de média invalide');
-      ids.add(m.id);
-    }
-    return this.fichiers.espace(ids);
-  }
   instantane(): Ligne[] {
     this.exigerActive();
     return this.base.sql

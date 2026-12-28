@@ -1,9 +1,9 @@
-import { mount, tick, unmount } from 'svelte';
+import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import SettingsFiles from '../src/components/SettingsFiles.svelte';
 import SettingsLevel from '../src/components/SettingsLevel.svelte';
 import SettingsMedia from '../src/components/SettingsMedia.svelte';
-import SettingsSpace from '../src/components/SettingsSpace.svelte';
+import SettingsPage from '../src/components/SettingsPage.svelte';
 import { production } from '../src/lib/production.svelte';
 import { settings } from '../src/lib/settings.svelte';
 
@@ -17,10 +17,10 @@ afterEach(async () => {
   Object.assign(settings, avant);
   vi.unstubAllGlobals();
 });
-async function ouvrir(composant, choix = {}) {
+async function ouvrir(composant, choix = {}, props = {}) {
   Object.assign(settings, choix);
   const target = document.createElement('div');
-  app = mount(composant, { target });
+  app = mount(composant, { target, props });
   await tick();
   return target;
 }
@@ -49,7 +49,7 @@ test.each(['grok', 'wan', 'magi'])('avec %s, ni raccord, ni planches, ni message
 
 test('Happy Wan conseille 720p pour publier et garde 480p pour les essais', async () => {
   const target = await ouvrir(SettingsMedia, { moteurVideo: 'wan', definitionWan: '720p' });
-  expect(carte(target, '720p').textContent).toContain('Conseillé pour publier');
+  expect(carte(target, '720p').textContent).toMatch(/Recommandé\s*Pour publier/);
   expect(carte(target, '720p').getAttribute('aria-pressed')).toBe('true');
   expect(carte(target, 'Pour les essais').textContent).toContain('480p');
 });
@@ -78,11 +78,28 @@ test('un sous-dossier personnalisé avant sa disparition de l’écran reste cel
   expect(target.textContent).not.toContain('Mes fruits');
 });
 
-// Lire la taille de chaque média en boucle figerait la page.
-test('ouvrir l’espace disque mesure les médias une seule fois', async () => {
-  const espace = vi.fn(async () => ({ total: 4.2e9, horsProjets: 0 }));
-  vi.stubGlobal('studio', { projets: { espace } });
-  const target = await ouvrir(SettingsSpace);
-  await vi.waitFor(() => expect(target.textContent).toContain('4,2 Go'));
-  expect(espace).toHaveBeenCalledTimes(1);
+// Deux conseils dans un groupe n’aident plus à choisir, et l’app ne pousse ni un moteur payant ni un abonnement.
+test('« Recommandé » marque un seul niveau et une seule définition, jamais un moteur', async () => {
+  const recommandes = (target, nom) =>
+    [...groupe(target, nom).querySelectorAll('button')].filter((b) => b.textContent.includes('Recommandé')).map((b) => b.textContent);
+  const niveaux = recommandes(await ouvrir(SettingsLevel, { profile: 'eco' }), 'Niveau d’écriture');
+  expect(niveaux).toEqual([expect.stringContaining('Équilibré')]);
+  await unmount(app);
+  const videos = await ouvrir(SettingsMedia, { moteurVideo: 'wan', definitionWan: '480p' });
+  expect(recommandes(videos, 'Moteur des prochaines vidéos')).toEqual([]);
+  expect([...videos.querySelectorAll('button')].filter((b) => b.textContent.includes('Recommandé'))).toHaveLength(1);
+});
+
+test('la carte choisie le dit en toutes lettres, pas seulement par sa couleur', async () => {
+  const target = await ouvrir(SettingsLevel, { profile: 'quality' });
+  const choisies = [...groupe(target, 'Niveau d’écriture').querySelectorAll('button')].filter((b) => b.textContent.includes('Choisi'));
+  expect(choisies).toEqual([groupe(target, 'Niveau d’écriture').querySelector('[aria-pressed=true]')]);
+});
+
+// Une version précédente avait la rubrique « Espace disque » : y revenir doit montrer une page, pas un écran vide.
+test('une rubrique retirée ouvre les Réglages sur la sauvegarde', async () => {
+  const children = createRawSnippet(() => ({ render: () => '<p>Sauvegarde complète</p>' }));
+  const target = await ouvrir(SettingsPage, {}, { view: 'space', onselect: vi.fn(), children });
+  expect(target.querySelector('nav').textContent).not.toContain('Espace disque');
+  expect(target.textContent).toContain('Sauvegarde complète');
 });

@@ -13,7 +13,6 @@ import SettingsFiles from './SettingsFiles.svelte';
 import SettingsLevel from './SettingsLevel.svelte';
 import SettingsMedia from './SettingsMedia.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
-import SettingsSpace from './SettingsSpace.svelte';
 import SettingsWriting from './SettingsWriting.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
@@ -44,7 +43,8 @@ let filter = $state<LogFilter>('all');
     <div class="sticky top-sous-bandeau">
       <SettingsNav current={view} {onselect} />
     </div>
-    <div class="grid min-w-0 gap-cartes">
+    <!-- La largeur suit le contenu : un bouton reste près de son texte, une carte ne s’étire pas à vide. -->
+    <div class="grid w-fit max-w-full min-w-0 gap-cartes">
       {@render echec()}
       {#if view === 'writing'}
         <SettingsWriting />
@@ -54,10 +54,8 @@ let filter = $state<LogFilter>('all');
         <SettingsMedia />
       {:else if view === 'folder'}
         <SettingsFiles />
-      {:else if view === 'space'}
-        <SettingsSpace />
       {:else}
-        {@render children()}
+        <div class="grid max-w-[720px] gap-cartes">{@render children()}</div>
       {/if}
     </div>
   </div>

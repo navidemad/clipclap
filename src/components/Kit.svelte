@@ -208,7 +208,6 @@ import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
 import Origine from './radar/Origine.svelte';
 import Pepite from './radar/Pepite.svelte';
-import RadarApercu from './radar/RadarApercu.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
@@ -467,14 +466,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <CarteService etape={{ cle: 'ecrire', titre: 'Écrire' }} site="claude" choix={['claude', 'gpt']} usage="Adapte l’histoire, puis rédige les scènes et les répliques." etat="ok" quota={[{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }]} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
       <CarteService etape={{ cle: 'dessiner', titre: 'Dessiner' }} site="gpt" usage="Dessine les personnages, les images et la miniature." etat="checking" />
       <CarteService etape={{ cle: 'animer', titre: 'Animer' }} site="magi" choix={['grok', 'wan', 'magi']} usage="Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield." etat="panne" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
-      <CarteService site="grok" usage="Tu animes avec Magi 2, donc Grok ne sert pas. Il servirait si tu le choisissais dans « Animer »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService site="claude" usage="Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans « Écrire »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </ul>
     {@render motif('Confidentialité de Grok')}
     <div class="max-w-md text-sm"><ConfidentialiteGrok /></div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
     {@render motif('Radar sans accès')}
-    <RadarApercu />
+    <p class={hint}>{@render name('RadarAcces.svelte')} dit sur toute la largeur ce qu’apporte le Radar, puis demande le fichier .radar.</p>
     {@render motif('Scène en animation')}
     <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
     <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
@@ -546,9 +545,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     </div>
     <div class="grid gap-3 border-t border-border-subtle pt-3">
       {@render motif('Carte de choix')}
-      <div class="grid grid-cols-3 gap-4" role="group" aria-label="Exemple de cartes de choix">
+      <div class="grid w-fit grid-cols-3 gap-4" role="group" aria-label="Exemple de cartes de choix">
         {#each ['grok', 'wan', 'magi'] as const as site (site)}
-          <CarteChoix titre={siteName(site)} conseil="Quand la prendre" resume="Ce que ce choix apporte au film." lignes={[['Compte nécessaire', 'Un abonnement'], ['Coût', 'Compris']]} choisi={moteurChoisi === site} onclick={() => (moteurChoisi = site)}>
+          <CarteChoix titre={siteName(site)} conseil="Quand la prendre" recommande={site === 'grok'} resume="Ce que ce choix apporte au film." lignes={[['Compte nécessaire', 'Un abonnement'], ['Coût', 'Compris']]} choisi={moteurChoisi === site} onclick={() => (moteurChoisi = site)}>
             {#snippet marque()}<MarqueIA {site} />{/snippet}
           </CarteChoix>
         {/each}

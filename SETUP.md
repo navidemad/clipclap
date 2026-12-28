@@ -68,7 +68,7 @@ Dans **Réglages → Dossier des films**, vérifie le dossier des films. Si tu a
 
 Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → ClipClap**. Vérifie l’aperçu avant de confirmer.
 
-- Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, ouvre un nouveau projet avec le bouton **+**, puis clique sur **Importer un film ou un scénario IA**.
+- Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, ouvre **Réglages**, puis **Sauvegarde**, et clique sur **Importer un film ou un scénario IA**.
 - Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages → Sauvegarde**. Conserve les MP4 de montage exportés à part.
 
 ## Mises à jour
@@ -177,7 +177,7 @@ Si tu utilises le dossier Téléchargements, le studio peut te montrer le script
 
 Dans **Export**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
 
-Ouvre un nouveau projet avec le bouton **+**. Dans **Importer un film ou un scénario IA**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
+Ouvre **Réglages**, puis **Sauvegarde**. Dans **Importer un film ou un scénario IA**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
 
 ## Transcrire la vidéo source
 
