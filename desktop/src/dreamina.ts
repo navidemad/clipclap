@@ -21,6 +21,7 @@ import { IMAGE, verifierScene } from './higgsfield.ts';
 import type { Fichier } from './index-signe.ts';
 import { recuperer } from './mise-a-jour.ts';
 import type { Stockage } from './stockage.ts';
+import { ligneCommande, ligneOutil } from './trace-dreamina.ts';
 
 /**
  * Version épinglée. Dreamina ne publie pas d'empreinte : celles-ci ont été relevées le 28 décembre 2026 sur les fichiers du site
@@ -161,6 +162,8 @@ export class Dreamina {
       cible: string;
       ouvrir: (url: string) => unknown;
       fetch?: typeof fetch;
+      /** Une ligne par commande, pour le rapport de Debug (`trace-dreamina.ts`). */
+      journal?: (ligne: string) => void;
       /** Essais : faux outil, avec son programme. Rien n'est téléchargé et rien ne peut être payé. */
       essai?: string[];
     },
@@ -198,7 +201,7 @@ export class Dreamina {
         chmodSync(chemin, 0o755);
         return [chemin];
       } catch (e) {
-        console.error('Outil Dreamina non installé', (e as Error).message);
+        this.r.journal?.(ligneOutil((e as Error).message));
         throw new ErreurDreamina(
           'L’outil de Dreamina n’a pas pu être téléchargé. Vérifie ta connexion Internet, puis réessaie.',
           'liaison',
@@ -221,6 +224,7 @@ export class Dreamina {
       DREAMINA_CANVAS_NO_UPDATE_NOTIFIER: '1',
       ...(this.r.essai && { ELECTRON_RUN_AS_NODE: '1' }),
     };
+    const debut = performance.now();
     return new Promise((ok) => {
       execFile(
         exe,
@@ -237,16 +241,8 @@ export class Dreamina {
             erreur: recu.error ? objet(recu.error) : undefined,
             partiel: objet(recu.partialData),
           };
-          // De quoi chercher une panne dans le terminal, sans la consigne ni le jeton passés en arguments.
-          if (sortie !== 0 && !arret?.aborted)
-            console.error(
-              'Dreamina',
-              args.slice(0, 2).join(' '),
-              sortie,
-              reponse.erreur?.code,
-              reponse.erreur?.reason,
-              objet(recu.meta).requestId,
-            );
+          const cause = arret?.aborted ? 'arrêt demandé' : err?.killed ? 'délai dépassé' : typeof code === 'string' ? code : undefined;
+          this.r.journal?.(ligneCommande(args, { sortie, cause, ms: performance.now() - debut, recu }, MODELE));
           ok(reponse);
         },
       );

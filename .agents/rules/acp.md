@@ -96,6 +96,9 @@ paths:
   une exception du pont se lit comme un envoi sans réponse et inscrit une dépense.
   À confirmer avec un vrai compte : l’identifiant `seedance_2.5` (lu dans deux dépôts tiers), l’offre exigée (bêta de l’outil annoncée pour « Advanced »),
   l’ouverture en France, le son sans option et la durée d’une vidéo. Le catalogue du compte (`model ls`) tranche avant tout devis.
+- **Panne Dreamina chez un créateur** (28 décembre 2026) : lui demander Debug → « Copier le rapport ». Chaque commande y laisse une ligne (`desktop/src/trace-dreamina.ts`), gardée
+  dans `journal.log` après un arrêt : code de sortie, raison, forme de la réponse. La ligne `model ls` donne les vrais noms de modèles et leurs options, à comparer à `MODELE`.
+  Une nouvelle réponse à lire passe par `lancer`, qui l’écrit. N’ajouter un champ à `LISIBLES` que si son texte vient toujours de Dreamina.
 - **Faux Dreamina** (28 décembre 2026) : `test/electron/faux-dreamina.mjs` rejoue ces commandes, refuse toute option inconnue et compte ce qui serait payé. Hors paquet,
   `STUDIO_DREAMINA` le désigne et rien n’est téléchargé. Il ne contient aucun appel extérieur : ne jamais lui en ajouter. Aucun test ne doit lancer le vrai outil.
 - **Images Codex** (vérifié le 27 décembre 2026 avec des doubles) : le port ACP reste occupé jusqu’au PNG.

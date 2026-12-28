@@ -1,7 +1,7 @@
 // Coquille Electron de ClipClap : sert la page du studio sous studio://app et lui donne un pont restreint.
 // Vite construit les deux pages. Seule la fenêtre principale reçoit le pont.
 import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,7 @@ import { executableAot } from './services.ts';
 import { Stockage } from './stockage.ts';
 import { SuiviMiseAJour } from './suivi-maj.ts';
 import { Telechargements } from './telechargements.ts';
+import { lignesDreamina } from './trace-dreamina.ts';
 
 // Figé par construire.ts : dépôt des versions, clés de confiance et rythme des vérifications.
 declare const __CONFIG__: {
@@ -590,6 +591,7 @@ void app.whenReady().then(() => {
     dossier: join(donnees, 'dreamina'),
     cible: `${process.platform}-${process.arch}`,
     ouvrir: (url) => shell.openExternal(url),
+    journal: (ligne) => log.info(ligne),
     ...(essaiDreamina && { essai: [process.execPath, resolve(essaiDreamina)] }),
   });
   const compteTikTok = new CompteTikTok(
@@ -609,6 +611,7 @@ void app.whenReady().then(() => {
   brancherPont({
     higgsfield,
     dreamina,
+    journalDreamina: () => readFile(join(donnees, 'journal.log'), 'utf8').then(lignesDreamina, () => []),
     compteTikTok,
     partage,
     miseAJour,

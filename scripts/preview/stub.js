@@ -253,6 +253,7 @@ function historiqueDemo(ids) {
         },
         compte: async () => reponse({ credits }),
         estimer: async (secondes, definition) => reponse({ credits: secondes * (definition === '480p' ? 17 : 37) }),
+        journal: async () => (choix ? ['[2026-12-28 21:00:00.000] [info]  Dreamina · auth account · ok · 0,4 s'] : []),
       };
     })(),
     // ?tiktok=releve ouvre un compte suivi, ?tiktok=debut un premier relevé, ?tiktok=coupe un accès retiré. Le secret « refusee » montre l’erreur.

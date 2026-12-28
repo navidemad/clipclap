@@ -4,7 +4,7 @@
 import type { CompteRelie } from './accounts';
 import { garderMiniatures } from './atelier.svelte';
 import { attendreEcritures } from './db';
-import { flushActivity, reportIssue } from './feedback.svelte';
+import { flushActivity, log, reportIssue } from './feedback.svelte';
 import { type AgentCompte, bureau, cause, type EtatOutils } from './platform/electron';
 import { flushSettings } from './settings.svelte';
 
@@ -55,8 +55,10 @@ class Bureau {
       'ClipClap prépare l’outil de Dreamina, puis ouvre sa page dans ton navigateur. Connecte-toi et accepte la demande : ton compte se vérifie tout seul.';
     const suite = await window.studio?.dreamina?.connecter().catch((e) => ({ message: cause(e).message, code: 'panne' as const }));
     if (essai !== this.essaiDreamina) return false;
-    if (suite && 'code' in suite) this.instructions.seedance = suite.message;
-    else delete this.instructions.seedance;
+    if (suite && 'code' in suite) {
+      this.instructions.seedance = suite.message;
+      log(`Connexion Dreamina : ${suite.message}`, true);
+    } else delete this.instructions.seedance;
     return true;
   }
 

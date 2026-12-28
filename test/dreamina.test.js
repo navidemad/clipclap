@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { consigneDreamina, Dreamina, imageNeutre, OUTIL_DREAMINA } from '../desktop/src/dreamina.ts';
+import { ligneCommande, lignesDreamina } from '../desktop/src/trace-dreamina.ts';
 import { preferences } from '../src/lib/studioArchive';
 import { fauxDreamina } from './electron/faux-dreamina.mjs';
 
@@ -50,11 +51,93 @@ beforeEach(() => {
   faux = fauxDreamina(dossier);
   faux.regler({ connecte: true });
   service = neuf();
-  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
   vi.restoreAllMocks();
   rmSync(dossier, { recursive: true, force: true });
+});
+
+// Seedance sera essayé par un créateur dont on ne voit pas l'écran : son rapport doit suffire à comprendre la panne.
+test('le journal dit quelle commande a cassé et pourquoi, sans citer la consigne, un jeton ni le compte', async () => {
+  const lignes = [];
+  const s = neuf({ journal: (l) => lignes.push(l) });
+  faux.regler({
+    pannes: [
+      {
+        commande: 'node run',
+        sortie: 13,
+        erreur: {
+          code: 4321,
+          reason: 'region_blocked',
+          message: `Not in your region: "TINO" ${ID}`,
+          diagnostics: [{ detail: 'EU accounts' }],
+        },
+      },
+    ],
+  });
+  expect(await s.creer(demande({ prompt: 'TINO (@Image2) chante sous la pluie.' }), inscrire)).toMatchObject({ etat: 'refusee' });
+  expect(lignes.find((l) => l.includes('node quote'))).toMatch(/ · ok · [\d,]+ s · .*totalMaxCredits:222/);
+  expect(lignes.at(-1)).toMatch(
+    /^Dreamina · node run · sortie 13 · [\d,]+ s · erreur 4321 region_blocked · Not in your region: … … \/ EU accounts/,
+  );
+  const { noeuds } = faux.lire();
+  const texte = lignes.join('\n');
+  expect(JSON.stringify(noeuds)).toContain('chante sous la pluie');
+  for (const secret of ['TINO', 'chante', 'ClipClap', dossier]) expect(texte).not.toContain(secret);
+  // Le compte ne donne que ses champs : son identifiant et son solde nomment une personne.
+  expect(lignes.find((l) => l.includes('auth account'))).not.toMatch(/\{.*\d/);
+  expect(lignes.every((l) => !l.includes('\n'))).toBe(true);
+});
+
+test('un modèle renommé par Dreamina se lit dans le journal, avec les noms qu’il propose', async () => {
+  // L'identifiant du modèle n'a jamais été vu sur un vrai compte. C'est la panne la plus probable du premier essai.
+  const lignes = [];
+  faux.regler({ modeles: ['seedance_3.0'] });
+  expect(await neuf({ journal: (l) => lignes.push(l) }).compte()).toMatchObject({ code: 'abonnement' });
+  expect(lignes.at(-1)).toContain('seedance_3.0[t2v m2v] · seedance_2.5 absent');
+});
+
+test('un outil bloqué ou muet laisse une ligne qui le dit', async () => {
+  const lignes = [];
+  const journal = (l) => lignes.push(l);
+  await neuf({ journal, essai: [join(dossier, 'absent')] }).compte();
+  expect(lignes.at(-1)).toContain('auth account · sortie coupe (ENOENT)');
+  await neuf({ journal, essai: [process.execPath, '-e', 'console.log("Update available")', '--'] }).compte();
+  expect(lignes.at(-1)).toContain('auth account · ok');
+  expect(lignes.at(-1)).toContain('réponse illisible');
+  const refus = neuf({ journal, essai: undefined, fetch: async () => new Response('', { status: 451 }) });
+  await refus.connecter();
+  expect(lignes.at(-1)).toContain('outil non installé');
+});
+
+test('une réponse sur le compte ne donne que ses champs, une longue réponse est coupée', () => {
+  const recu = (data) => ({ sortie: 0, ms: 1200, recu: { ok: true, data } });
+  expect(ligneCommande(['auth', 'account'], recu({ userId: 712345, name: 'Yen', status: 'vip', active: true }), 'm')).toBe(
+    'Dreamina · auth account · ok · 1,2 s · {userId:nombre,name:texte,status:texte,active:true}',
+  );
+  // Une vidéo refusée au milieu d'un lot : la commande réussit, l'explication est dans sa ligne.
+  const refusee = recu({
+    items: [{ error: { code: 5006, reason: 'vip', message: 'Membership required', diagnostics: [{ detail: 'Advanced' }] } }],
+  });
+  expect(ligneCommande(['node', 'quote'], refusee, 'm')).toContain(
+    'Membership required / Advanced · {items:[{error:{code:5006,reason:vip,',
+  );
+  const longue = ligneCommande(
+    ['operation', 'wait'],
+    recu({ state: 'running', items: Array.from({ length: 900 }, () => ({ note: 'x' })) }),
+    'm',
+  );
+  expect(longue).toContain('state:running');
+  expect(longue.length).toBeLessThan(500);
+});
+
+test('seules les lignes de Dreamina sortent du journal technique, les plus récentes', () => {
+  // Le reste de `journal.log` cite des chemins et des fichiers du créateur.
+  const ligne = (n) => `[2026-12-28 21:00:0${n}.000] [info]  Dreamina · node quote · ok · ${n}`;
+  const intruse = '[2026-12-28 21:00:01.000] [error] Erreur du moteur /films/Tino Dreamina · x';
+  const journal = [ligne(1), ligne(2), intruse, '    at pile', ligne(3)].join('\n');
+  expect(lignesDreamina(journal, 2)).toEqual([ligne(2), ligne(3)]);
+  expect(lignesDreamina('')).toEqual([]);
 });
 
 test('la connexion passe par la page de Dreamina, sans que ClipClap voie un mot de passe', async () => {
@@ -293,8 +376,9 @@ test('une clé Dreamina de la machine n’atteint pas l’outil', async () => {
     espion,
     'process.stderr.write(JSON.stringify({ ok: false, error: { code: 1, reason: "network_" + Object.keys(process.env).filter((k) => /ENTERPRISE/.test(k)).length } })); process.exitCode = 1;',
   );
-  await neuf({ essai: [process.execPath, espion] }).compte();
-  expect(console.error.mock.calls.at(-1)).toContain('network_0');
+  const lignes = [];
+  await neuf({ essai: [process.execPath, espion], journal: (l) => lignes.push(l) }).compte();
+  expect(lignes.at(-1)).toContain('network_0');
   vi.unstubAllEnvs();
 });
 

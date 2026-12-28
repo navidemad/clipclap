@@ -570,6 +570,21 @@ test('une scène de Tino passe par Seedance, de la connexion Dreamina à la vid�
       .getByRole('region', { name: 'Coût du film' })
       .getByText(/^222\scrédits au plus/)
       .waitFor();
+
+    // Le rapport de Debug raconte aussi ce qui a précédé l'arrêt brutal, sans la consigne payée.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (texte) => {
+        globalThis.rapport = texte;
+      };
+    });
+    await page.getByRole('button', { name: /^Debug/ }).click();
+    await page.getByRole('button', { name: 'Copier le rapport' }).click();
+    await page.getByText('Rapport copié').waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: `${process.env.STUDIO_CAPTURES}-debug.png`, animations: 'disabled' });
+    const rapport = await page.evaluate(() => globalThis.rapport);
+    for (const attendu of ['auth login · ok', 'node run · ok', 'operation wait', 'totalMaxCredits:222'])
+      assert.ok(rapport.includes(attendu), attendu);
+    assert.ok(!rapport.includes(scene1.prompt.slice(0, 40)), 'la consigne ne sort pas de l’ordinateur');
   } finally {
     await app.close();
   }

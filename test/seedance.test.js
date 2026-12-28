@@ -28,6 +28,7 @@ const { default: ConfirmationMagi } = await import('../src/components/Confirmati
 const { default: SettingsAccounts } = await import('../src/components/SettingsAccounts.svelte');
 const { correspond, demandePayante, empreinte } = await import('../src/lib/demandeMedia');
 const { prixEnviron } = await import('../src/lib/estimation');
+const { activity } = await import('../src/lib/feedback.svelte');
 const { production: p } = await import('../src/lib/production.svelte');
 const { remedies } = await import('../src/lib/refs');
 const { settings } = await import('../src/lib/settings.svelte');
@@ -227,6 +228,8 @@ test('un solde trop bas se dit avant de lancer le lot, et un devis refusé ne se
   expect(refus.bouton.textContent).toContain('Redemander le prix');
   expect(refus.target.textContent).toContain('Ton offre n’ouvre pas Seedance.');
   await refus.fermer();
+  // Le message part avec la fenêtre. Sans trace, un créateur qui signale la panne n’aurait rien à envoyer.
+  expect(activity.entries[0]).toMatchObject({ text: 'Prix Seedance : Ton offre n’ouvre pas Seedance.', error: true });
 });
 
 test('une offre Dreamina insuffisante se dit sans demander de reconnecter le compte', () => {
@@ -274,6 +277,12 @@ test('dans Comptes, Dreamina se connecte sans les outils IA, affiche ses crédit
     expect(carte().textContent).not.toContain('Reconnecter Dreamina');
     cliquer('Déconnecter Dreamina');
     await vi.waitFor(() => expect(dreamina.oublier).toHaveBeenCalledTimes(2));
+    dreamina.connecter.mockResolvedValueOnce({ message: 'L’outil de Dreamina n’a pas pu être téléchargé.', code: 'liaison' });
+    await desktop.connecter('seedance');
+    expect(activity.entries[0]).toMatchObject({
+      text: 'Connexion Dreamina : L’outil de Dreamina n’a pas pu être téléchargé.',
+      error: true,
+    });
   } finally {
     await unmount(app);
     desktop.disponible = disponible;

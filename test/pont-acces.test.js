@@ -58,6 +58,7 @@ beforeEach(async () => {
     ...Object.fromEntries([...noms, 'liaisons', 'outils', 'miseAJour', 'compteTikTok'].map((nom) => [nom, service()])),
     higgsfield: service({ couts: async (_lignes, payees) => payees() }),
     dreamina: service({ connait: (id) => id === 'seedance' }),
+    journalDreamina: async () => [],
     moteur,
     atelier,
     fenetre: () => ({ webContents: studio, isDestroyed: () => false }),

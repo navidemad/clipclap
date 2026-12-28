@@ -16,7 +16,7 @@
 - **Liste courte** — `ListeCourte` : un titre avec son pictogramme, puis deux à quatre lignes. Deux côte à côte ou l’une sous l’autre opposent ce qui part et ce qui reste (« Inclus » et « À garder à part » à côté de « Tout sauvegarder », ou la suppression d’un projet).
 - **Ligne de journal** — Le journal distingue la liste vide du filtre sans erreur. Dans Debug, heure fixe et message en chasse fixe. Un cercle barré, un liseré et
   la mention « Échec » pour les lecteurs d’écran signalent les erreurs. Effacer vise les lignes filtrées. Au-dessus, « Copier le rapport »
-  réunit la version, les réglages d’IA et tout le journal pour le développeur ; `rapport` (`logs/rapport.ts`) masque clés, jetons, adresses et noms de compte.
+  réunit la version, les réglages d’IA et tout le journal pour le développeur ; `rapport` (`logs/rapport.ts`) masque clés, jetons, adresses et noms de compte. Avec Seedance, il ajoute les 60 dernières commandes envoyées à Dreamina, que l’écran ne montre pas.
 
 ## Mise en page
 

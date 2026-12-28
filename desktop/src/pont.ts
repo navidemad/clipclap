@@ -68,6 +68,7 @@ export function brancherPont({
   connecter,
   higgsfield,
   dreamina,
+  journalDreamina,
   compteTikTok,
   partage,
 }: {
@@ -90,6 +91,7 @@ export function brancherPont({
   connecter: (agent: unknown) => Promise<void>;
   higgsfield: Higgsfield;
   dreamina: Dreamina;
+  journalDreamina: () => Promise<string[]>;
   compteTikTok: CompteTikTok;
   partage: Partage;
 }) {
@@ -328,6 +330,7 @@ export function brancherPont({
   gerer('dreamina:oublier', () => dreamina.oublier());
   gerer('dreamina:compte', () => dreamina.compte());
   gerer('dreamina:estimer', (secondes, definition) => dreamina.prix(secondes, definition));
+  gerer('dreamina:journal', () => journalDreamina());
   gerer('dreamina:creer', (d, cible) => {
     const demande = d as DemandeSeedance;
     const source = cible as Electron.WebContents;

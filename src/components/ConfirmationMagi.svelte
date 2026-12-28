@@ -6,6 +6,7 @@ import Sparkles from '@lucide/svelte/icons/sparkles';
 import { untrack } from 'svelte';
 import { prixAffiche, prixDollars } from '@/lib/bilan';
 import { prixExact } from '@/lib/estimation';
+import { log } from '@/lib/feedback.svelte';
 import { cause } from '@/lib/platform/electron';
 import { montants, type PrixConfirmes, prixMinimum } from '@/lib/platform/travaux';
 import { production } from '@/lib/production.svelte';
@@ -115,7 +116,10 @@ async function chiffrer() {
       prix = { moteur: pour.moteur, definition: pour.definition, credits: parTache };
     } else if (actuel()) prix = { moteur: pour.moteur, definition: pour.definition, usd: parTache };
   } catch (e) {
-    if (actuel()) erreur = cause(e).message;
+    if (!actuel()) return;
+    erreur = cause(e).message;
+    // La fenêtre se ferme avec son message : sans cette ligne, le rapport de Debug ne dirait rien d’un prix refusé.
+    log(`Prix ${siteName(pour.moteur)} : ${erreur}`, true);
   }
 }
 $effect(() => {

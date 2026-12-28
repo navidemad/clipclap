@@ -166,6 +166,8 @@ Les images de la scène, les planches des personnages et la consigne vidéo sont
 
 Le prix affiché est un maximum : Dreamina refuse de le dépasser. Il ne dit pas s’il rend les crédits d’une vidéo en échec, alors ClipClap garde cette dépense dans le coût du film. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : ClipClap la retrouve sans la repayer.
 
+Si quelque chose bloque, ouvre **Debug**, clique sur **Copier le rapport** et envoie-le au développeur. Il contient les derniers échanges techniques avec Dreamina, sans tes consignes ni ton compte.
+
 </details>
 
 ## Pour assembler le film sur ton ordinateur

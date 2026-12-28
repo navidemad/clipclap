@@ -183,6 +183,8 @@ export interface Pont {
     compte(): Promise<CompteDreamina | Echec>;
     /** Devis en crédits d'une vidéo de cette durée, sans la générer. */
     estimer(secondes: number, definition: DefinitionWan): Promise<PrixSeedance>;
+    /** Dernières commandes envoyées à Dreamina, une par ligne, pour le rapport de Debug. Ni consigne, ni jeton, ni identité. */
+    journal(): Promise<string[]>;
     /** Réservé au contexte de production, comme pour Higgsfield. */
     creer?(demande: DemandeSeedance): Promise<EnvoiSeedance>;
     suivre?(id: string, delai: number): Promise<SuiviMagi>;

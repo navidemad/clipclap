@@ -167,6 +167,7 @@ const studio = {
     oublier: appel('dreamina:oublier'),
     compte: appel('dreamina:compte'),
     estimer: appel('dreamina:estimer'),
+    journal: appel('dreamina:journal'),
   },
   compteTikTok: {
     etat: appel('compteTikTok:etat'),
