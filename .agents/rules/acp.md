@@ -88,10 +88,12 @@ paths:
   par l’outil officiel en ligne de commande, pas par ACP ni HTTP (`desktop/src/dreamina.ts`). Il se télécharge au clic sur « Connecter Dreamina », avec une empreinte
   épinglée : Dreamina n’en publie pas. Pour changer de version, relever les deux empreintes, la signature ByteDance et la notarisation, puis relire `schema`.
   Réponse sur stdout, erreur sur **stderr**. Les codes de sortie 2, 10, 11 et 13 disent que rien n’est parti, le code 1 ne le dit pas : relire `operation status`, sans renvoyer.
-  Le jeton reste dans le trousseau du système. Le prix est en crédits, plafonné par le service (`node confirm --credit-ceiling`), et un devis de zéro crédit est valide.
+  Le jeton reste dans le trousseau du système. Le prix est en crédits, plafonné par le service (`node confirm --credit-ceiling`) au dernier devis, celui du bilan, et un devis de zéro crédit est valide.
   Un devis exige une image : une image grise garde le même mode que le vrai envoi (`m2v`). `--submit-id` est l’identifiant de la tentative : le rejouer ne paie pas deux fois.
   Un échec ne dit pas si les crédits sont rendus (`payee: 'inconnu'`) : la ligne reste au bilan. La révision SQLite garde le préfixe `magi:`, commun aux vidéos payées à l’unité.
   Une connexion déjà ouverte rend `reused` sans page : changer de compte passe par `auth logout`. Le compte est noté avec chaque demande, et le catalogue se relit à chaque contrôle.
+  `demandesDreamina` n’oublie après 30 jours que les vidéos reçues ou ratées : sans sa trace, une vidéo payée ne se récupère plus. Avant `node run`, toute erreur revient en `refusee` :
+  une exception du pont se lit comme un envoi sans réponse et inscrit une dépense.
   À confirmer avec un vrai compte : l’identifiant `seedance_2.5` (lu dans deux dépôts tiers), l’offre exigée (bêta de l’outil annoncée pour « Advanced »),
   l’ouverture en France, le son sans option et la durée d’une vidéo. Le catalogue du compte (`model ls`) tranche avant tout devis.
 - **Faux Dreamina** (28 décembre 2026) : `test/electron/faux-dreamina.mjs` rejoue ces commandes, refuse toute option inconnue et compte ce qui serait payé. Hors paquet,

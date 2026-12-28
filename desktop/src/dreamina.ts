@@ -56,7 +56,8 @@ type Objet = Record<string, unknown>;
 type Reponse = { sortie: number | 'coupe'; donnees: Objet; erreur?: Objet; partiel: Objet };
 /** Canevas de l'app chez Dreamina, propre à un compte. `devis` garde un brouillon par durée et définition, relu à chaque prix. */
 type Espace = { compte: string; projet: string; image: string; devis: Record<string, string> };
-type Trace = { projet: string; compte: string; le: number; credits: number };
+/** `close` : vidéo reçue ou ratée. Seule une trace close s'efface avec le temps, une vidéo payée et jamais récupérée garde la sienne. */
+type Trace = { projet: string; compte: string; le: number; credits: number; close?: true };
 
 class ErreurDreamina extends Error {
   constructor(
@@ -70,7 +71,12 @@ class ErreurDreamina extends Error {
 }
 const illisible = () =>
   new ErreurDreamina('Dreamina a répondu, mais sa réponse est illisible. Mets ClipClap à jour, puis réessaie.', 'panne');
-const enEchec = (e: unknown): Echec => ({ message: (e as Error).message, code: e instanceof ErreurDreamina ? e.code : 'panne' });
+const DISQUE = 'Ton disque refuse l’écriture. Libère de la place, puis réessaie.';
+/** Une erreur du système (`syscall`) est en anglais et cite un chemin : le créateur lit ce qu'il peut faire. */
+const enEchec = (e: unknown): Echec => ({
+  message: (e as NodeJS.ErrnoException).syscall ? DISQUE : (e as Error).message,
+  code: e instanceof ErreurDreamina ? e.code : 'panne',
+});
 const arrete: Echec = { message: 'Arrêté', code: 'panne' };
 const objet = (v: unknown): Objet => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Objet) : {});
 const liste = (v: unknown): Objet[] => (Array.isArray(v) ? v.map(objet) : []);
@@ -87,6 +93,8 @@ const etatDe = (v: unknown) => String(v ?? '').toLowerCase();
 function refus({ sortie, erreur = {} }: Reponse): ErreurDreamina {
   const raison = String(erreur.reason ?? '');
   if (sortie === 11) return new ErreurDreamina('Relie ton compte Dreamina dans Comptes, puis réessaie.', 'connexion');
+  // Le plafond est le devis affiché juste avant. S'il est dépassé, le prix a bougé entre les deux.
+  if (sortie === 10) return new ErreurDreamina('Dreamina a changé son prix pendant l’envoi. Relance pour voir le nouveau prix.', 'panne');
   if (erreur.clientUpgrade)
     return new ErreurDreamina('Dreamina demande une version plus récente de son outil. Mets ClipClap à jour.', 'liaison');
   if (raison.endsWith('vip_membership_required') || raison === 'generation_vip_required' || erreur.code === 10000 || erreur.code === 5006)
@@ -395,16 +403,17 @@ export class Dreamina {
     const garde = this.stockage.lire(ESPACE)[ESPACE] as Espace | undefined;
     if (garde?.compte === compte) return garde;
     const projet = randomUUID();
-    await this.reussir(['canvas', 'create', 'ClipClap', '--project-id', projet]);
+    // Le dossier d'abord : un disque plein ne doit pas laisser un canevas vide chez Dreamina à chaque essai.
     const dossier = this.temporaire();
     try {
+      await this.reussir(['canvas', 'create', 'ClipClap', '--project-id', projet]);
       const fichier = join(dossier, 'devis.png');
       writeFileSync(fichier, imageNeutre());
       const espace = { compte, projet, image: await this.deposer(projet, fichier), devis: {} };
       await this.stockage.ecrire({ [ESPACE]: espace });
       return espace;
     } finally {
-      rmSync(dossier, { recursive: true, force: true });
+      this.nettoyer(dossier);
     }
   }
   private async chiffrer(duree: unknown, definition: unknown) {
@@ -442,10 +451,12 @@ export class Dreamina {
    */
   async creer(d: DemandeSeedance, inscrire: (envoyer: () => Promise<boolean>) => Promise<void>): Promise<EnvoiSeedance> {
     const arret = new AbortController();
-    const dossier = this.temporaire();
+    let dossier = '';
     let args: string[];
     let trace: Trace;
+    // Rien n'est encore payé : toute erreur d'ici au bloc suivant doit revenir comme un refus. Une exception passerait pour un envoi sans réponse.
     try {
+      dossier = this.temporaire();
       // L'identifiant sert aussi à Dreamina, qui n'accepte qu'un UUID.
       if (!d || typeof d.id !== 'string' || !UUID.test(d.id) || d.modele !== 'seedance') throw new Error('Demande Dreamina invalide.');
       verifierScene(d, NOM);
@@ -475,8 +486,9 @@ export class Dreamina {
         throw new Error(`Dreamina demande maintenant ${credits} crédits au lieu de ${d.prix}. Relance pour confirmer ce prix.`);
       if (compte.credits !== undefined && compte.credits < credits)
         throw new ErreurDreamina(`Il te reste ${compte.credits} crédits Dreamina et cette vidéo en demande ${credits}.`, 'quota');
+      // Plafonner au devis, pas au prix accepté : le coût du film affiche ce devis « au plus ».
       const accord = await this.reussir(
-        ['node', 'confirm', '--project-id', projet, '--node-id', noeud, '--credit-ceiling', String(d.prix)],
+        ['node', 'confirm', '--project-id', projet, '--node-id', noeud, '--credit-ceiling', String(credits)],
         60000,
         arret.signal,
       );
@@ -499,7 +511,7 @@ export class Dreamina {
       this.attentes.delete(d?.id);
       return { etat: 'refusee', ...(arret.signal.aborted ? arrete : enEchec(e)) };
     } finally {
-      rmSync(dossier, { recursive: true, force: true });
+      this.nettoyer(dossier);
     }
     let envoi: Promise<EnvoiSeedance> | undefined;
     try {
@@ -526,11 +538,11 @@ export class Dreamina {
     // La trace précède le paiement : même sans réponse, la vidéo se retrouve par son identifiant.
     try {
       await this.noter((connues) => ({
-        ...Object.fromEntries(Object.entries(connues).filter(([, x]) => x.le > trace.le - CONSERVATION)),
+        ...Object.fromEntries(Object.entries(connues).filter(([, x]) => !x.close || x.le > trace.le - CONSERVATION)),
         [id]: trace,
       }));
     } catch {
-      return { etat: 'refusee', message: 'Ton disque refuse d’enregistrer la demande. Libère de la place, puis réessaie.', code: 'panne' };
+      return { etat: 'refusee', message: DISQUE, code: 'panne' };
     }
     const r = await this.lancer(args, 120000);
     const ligne = liste(r.donnees.items)[0] ?? liste(r.partiel.items)[0] ?? {};
@@ -568,6 +580,7 @@ export class Dreamina {
     const arret = new AbortController();
     this.attentes.set(id, arret);
     const fin = Date.now() + Math.min(Math.max(Number(delai) || 0, 0), 3600000);
+    const clore = () => this.noter((c) => (c[id] ? { ...c, [id]: { ...c[id], close: true } } : c)).catch(() => {});
     try {
       // Dreamina ne montre une vidéo qu'à son compte. Sans cette phrase, chaque essai échouerait sans dire pourquoi, et le créateur la repaierait.
       const actuel = await this.lireCompte().catch(() => undefined);
@@ -588,16 +601,21 @@ export class Dreamina {
         if (arret.signal.aborted) return { etat: 'erreur', ...arrete };
         const { state, resources, submission } = r.donnees;
         const video = liste(resources).find((x) => etatDe(x.state) === 'succeeded');
-        if (etatDe(state) === 'succeeded' && video)
-          return { etat: 'prete', video: await this.telecharger(trace.projet, video.resourceId, arret.signal) };
+        if (etatDe(state) === 'succeeded' && video) {
+          const recue = await this.telecharger(trace.projet, video.resourceId, arret.signal);
+          await clore();
+          return { etat: 'prete', video: recue };
+        }
         // Dreamina ne dit pas s'il a rendu les crédits d'une vidéo ratée.
-        if (etatDe(state) === 'failed')
+        if (etatDe(state) === 'failed') {
+          await clore();
           return {
             etat: 'echec',
             payee: 'inconnu',
             message: 'Dreamina n’a pas réussi cette vidéo. Vérifie tes crédits sur Dreamina, puis adoucis la consigne ou réessaie.',
             code: 'panne',
           };
+        }
         if (etatDe(state) === 'awaiting_confirmation' && objet(submission).resubmittable === true)
           return { etat: 'echec', message: 'Cette vidéo n’est jamais partie chez Dreamina. Tu peux la relancer.', code: 'panne' };
         const refusee = [2, 11, 13].includes(r.sortie as number) ? refus(r) : undefined;
@@ -637,12 +655,20 @@ export class Dreamina {
         throw new Error('Téléchargement de la vidéo interrompu. Récupère-la de nouveau, sans nouvelle génération.');
       return new Uint8Array(readFileSync(fichier));
     } finally {
-      rmSync(dossier, { recursive: true, force: true });
+      this.nettoyer(dossier);
     }
   }
   private temporaire() {
     mkdirSync(this.r.dossier, { recursive: true });
     return mkdtempSync(join(this.r.dossier, TRAVAIL));
+  }
+  /** Un antivirus peut tenir un fichier sous Windows : le prochain lancement finit le ménage, la vidéo reçue ne se perd pas pour ça. */
+  private nettoyer(dossier: string) {
+    try {
+      if (dossier) rmSync(dossier, { recursive: true, force: true });
+    } catch (e) {
+      console.warn('Dreamina, dossier temporaire gardé', (e as NodeJS.ErrnoException).code);
+    }
   }
   private demandes() {
     return (this.stockage.lire(DEMANDES)[DEMANDES] ?? {}) as Record<string, Trace>;

@@ -19,7 +19,7 @@ interface Demande {
   moteur?: MoteurPayant;
   /** Chez Higgsfield : prix accepté en dollars, hors promotion. */
   usd?: number;
-  /** Chez Dreamina : plafond accepté, en crédits. Le débit réel n’est donné nulle part. */
+  /** Chez Dreamina : plafond imposé au paiement, en crédits. Le débit réel n’est donné nulle part. */
   credits?: number;
   /** Coût réel relevé après coup chez Higgsfield, promotion déduite. */
   reel?: number;
@@ -135,7 +135,7 @@ export function coutFilm(b?: Bilan) {
   const { usd, credits, abonnements, auPlus } = bilanFilm(b);
   const montants = [
     usd !== undefined && prixDollars(usd) + (auPlus ? ' au plus' : ''),
-    // Les crédits enregistrés sont le plafond accepté.
+    // Les crédits enregistrés sont le plafond imposé au paiement.
     credits !== undefined && prixCredits(credits) + (credits ? ' au plus' : ''),
   ].filter((m) => m !== false);
   if (!montants.length) return 'Abonnements';

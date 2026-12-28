@@ -193,6 +193,48 @@ test.each([
   expect(faux.facture.videos).toBe(0);
 });
 
+test('un disque plein avant l’envoi se dit comme un refus, jamais comme une vidéo payée', async () => {
+  // Une exception ferait garder les crédits dans le coût du film et attendre une vidéo qui n’existe pas.
+  const plein = neuf({ dossier: join(dossier, 'plein') });
+  rmSync(join(dossier, 'plein'), { recursive: true, force: true });
+  writeFileSync(join(dossier, 'plein'), '');
+  expect(await plein.creer(demande(), inscrire)).toEqual({
+    etat: 'refusee',
+    message: 'Ton disque refuse l’écriture. Libère de la place, puis réessaie.',
+    code: 'panne',
+  });
+  expect(donnees.demandesDreamina).toBeUndefined();
+});
+
+test.each([
+  ['remonte sans dépasser le prix accepté', 45, { etat: 'refusee', message: expect.stringContaining('changé son prix') }, 0],
+  ['baisse encore', 30, { etat: 'acceptee', credits: 222 }, 180],
+])('le montant inscrit reste un maximum quand le prix %s pendant l’envoi', async (_, tarif, attendu, debite) => {
+  // Le créateur a accepté 300 et le dernier devis dit 222. Avec un plafond resté à 300, 270 partaient pour « 222 au plus ».
+  const envoi = await service.creer(demande({ prix: 300 }), async (envoyer) => {
+    faux.regler({ tarifs: { '480p': 17, '720p': tarif } });
+    await envoyer();
+  });
+  expect(envoi).toMatchObject(attendu);
+  expect(faux.facture.credits).toBe(debite);
+});
+
+test('une vidéo payée et jamais reçue reste récupérable après des mois, une vidéo reçue finit par s’oublier', async () => {
+  const autre = (n) => demande({ id: `${n}b8f6c1e-5d2a-4f3b-8c7d-9e0a1b2c3d4e` });
+  const vieillir = (id) => {
+    donnees.demandesDreamina[id].le -= 90 * 86400000;
+  };
+  await service.creer(demande(), inscrire);
+  vieillir(ID);
+  await service.creer(autre(1), inscrire);
+  faux.regler({ etapes: ['succeeded'] });
+  expect(await service.suivre(ID, 0)).toMatchObject({ etat: 'prete' });
+  // Reçue depuis longtemps, sa trace ne sert plus. Celle de la deuxième, jamais reçue, reste.
+  vieillir(autre(1).id);
+  await service.creer(autre(2), inscrire);
+  expect(Object.keys(donnees.demandesDreamina)).toEqual([autre(1).id, autre(2).id]);
+});
+
 test('un arrêt pendant la préparation empêche le paiement', async () => {
   const envoi = service.creer(demande(), inscrire);
   await vi.waitFor(() => expect(appels('resource upload')).toBeGreaterThan(1));
