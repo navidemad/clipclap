@@ -100,6 +100,14 @@ paths:
   deux points au plus, pour ne pas tourner en rond. Essayé sur les trois versions de l’épisode 1 de Tino avec Claude Opus (décembre 2026).
   Elle juge aussi le milieu : sur l’histoire de Tino, l’ancienne consigne n’a jamais vu que la vraie menace arrivait à 38 s sur 75,
   la nouvelle l’a dit en premier (deux essais chacune, Claude Opus, 28 décembre 2026).
+  Sur « La Consigne », l’ancienne laissait le casier interdit s’ouvrir entre deux scènes et gardait « T’as perdu ta place » juste avant
+  « Lui aussi, il a ouvert. ». La nouvelle montre l’ouverture et coupe la menace faible, quatre essais sur quatre, Tino toujours vu deux
+  sur deux (Claude Opus, 28 décembre 2026). Sans l’idée du créateur dans `reglages`, elle réécrivait la dernière réplique imposée.
+- **Scène trop pleine** (`src/lib/chargeScenes.ts`, 28 décembre 2026) : le temps de parole se calcule, il ne se demande pas à l’IA, qui
+  l’oublie dès qu’elle a deux points plus graves. Au-delà de 85 % de la durée, l’écran Histoire le dit avant la validation et la retouche
+  demande où prendre les secondes. Une réponse de retouche ne redonne ni les fiches ni toutes les durées : `chargeScenes` les reprend
+  dans les versions précédentes, et se tait dans le doute. À l’écriture, quatre propositions sur huit débordaient avec l’ancien guide,
+  aucune sur douze avec le nouveau (trois versions du guide essayées, Claude Opus).
 - **Relecture des images** (`src/public/prompt-relecture.txt`, `relectureImages.ts`) : l’IA d’écriture reçoit au plus quatre images
   à juger, avec leurs planches et la scène voisine, réduites à 1024 px. Le format 9:16 se mesure sans IA. L’avis est lié à
   l’adresse du fichier : une autre prise n’en a pas. Essayé sur l’épisode 1 de Tino avec Claude Opus, effort bas (décembre 2026) :

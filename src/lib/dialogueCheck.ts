@@ -1,7 +1,7 @@
 import { direction, repliques, rythmeParle, type Scene } from './parse';
 
 /** Débits du métaprompt, en mots par seconde au plus. */
-const DEBIT_MAX: Record<string, number> = { posé: 2, naturel: 2.5, vif: 3 };
+export const DEBIT_MAX: Record<string, number> = { posé: 2, naturel: 2.5, vif: 3 };
 export const nombreMots = (texte: string) => texte.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)?.length ?? 0;
 
 /** Temps minimal de chaque réplique au débit de son personnage, vif sans choix. Un dialogue trop long se partage toute la scène. */
