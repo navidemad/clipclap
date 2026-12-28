@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
+import { motsDits, nombres } from './nombres';
 import type { Clip } from './quality';
 import { type Recognition, recognize } from './speech';
-import { spokenWords } from './timing';
 
 export interface Dialogue {
   accepted?: boolean;
@@ -22,13 +22,11 @@ function ecart(a: string, b: string) {
   }
   return ligne[b.length];
 }
-const NOMBRE =
-  /^(\d+|zero|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille)$/;
-const nombres = (mots: string[]) => mots.filter((m) => NOMBRE.test(m)).join(' ');
 /** Ce qui s’entend, à peu près : les finales muettes et « ai » ou « ei » pour « e » ne changent pas la voix. */
 const sons = (mots: string[]) => mots.map((m) => m.replace(/[ae]i/g, 'e').replace(/(?<=.{2})(?:ent|[estdxz])+$/, '')).join('');
 /** Whisper écrit « T’éviraient » pour « T’es viré ». L’écoute part seule : chaque faute d’orthographe proposerait de refaire une vidéo juste.
-    Dans une longue réplique, moins d’un son sur douze peut différer. Une réplique courte et les nombres se comparent mot pour mot. */
+    Dans une longue réplique, moins d’un son sur douze peut différer. Une réplique courte et les nombres se comparent mot pour mot,
+    qu’ils soient écrits en chiffres ou en lettres. */
 function memesMots(prevu: string[], dit: string[]) {
   if (prevu.join(' ') === dit.join(' ')) return true;
   const attendu = sons(prevu);
@@ -37,9 +35,11 @@ function memesMots(prevu: string[], dit: string[]) {
 }
 
 export function compareDialogue(expected: string, heard: string): Dialogue {
-  const actual = spokenWords(heard);
-  if (!actual.length) return { warning: 'Aucune parole reconnue. Écoute la scène.' };
-  return { heard, warning: memesMots(spokenWords(expected), actual) ? undefined : 'Dialogue différent du texte prévu. Réécoute la scène.' };
+  let [prevu, dit] = [expected, heard].map(motsDits);
+  if (!dit.length) return { warning: 'Aucune parole reconnue. Écoute la scène.' };
+  // « 1 » se lit « un » ou « une » : le chiffre ne dit pas lequel.
+  if (/1\b/.test(`${expected} ${heard}`)) [prevu, dit] = [prevu, dit].map((mots) => mots.map((m) => (m === 'une' ? 'un' : m)));
+  return { heard, warning: memesMots(prevu, dit) ? undefined : 'Dialogue différent du texte prévu. Réécoute la scène.' };
 }
 
 function entendu(expected: string, speech: Recognition, accepted?: boolean): Dialogue {
@@ -126,9 +126,9 @@ export class Dialogues {
 
 // Garder la ponctuation et indiquer les mots absents de l’autre version.
 export function differences(text: string, other: string) {
-  const rest: string[] = spokenWords(other);
+  const rest: string[] = motsDits(other);
   return text.split(/(\s+)/).map((part) => {
-    const changed = spokenWords(part)
+    const changed = motsDits(part)
       .map((word) => {
         const i = rest.indexOf(word);
         if (i < 0) return true;
