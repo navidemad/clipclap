@@ -62,6 +62,9 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
   `bureau.fermeture.preparer` (`src/lib/bureau.svelte.ts`), comme `garderMiniatures` : quitter le champ ne suffit pas toujours.
 - Vérifié le 28 décembre 2026, `page.reload()` coupe les écritures en cours, alors que la fermeture de l’app les attend.
   Pour relire un travail juste après l’avoir modifié, utiliser `relancer` (`test/parcours/commun.mjs`), jamais un délai.
+- Au redémarrage avec une vidéo payée en attente, l’app ouvre l’atelier caché en même temps que le studio et lit aussitôt la clé.
+  Choisir la fenêtre par son adresse (`attendreStudio`), jamais par `firstWindow()` seul, et poser le faux coffre avant l’app avec
+  `-r test/electron/coffre.cjs`. Sans cela, 3 relances sur 45 échouaient sur une machine chargée (vérifié le 28 décembre 2026).
 - Vérifié le 28 décembre 2026, `page.waitForFunction` ignore la valeur d’une condition `async` : elle rend la main même sur `false`.
   Utiliser `attendre` (`test/parcours/commun.mjs`).
 - Vérifié le 28 décembre 2026, la page de préparation contrôle les comptes dès l’ouverture et réécrit `comptes`. Avec un faux hôte, donner
