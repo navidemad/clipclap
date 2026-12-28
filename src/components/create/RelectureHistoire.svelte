@@ -1,4 +1,6 @@
 <script lang="ts">
+import ListChecks from '@lucide/svelte/icons/list-checks';
+import { draft } from '@/lib/draft.svelte';
 import { type RelectureHistoire, type Retouche } from '@/lib/relectureHistoire';
 import Button from '../ui/Button.svelte';
 import StatusBadge from '../ui/StatusBadge.svelte';
@@ -10,9 +12,7 @@ let {
   disabled,
   onappliquer,
 }: { relecture: RelectureHistoire; auteur: string; disabled: boolean; onappliquer: (retouches: Retouche[]) => void } = $props();
-// L’IA peut donner le même titre à deux retouches : chacune se coche et s’affiche à part.
-let refusees = $state.raw<Retouche[]>([]);
-const choisies = $derived(relecture.retouches.filter((r) => !refusees.includes(r)));
+const choisies = $derived(draft.retenues(relecture));
 const n = $derived(choisies.length);
 </script>
 
@@ -22,12 +22,12 @@ const n = $derived(choisies.length);
     <p class="min-w-0 flex-1">{relecture.avis}</p>
   </div>
   {#if relecture.retouches.length}
-    <ul class="grid grid-cols-2 gap-3">
+    <ul class="grid gap-3">
       {#each relecture.retouches as retouche (retouche)}
         <li class="grid content-start gap-1 rounded-control bg-input p-3">
           <label class="flex cursor-pointer items-start gap-2 font-semibold">
-            <input type="checkbox" class="mt-1 accent-accent" {disabled} checked={!refusees.includes(retouche)}
-              onchange={(e) => { refusees = e.currentTarget.checked ? refusees.filter((r) => r !== retouche) : [...refusees, retouche]; }} />
+            <input type="checkbox" class="mt-1 accent-accent" {disabled} checked={choisies.includes(retouche)}
+              onchange={(e) => { draft.refusees = e.currentTarget.checked ? draft.refusees.filter((r) => r !== retouche) : [...draft.refusees, retouche]; }} />
             {retouche.titre}
           </label>
           <p>{retouche.pourquoi}</p>
@@ -39,7 +39,7 @@ const n = $derived(choisies.length);
       {/each}
     </ul>
     <div class="flex flex-wrap items-center gap-3">
-      <Button size="sm" disabled={disabled || !n} title={n ? undefined : 'Coche au moins une retouche.'} onclick={() => onappliquer(choisies)}>{n > 1 ? `Appliquer ces ${n} retouches` : 'Appliquer cette retouche'}</Button>
+      <Button variant="primary" disabled={disabled || !n} title={n ? undefined : 'Coche au moins une retouche.'} onclick={() => onappliquer(choisies)}><ListChecks size={18} aria-hidden="true" />{n > 1 ? `Appliquer ces ${n} retouches` : 'Appliquer cette retouche'}</Button>
       <p class="text-xs text-fg-muted">{auteur} réécrit la proposition avec ce que tu as coché. Tu peux aussi la valider telle quelle.</p>
     </div>
   {/if}

@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 
+import CreateView from '../src/components/CreateView.svelte';
 import RelectureHistoire from '../src/components/create/RelectureHistoire.svelte';
 import { acp } from '../src/lib/acp';
 import { draft } from '../src/lib/draft.svelte';
@@ -98,4 +99,30 @@ test('l’avis ne vaut que pour la version relue, et une réponse coupée ne pas
   draft.d.turns.push({ who: 'me', text: 'Change la fin' }, { who: 'claude', text: 'Version 2' });
   expect(draft.relecture).toBeUndefined();
   draft.reset();
+});
+
+test('des retouches cochées passent avant la validation : deux boutons principaux feraient valider une histoire à reprendre', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('Consigne'));
+  draft.reset();
+  draft.d.phase = 'chat';
+  draft.d.turns = [{ who: 'claude', text: 'Version 1' }];
+  const points = [retouche('Scène 5'), retouche('Scène 8')];
+  acp.mockResolvedValueOnce({ data: JSON.stringify({ verdict: 'a_retoucher', avis: 'Presque.', points }), cut: false });
+  await draft.relire();
+  const target = document.body.appendChild(document.createElement('div'));
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  const principaux = () => [...target.querySelectorAll('button.bg-drama')].map((b) => b.textContent.trim());
+  try {
+    await tick();
+    expect(principaux()).toEqual(['Appliquer ces 2 retouches']);
+    expect(target.querySelector('#writeFilm').disabled).toBe(false);
+    // Tout refuser, c’est garder l’histoire : la validation redevient la suite.
+    for (const c of target.querySelectorAll('[aria-label="Relecture de l’histoire"] input')) c.click();
+    await tick();
+    expect(principaux()).toEqual(['Valider l’adaptation et écrire le scénario']);
+  } finally {
+    await unmount(app);
+    target.remove();
+    draft.reset();
+  }
 });
