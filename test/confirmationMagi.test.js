@@ -12,6 +12,7 @@ beforeEach(() => {
   production.state = { jobs: {} };
   production.buildJobs();
   production.ready = {};
+  vi.spyOn(production, 'verifierAvantPrix').mockResolvedValue([]);
   window.studio.higgsfield = { estimer: vi.fn(async () => ({ usd: 0.6 })) };
 });
 afterEach(async () => {
@@ -90,4 +91,48 @@ test('un lot n’écrit le montant que dans le bouton, et garde ce qui protège 
   expect(visible()).toMatch(/Le plus rapide.*trois autres vidéos.*payées/);
   bouton('Payer').click();
   expect(lancer.mock.calls[0][0].simultanees).toBe(3);
+});
+
+test('un risque sur une seule scène retient le lot entier jusqu’à un accord distinct du paiement', async () => {
+  const verifier = production.verifierAvantPrix.mockResolvedValue(['Scène 2 · image hors format']);
+  const { lancer, taches } = await demander(3);
+  expect(verifier).toHaveBeenCalledExactlyOnceWith(taches);
+  expect(target.textContent).toContain('Scène 2 · image hors format');
+  bouton('Payer').click();
+  expect(lancer).not.toHaveBeenCalled();
+  const accord = target.querySelector('input[type=checkbox]');
+  accord.checked = true;
+  accord.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick();
+  expect(lancer).not.toHaveBeenCalled();
+  bouton('Payer').click();
+  expect(lancer).toHaveBeenCalledOnce();
+});
+
+test('un fichier illisible empêche même le devis, un prix nul ne permet jamais de lancer', async () => {
+  production.verifierAvantPrix.mockRejectedValueOnce(new Error('Image illisible.'));
+  const { lancer } = await demander(1);
+  expect(window.studio.higgsfield.estimer).not.toHaveBeenCalled();
+  expect(target.textContent).toContain('Image illisible.');
+  window.studio.higgsfield.estimer.mockResolvedValue({ usd: 0 });
+  bouton('Redemander').click();
+  await vi.waitFor(() => expect(target.textContent).toContain('Prix illisible'));
+  expect(bouton('Payer')).toBeUndefined();
+  expect(lancer).not.toHaveBeenCalled();
+});
+
+test('après retouche le devis précédent ne peut pas contourner le nouvel avertissement', async () => {
+  const attente = Promise.withResolvers();
+  window.studio.higgsfield.estimer.mockReturnValueOnce(attente.promise);
+  const ouverture = demander(1);
+  await vi.waitFor(() => expect(window.studio.higgsfield.estimer).toHaveBeenCalledOnce());
+  production.verifierAvantPrix.mockResolvedValue(['Réplique changée']);
+  production.state.magi = { 1: { texte: 'retouche', source: 'après' } };
+  const { lancer } = await ouverture;
+  attente.resolve({ usd: 42 });
+  await tick();
+  expect(bouton('Payer').textContent).toContain('0,60');
+  expect(target.textContent).toContain('Réplique changée');
+  expect(bouton('Payer').disabled).toBe(true);
+  expect(lancer).not.toHaveBeenCalled();
 });

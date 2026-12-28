@@ -1598,6 +1598,12 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   await page.keyboard.press('Escape');
   assert.deepEqual(await win.evaluate((w) => w.ordres), []);
   await page.getByRole('button', { name: 'Générer les 3 vidéos', exact: true }).click();
+  // Les images de seedImages sont des canevas horizontaux. Le contrôle ne rappelle pas le rédacteur.
+  await prix.getByText(/Scène 1 · l’image .*9:16/).waitFor();
+  assert.ok(await prix.getByRole('button', { name: /^Payer/ }).isDisabled());
+  await prix.getByRole('checkbox', { name: /J’ai vérifié/ }).check();
+  assert.equal((await page.evaluate(() => window.envois)).length, 3);
+  assert.deepEqual(await win.evaluate((w) => w.ordres), []);
   await prix.getByRole('button', { name: /^Payer 1,10/ }).click();
   await prix.waitFor({ state: 'hidden' });
   while (!(await win.evaluate((w) => w.ordres.length))) await page.waitForTimeout(20);

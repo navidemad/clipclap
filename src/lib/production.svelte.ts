@@ -20,7 +20,7 @@ import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import type { Prise } from './platform/projets';
-import { type Avis, correctionImage, lots, type Piece } from './relecture';
+import { type Avis, correctionImage, formatVertical, lots, type Piece } from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
 import { couleurSerie, reprendreVisuels } from './visuelsSerie';
@@ -37,7 +37,18 @@ import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { codeDe, codeTache, ErreurService } from './erreurs';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
-import { bordsMuets, erreurPrompt, IMAGES_MAX, type PromptMagi, plansParles, plansPrecedents, type Reference } from './magi';
+import {
+  bordsMuets,
+  DefautPrompt,
+  erreurPrompt,
+  IMAGES_MAX,
+  lirePrompt,
+  type PromptMagi,
+  plansParles,
+  plansPrecedents,
+  type Reference,
+  voixParlees,
+} from './magi';
 import { ecrirePrompt } from './magiEcriture';
 import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
@@ -691,6 +702,59 @@ class Production {
   origine(j: Job) {
     const site = j.kind === 'video' && this.ready[j.out] ? this.state.moteurs?.[j.out] : this.site(j);
     return site ? siteName(site) : '';
+  }
+  /** Lecture locale seule. Un ancien découpage reste utilisable après relecture explicite.
+   * Une référence absente ou un prompt périmé, en revanche, ne se confirment pas. */
+  async verifierAvantPrix(taches: Job[]) {
+    const pkg = this.pkg;
+    if (!pkg || !taches.length) throw new Error('Rouvre le film avant de lancer les vidéos.');
+    const alertes: string[] = [];
+    const images = new Set<string>();
+    const lot = new Set(taches.map((j) => j.n));
+    for (const j of taches) {
+      const n = j.n ?? 0;
+      const scene = pkg.scenes.find((s) => s.n === n);
+      const texte = this.state.magi?.[n]?.texte;
+      const refs = this.referencesMagi(n);
+      if (!scene || !texte || !this.magiAJour(n) || !refs.length)
+        throw new Error(`Scène ${n} · Vérifie le prompt Higgsfield avant de continuer.`);
+      const erreur = erreurPrompt(texte, refs.length);
+      if (erreur) throw new Error(`Scène ${n} · ${erreur}`);
+      try {
+        lirePrompt(texte, scene, refs.length, voixParlees(pkg, scene));
+      } catch (e) {
+        if (!(e instanceof DefautPrompt)) throw e;
+        alertes.push(`Scène ${n} · ${e.raison}.`);
+      }
+      for (const { cle, nom } of refs) {
+        if (cle.startsWith('raccord:')) {
+          const parent = this.raccordVideo(j);
+          // La vidéo du parent sera disponible dans le lot. Un essai isolé utiliserait son image fixe.
+          if (lot.has(parent)) continue;
+          const video = this.videoRaccord(cle);
+          if (video && parent != null) {
+            if (images.has(video)) continue;
+            const clip = await this.media(video);
+            if (!clip || !(await continuityFrame(clip, this.vueRaccord(parent))))
+              throw new Error(`Scène ${n} · Vérifie la vidéo de raccord de la scène ${parent}. Elle est illisible.`);
+            images.add(video);
+            continue;
+          }
+          alertes.push(`Scène ${n} · le raccord utilisera l’image de départ de la scène ${parent} au lieu de sa vidéo.`);
+        }
+        const key = cle.replace('raccord:', 'scene:');
+        if (images.has(key)) continue;
+        const image = await this.media(key);
+        const bitmap = image && (await createImageBitmap(image).catch(() => undefined));
+        if (!bitmap) throw new Error(`Scène ${n} · Vérifie cette image absente ou illisible dans Visuels (${nom}).`);
+        const { width, height } = bitmap;
+        bitmap.close();
+        images.add(key);
+        if (key.startsWith('scene:') && !formatVertical(width, height))
+          alertes.push(`Scène ${n} · l’image ${width} × ${height} risque d’être coupée au format 9:16.`);
+      }
+    }
+    return alertes;
   }
   // La fenêtre demande toujours un prix. Le contexte de production, lui, exécute l'ordre déjà confirmé.
   private demanderPrix(titre: string, taches: Job[], prix: PrixConfirmes | undefined, lancer: (prix: PrixConfirmes) => unknown) {

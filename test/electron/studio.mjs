@@ -360,12 +360,19 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await panneau.getByRole('button', { name: 'Enregistrer mes retouches' }).click();
     await generer.click();
     const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
+    const accordRythme = prix.getByRole('checkbox', { name: /J’ai vérifié/ });
     await prix.getByRole('button', { name: /^Payer 0,60/ }).waitFor();
+    await prix.getByText(/Scène 1 · à 1,5 s.*2,9 s.*Prévois 4 s/).waitFor();
+    assert.ok(await prix.getByRole('button', { name: /^Payer/ }).isDisabled());
+    await accordRythme.check();
     await prix.getByRole('button', { name: 'Annuler' }).click();
     assert.equal(faux.demandes.length, 0, 'annuler ne commande rien');
 
     faux.etapes = ['queued'];
     await generer.click();
+    await accordRythme.waitFor();
+    assert.equal(await accordRythme.isChecked(), false, 'annuler oublie aussi la relecture');
+    await accordRythme.check();
     await prix.getByRole('button', { name: /^Payer 0,60/ }).click();
     await jusqua('la scène 1 en file d’attente', () => suivis() > 0);
     faux.etapes = ['in_progress'];
@@ -410,6 +417,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
         await choix.getByRole('button', { name: '3' }).click();
         await prix.getByText(/trois autres vidéos peuvent déjà être payées/).waitFor();
       }
+      await prix.getByRole('checkbox', { name: /J’ai vérifié/ }).check();
       await prix.getByRole('button', { name: montant }).click();
     };
     // Un choix abandonné ne vaut pas accord pour la prochaine ouverture.

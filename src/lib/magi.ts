@@ -40,6 +40,15 @@ export function erreurPrompt(texte: string, images: number) {
   return '';
 }
 
+/** Le créateur peut aussi corriger un texte déjà enregistré sans relancer l’écriture. */
+export class DefautPrompt extends Error {
+  readonly raison: string;
+  constructor(raison: string, conseil = raison) {
+    super(`Prompt reçu incomplet : ${raison}. Relance l’écriture.`);
+    this.raison = conseil;
+  }
+}
+
 /** Contrôle la réponse de l'IA : une réplique changée ou un plan trop court coûterait une vidéo payante. */
 export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, images: number, voix: ReturnType<typeof voixParlees> = []) {
   const texte = reponse
@@ -47,7 +56,7 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
     .replace(/^```\w*\s*\n/, '')
     .replace(/\n```$/, '')
     .trim();
-  const refus = (raison: string) => new Error(`Prompt reçu incomplet : ${raison}. Relance l’écriture.`);
+  const refus = (raison: string) => new DefautPrompt(raison);
   const erreur = erreurPrompt(texte, images);
   if (erreur) throw refus(erreur.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()));
   const plans = timeline(texte);
@@ -73,7 +82,13 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
     const mots = citations(plan).reduce((n, c) => n + nombreMots(c), 0);
     const voulu = parMot.splice(0, mots).reduce((a, b) => a + b, 0);
     // Dix pour cent de marge : les plans s'écrivent au dixième de seconde.
-    if (fin - debut < voulu * 0.9) throw refus(`la réplique qui commence à ${debut} s manque de temps`);
+    if (fin - debut < voulu * 0.9) {
+      const secondes = new Intl.NumberFormat('fr', { maximumFractionDigits: 2 });
+      throw new DefautPrompt(
+        `la réplique qui commence à ${debut} s manque de temps`,
+        `à ${secondes.format(debut)} s, la réplique a ${secondes.format(fin - debut)} s pour être dite. Prévois ${secondes.format(Math.ceil(voulu * 10 - 1e-6) / 10)} s`,
+      );
+    }
   }
   return texte;
 }

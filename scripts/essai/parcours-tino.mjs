@@ -83,6 +83,10 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   // Une scène en préparation, puis un refus de contenu, puis le reste du film.
   const payer = async (name) => {
     await clic(name);
+    await page
+      .getByRole('dialog', { name: 'Confirmer le prix' })
+      .getByRole('checkbox', { name: /J’ai vérifié/ })
+      .check();
     await clic(/^Payer/);
   };
   faux.etapes = ['in_progress'];
