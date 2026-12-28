@@ -11,7 +11,7 @@ import { card, carteListe, fieldInline, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import Relecture from './Relecture.svelte';
 
-// Planches des personnages : en tête de Produire tant qu'il en manque, sous le film ensuite.
+// Planches des personnages : l’onglet Planches, et lui seul. L’étape Images ne les répète pas.
 let {
   chars,
   reuse,

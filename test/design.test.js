@@ -501,15 +501,14 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(detail).toMatch(/col-start-2/);
     expect(detail).toMatch(/row-start-1/);
     expect(detail).toMatch(/sticky/);
-    // Les fichiers ne s'intercalent pas entre la frise et la scène ; la miniature a son studio.
+    // L’alerte de copie ne s'intercale pas entre la frise et la scène ; la miniature a son studio.
     expect(read('src/components/miniatures/StudioFilm.svelte')).toContain('id="job-mini"');
     expect(read('src/components/produce/Deliverables.svelte')).not.toContain('miniatures/');
     expect(at('<SceneInspector')).toBeLessThan(body.indexOf('<Deliverables', at('<SceneInspector')));
   });
-  test('les planches prêtes passent sous le film, puis vivent dans Visuels dès l’étape Animation', () => {
+  test('les planches à faire passent avant le film ; prêtes, elles ne vivent que dans leur onglet', () => {
     expect(at('{#if !d1}<SheetList')).toBeLessThan(at('<LeFilm'));
-    expect(at('<details bind:open={sheetsOpen}')).toBeGreaterThan(at('<SceneInspector'));
-    expect(body).toContain("{#if d1 && chars.length && stage < stepOf('Vidéos')}");
+    expect(body.split('<SheetList')).toHaveLength(2);
   });
 });
 

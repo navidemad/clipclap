@@ -1,5 +1,5 @@
 export const downloadMediaLabel = 'Copier les images et vidéos';
-export const backupLabel = 'Sauvegarder le projet (.studio)';
+export const backupLabel = 'Sauvegarder le projet';
 
 export function copyFailure(reason: string) {
   const detail = reason.trim().replace(/\.+$/, '');

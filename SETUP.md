@@ -199,7 +199,7 @@ Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg ave
 
 ## Sauvegarder un film ou le transférer
 
-Une fois le MP4 créé, ouvre **Publication sur TikTok** et clique sur **Sauvegarder le projet (.studio)** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
+Ouvre ton film et clique sur **Sauvegarder le projet**, en haut, à côté de **Accéder au dossier**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
 
 Ouvre **Réglages**, puis **Sauvegarde**. Dans **Importer un film ou un scénario IA**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
 

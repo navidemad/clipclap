@@ -1,7 +1,9 @@
 <script lang="ts">
+import Archive from '@lucide/svelte/icons/archive';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Pencil from '@lucide/svelte/icons/pencil';
 import { barre } from '@/lib/barreEtape.svelte';
+import { backupLabel } from '@/lib/delivery';
 import { etapeOf, etapes, type Onglet } from '@/lib/filmSteps';
 import ARegler from './ARegler.svelte';
 import FilmSteps from './FilmSteps.svelte';
@@ -19,6 +21,9 @@ let {
   onrename,
   nomFixe,
   ondossier,
+  onsauver,
+  sauvegarde = false,
+  occupe = false,
   step,
   reached,
   counts,
@@ -37,6 +42,12 @@ let {
   /** Pourquoi le nom ne change plus */
   nomFixe?: string;
   ondossier?: () => void;
+  /** Crée le fichier `.studio` du film. */
+  onsauver?: () => void;
+  /** Une sauvegarde est en cours. */
+  sauvegarde?: boolean;
+  /** Une production tourne : la sauvegarde attend qu’elle finisse. */
+  occupe?: boolean;
   step?: number;
   counts?: Record<number, string>;
   reached?: number;
@@ -68,6 +79,9 @@ $effect(() => {
     {/if}
     {#if ondossier}
       <Button size="sm" class="shrink-0" aria-label="Accéder au dossier du film" title="Accéder au dossier du film" onclick={ondossier}><FolderOpen size={16} aria-hidden="true" />Accéder au dossier</Button>
+    {/if}
+    {#if onsauver}
+      <Button size="sm" class="shrink-0" loading={sauvegarde} disabled={occupe} title={occupe ? 'Attends la fin de la production pour sauvegarder.' : 'Crée un fichier .studio pour reprendre ce film sur un autre ordinateur'} onclick={onsauver}>{#if !sauvegarde}<Archive size={16} aria-hidden="true" />{/if}{backupLabel}</Button>
     {/if}
     {#if onaregler}<ARegler count={aRegler} onopen={onaregler} />{/if}
   </div>
