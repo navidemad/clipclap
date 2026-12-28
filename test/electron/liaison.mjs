@@ -502,6 +502,13 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
 
 test('le choix de deux images et de Claude vaut pour un seul lot et conserve la validation manuelle', async () => {
   const signal = join(donnees, 'liberer-duo');
+  // Un nouveau film attend des comptes reliés, donnés ici pour vérifiés sans joindre aucun service. Les écrire avant le lancement :
+  // la préparation contrôle les comptes dès l’ouverture et remplacerait cette liste par la sienne.
+  mkdirSync(join(donnees, 'duo'), { recursive: true });
+  writeFileSync(
+    join(donnees, 'duo', 'reglages.json'),
+    JSON.stringify({ settings: { writer: 'claude', moteurVideo: 'wan' }, comptes: { verifies: ['claude', 'gpt', 'wan'] } }),
+  );
   const { app, page } = await lancer({
     STUDIO_OUTILS: fauxOutils(),
     STUDIO_LIAISON: fauxHote(),
@@ -510,14 +517,6 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
   });
   try {
     page.setDefaultTimeout(12000);
-    // Un nouveau film attend des comptes reliés : ceux-ci sont donnés pour vérifiés, sans joindre aucun service.
-    await page.evaluate(() =>
-      window.studio.stockage.ecrire({
-        settings: { writer: 'claude', moteurVideo: 'wan' },
-        comptes: { verifies: ['claude', 'gpt', 'wan'] },
-      }),
-    );
-    await page.reload();
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
     await page.getByText('Importer ce scénario').click();

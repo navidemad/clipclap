@@ -11,6 +11,28 @@ const film = await readFile('test/fixtures/conforme.md', 'utf8');
 const allerEcran = (page, nom) =>
   page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
 
+/** Attend qu’une condition lue dans la page soit vraie. `page.waitForFunction` rend la main sur une condition async, même fausse. */
+async function attendre(page, condition) {
+  const fin = Date.now() + (process.env.CI ? 16000 : 7500);
+  while (!(await page.evaluate(condition))) {
+    assert.ok(Date.now() < fin, `Condition jamais remplie : ${condition}`);
+    await page.waitForTimeout(50);
+  }
+}
+
+/** Recharge la page comme au lancement suivant : l’app la laisse d’abord finir ses écritures, un rechargement seul les coupe. */
+async function relancer(page, app) {
+  const win = await app.browserWindow(page);
+  await win.evaluate(
+    (w) =>
+      new Promise((ok) => {
+        w.webContents.ipc.handleOnce('studio:fermeture:prete', () => ok());
+        w.webContents.send('studio:fermeture');
+      }),
+  );
+  await page.reload();
+}
+
 test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l’application', async (page) => {
   const script = (await readdir('.output/studio/assets')).find((file) => file.startsWith('asr.worker-'));
   assert.ok(script);
@@ -1702,7 +1724,7 @@ test('les anciens réglages retirés s’effacent au premier choix et le moteur 
   await page.getByText('Téléchargements/Travail', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Vidéos', exact: true }).click();
   await page.getByRole('button', { name: 'Happy Wan' }).click();
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.moteurVideo === 'wan');
+  await attendre(page, async () => (await window.studio.stockage.lire('settings')).settings?.moteurVideo === 'wan');
   const gardes = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
   assert.equal(gardes.folder, 'Travail');
   for (const cle of ['botRefs', 'continuity', 'botTimeout', 'imgTimeout']) assert.ok(!(cle in gardes), cle);
@@ -2101,7 +2123,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await studio.getByLabel('Moment à illustrer').fill('Léa tend la clé.');
   // Partir tout de suite, avant la fin du délai d’écriture : quitter la page garde le travail.
   await ouvrirProjets(page);
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const [id] = await window.studio.projets.cles('pkgs');
     return JSON.stringify(await window.studio.projets.lire('state', id)).includes('Léa tend la clé.');
   });
@@ -2244,7 +2266,7 @@ test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, a
     await choix.getByRole('button', { name: nom }).click();
     assert.match(await page.locator('[aria-labelledby=tWriters]').innerText(), new RegExp(`${nom} adapte la vidéo`));
   }
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings.writer === 'claude');
+  await attendre(page, async () => (await window.studio.stockage.lire('settings')).settings.writer === 'claude');
   const saved = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
   assert.ok(!('adaptationWriter' in saved));
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
@@ -2314,7 +2336,8 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
     { agent: 'codex-write', check: true, writing: { model: '' } },
     { agent: 'codex-write', check: true, writing: { model: 'b' } },
   ]);
-  await page.waitForFunction(
+  await attendre(
+    page,
     async () => (await window.studio.stockage.lire('settings')).settings.writingChoices['changeWriter:chatgpt']?.effort === 'medium',
   );
   await page.reload();
@@ -2374,7 +2397,7 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   assert.equal(await page.getByRole('switch').count(), 0);
   await page.getByRole('button', { name: 'Récupérer', exact: true }).click();
   await page.locator('#cTr').waitFor();
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('musiques')).musiques?.imports.length === 1);
+  await attendre(page, async () => (await window.studio.stockage.lire('musiques')).musiques?.imports.length === 1);
   assert.deepEqual(await page.evaluate(() => window.requests), [
     { agent: 'tiktok', url, essai: 0 },
     { agent: 'tiktok', url, essai: 1 },
@@ -2810,7 +2833,7 @@ test('avant de payer les vidéos, l’IA propose des répliques à la bonne long
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
 });
 
-test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
+test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads, app) => {
   const open = page.getByRole('button', { name: 'Studio de miniatures' });
   const studio = page.locator('#main');
   const braise = versions(page).getByRole('button', { name: /Braise/ });
@@ -2827,13 +2850,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
   await studio.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
   await studio.getByText('PNG · 1 080 × 1 920').waitFor();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-  // Recharger coupe la page sans attendre, au contraire d’une vraie fermeture : laisser l’enregistrement finir.
-  await page.waitForFunction(async () => {
-    const { lire } = window.studio.projets;
-    const [fond, travail] = await Promise.all([lire('media', '__atelier:fond'), lire('state', '__atelier')]);
-    return fond && travail && JSON.parse(travail).cover.style === 'ice';
-  });
-  await page.reload();
+  await relancer(page, app);
   await open.click();
   // Le brouillon et son image sont retrouvés : quitter la page puis l’app n’a rien perdu.
   await studio.getByText('PNG · 1 080 × 1 920').waitFor();
