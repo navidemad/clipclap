@@ -6,8 +6,9 @@ import AlertesFilm from '../src/components/produce/AlertesFilm.svelte';
 import Lot from '../src/components/produce/Lot.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import SceneAnimation from '../src/components/produce/SceneAnimation.svelte';
-import { activity } from '../src/lib/feedback.svelte';
+import { activity, toastState } from '../src/lib/feedback.svelte';
 import { stepOf } from '../src/lib/filmSteps';
+import { mp4Cree } from '../src/lib/finRendu.svelte';
 import { production } from '../src/lib/production.svelte';
 import { settings } from '../src/lib/settings.svelte';
 import { Verification } from '../src/lib/verification.svelte';
@@ -241,7 +242,7 @@ test('le film monté ouvre la publication, qui dit pourquoi une copie s’est ar
     const film = { jeton: 'j', relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' };
     suivre({ projet: production.pkg.id, film });
     await tick();
-    // La fin du rendu montre le film : passer à la publication reste un geste.
+    // Le MP4 existait avant que l’écran suive son rendu : passer à la publication reste un geste.
     expect(app.current()).toBe(stepOf('Export'));
     expect(app.reached()).toBe(stepOf('Publication sur TikTok'));
     target.querySelector('#nextStep').click();
@@ -262,6 +263,140 @@ test('le film monté ouvre la publication, qui dit pourquoi une copie s’est ar
     production.montageError = '';
     production.ready = {};
     production.state = { jobs: {} };
+  }
+});
+
+/** Un film entièrement reçu, avec un montage dont le test pousse les états. */
+async function suivreRendu(etat = {}) {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  production.state = { jobs: {}, imagesApproved: true };
+  production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const ancien = window.studio.montage;
+  const projet = production.pkg.id;
+  let informer;
+  const ecouter = (f) => {
+    informer = f;
+    return () => {};
+  };
+  window.studio.montage = { ecouter, etat: async () => ({ ...etat, projet }), gains: async () => [0] };
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  await vi.waitFor(() => expect(informer).toBeTruthy());
+  await tick();
+  return {
+    app,
+    target,
+    pousser: async (suite) => {
+      informer({ projet, ...suite });
+      await tick();
+    },
+    fin: async () => {
+      await unmount(app);
+      target.remove();
+      vi.restoreAllMocks();
+      window.studio.montage = ancien;
+      toastState.on = false;
+      toastState.text = '';
+      production.ready = {};
+      production.state = { jobs: {} };
+    },
+  };
+}
+const mp4 = (jeton) => ({ jeton, relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' });
+
+// Ouvrir la publication sans nouveau fichier laisserait croire que le rendu a réussi.
+test.each([
+  ['premier MP4', { etape: 'x' }, { film: mp4('un') }, true],
+  ['MP4 recréé', { etape: 'x', film: mp4('un') }, { film: mp4('deux') }, true],
+  ['rendu en cours', { etape: 'x' }, { etape: 'y' }, false],
+  ['arrêté sans message, ancien MP4', { etape: 'x', film: mp4('un') }, { film: mp4('un') }, false],
+  ['échec après l’écriture du fichier', { etape: 'x', film: mp4('un') }, { erreur: 'Disque plein.', film: mp4('deux') }, false],
+  ['film rouvert', undefined, { film: mp4('un') }, false],
+])('un MP4 vient d’être créé : %s', (_, avant, apres, attendu) => {
+  const projet = 'p';
+  expect(mp4Cree(avant && { projet, ...avant }, { projet, ...apres })).toBe(attendu);
+  expect(mp4Cree({ projet: 'autre', etape: 'x' }, { projet, ...apres })).toBe(false);
+});
+
+// Un MP4 tout juste créé n’attend plus que d’être publié : un écran de plus à franchir faisait chercher la suite.
+test('la fin d’un rendu suivi sur Export ouvre la publication, annoncée et sans rien envoyer', async () => {
+  const { app, target, pousser, fin } = await suivreRendu();
+  try {
+    app.goToStep(stepOf('Export'));
+    await pousser({ etape: 'Assemblage', progression: 40 });
+    expect(app.current()).toBe(stepOf('Export'));
+    await pousser({ film: mp4('un') });
+    expect(app.current()).toBe(stepOf('Publication sur TikTok'));
+    expect(toastState.text).toContain('Ton MP4 est prêt');
+    // Le clavier arrive sur le titre : sur « Envoyer vers mon téléphone », une touche Entrée enverrait le film.
+    await vi.waitFor(() => expect(document.activeElement.id).toBe('tPublication'));
+    // Revenir à l’export d’un film déjà exporté sert à le recréer : rien ne doit renvoyer à la publication.
+    app.goToStep(stepOf('Export'));
+    await pousser({ film: mp4('un') });
+    expect(app.current()).toBe(stepOf('Export'));
+    // Un nouveau MP4 repart, lui aussi, vers la publication.
+    await pousser({ etape: 'Assemblage', film: mp4('un') });
+    expect(app.current()).toBe(stepOf('Export'));
+    await pousser({ film: mp4('deux') });
+    expect(app.current()).toBe(stepOf('Publication sur TikTok'));
+    expect(target.querySelectorAll('figure video')).toHaveLength(1);
+  } finally {
+    await fin();
+  }
+});
+
+test('un film exporté plus tôt s’ouvre sur Export et y reste', async () => {
+  const { app, fin } = await suivreRendu({ film: mp4('un') });
+  try {
+    await vi.waitFor(() => expect(app.reached()).toBe(stepOf('Publication sur TikTok')));
+    expect(app.current()).toBe(stepOf('Export'));
+    expect(toastState.text).toBe('');
+  } finally {
+    await fin();
+  }
+});
+
+test('un rendu raté ou arrêté reste sur Export avec sa cause, même si un ancien MP4 existe', async () => {
+  const { app, target, pousser, fin } = await suivreRendu({ film: mp4('un') });
+  try {
+    app.goToStep(stepOf('Export'));
+    await pousser({ etape: 'Assemblage', film: mp4('un') });
+    await pousser({ erreur: 'FFmpeg s’est arrêté.', film: mp4('un') });
+    expect(app.current()).toBe(stepOf('Export'));
+    expect(target.textContent).toContain('FFmpeg s’est arrêté.');
+  } finally {
+    await fin();
+  }
+});
+
+test.each([
+  ['au montage', (app) => app.goToStep(stepOf('Montage')), stepOf('Montage')],
+  ['aux vidéos', (app) => app.goToStep(stepOf('Vidéos')), stepOf('Vidéos')],
+  [
+    'dans la miniature',
+    async (app, target, pousser) => {
+      await pousser({ etape: 'Assemblage', film: mp4('un') });
+      app.goToStep(stepOf('Publication sur TikTok'));
+      await tick();
+      [...target.querySelectorAll('button')].find((b) => /Créer une miniature|Modifier la miniature/.test(b.textContent)).click();
+    },
+    stepOf('Miniature'),
+  ],
+])('un créateur occupé %s n’est pas déplacé quand le MP4 arrive', async (_, partir, ici) => {
+  const { app, target, pousser, fin } = await suivreRendu({ film: mp4('un') });
+  try {
+    app.goToStep(stepOf('Export'));
+    await pousser({ etape: 'Assemblage', film: mp4('un') });
+    await partir(app, target, pousser);
+    await tick();
+    await pousser({ film: mp4('deux') });
+    expect(app.current()).toBe(ici);
+    expect(toastState.text).toBe('');
+  } finally {
+    await fin();
   }
 });
 
@@ -311,12 +446,12 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     const files = target.querySelector('[aria-labelledby="tFiles"]');
     expect([...target.querySelectorAll('[role=status]')].filter((el) => el.textContent.includes('Copie à terminer'))).toHaveLength(1);
     expect(head.querySelector('a[href="#tFiles"]').textContent).toContain('Voir les fichiers');
-    expect(head.textContent).not.toContain('Choisir un dossier');
+    expect(head.textContent).not.toContain('Changer le dossier');
     const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
     production.ready['scene:1'] = true;
     await tick();
     const inFiles = [...files.querySelectorAll('button')];
-    inFiles.find((b) => b.textContent.includes('Choisir un dossier')).click();
+    inFiles.find((b) => b.textContent.includes('Changer le dossier des films')).click();
     expect(choose).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
     const buttons = [...top.querySelectorAll('button')];
@@ -611,7 +746,7 @@ test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers
     // Le lien de l’en-tête doit mener à un encart présent, avec de quoi terminer la copie.
     expect(target.querySelector('a[href="#tFiles"]')).toBeTruthy();
     const fichiers = target.querySelector('[aria-labelledby="tFiles"]');
-    expect(fichiers.textContent).toMatch(/Choisir un dossier de destination.*Copier les images et vidéos/s);
+    expect(fichiers.textContent).toMatch(/Changer le dossier des films.*Copier les images et vidéos/s);
     production.state.copyMissing = false;
     await tick();
     expect(target.querySelector('#tFiles')).toBeNull();

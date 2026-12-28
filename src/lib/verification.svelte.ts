@@ -1,6 +1,15 @@
 import { etatCompte } from './accounts';
-import type { Reste } from './controles';
+import {
+  type Proposition,
+  parUrgence,
+  propositionCalage,
+  propositionImage,
+  propositionsVideos,
+  type Reste,
+  scenesDecalees,
+} from './controles';
 import { corrigerPrompt } from './correction';
+import { repliques } from './parse';
 import { preparation } from './preparation.svelte';
 import { production } from './production.svelte';
 import type { Reviewed } from './quality';
@@ -100,6 +109,38 @@ export class Verification {
   get attendues() {
     if (!this.etape) return [];
     return ETAPES.slice(ETAPES.indexOf(this.etape)).flatMap((e) => (this.passe[e] ?? []).filter((url) => this.manque(e).includes(url)));
+  }
+  /** Scènes dont les sous-titres s’écartent de la voix, avec les temps proposés. Un écart gardé tel quel n’y est plus. */
+  get calages() {
+    const { avis } = production.state;
+    return scenesDecalees(
+      production.timeline
+        .filter((s) => repliques(s.vid).length)
+        .flatMap(({ n }) => {
+          if (estGardee(avis, `calage:${n}`, production.urls[`video:${n}`])) return [];
+          const temps = production.calagePropose(n);
+          return temps ? [{ n, ...temps }] : [];
+        }),
+    );
+  }
+  /**
+   * Problèmes qui attendent une réponse du créateur. `auto` : au montage, une vidéo encore à contrôler attend, pour ne pas montrer
+   * une proposition qui changerait. Sinon, tout ce qui est déjà signalé.
+   */
+  propositions(auto = true): Proposition[] {
+    const clips = this.clips();
+    // L’analyse locale répond avant l’IA.
+    const patience = auto && (this.attendue || clips.some((c) => c.url && !c.report));
+    const attendues = new Set(auto ? this.attendues : []);
+    // Une vidéo gênante passe avant une image, contrôlée plus tôt : les images attendent la fin, sinon elles occuperaient les trois premières places.
+    const images = patience || (auto && this.etape) ? [] : production.jobs.filter((j) => j.kind === 'image' && j.group !== 'char');
+    return parUrgence(
+      [
+        ...propositionsVideos(patience ? [] : clips.filter((c) => !c.url || !attendues.has(c.url))),
+        ...images.map((j) => propositionImage(j, production.avisDe(j))),
+        production.pkg && this.etape !== 'dialogues' ? propositionCalage(this.calages) : undefined,
+      ].filter((p) => !!p),
+    );
   }
   private get deconnectes() {
     const sites = new Set(ETAPES.filter((e) => this.manque(e).length).map(compteDe));

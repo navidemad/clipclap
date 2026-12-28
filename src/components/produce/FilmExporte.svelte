@@ -30,7 +30,7 @@ function basculer() {
         onloadedmetadata={(e) => { duree = e.currentTarget.duration; }} ontimeupdate={(e) => { temps = e.currentTarget.currentTime; }}></video>
       <BoutonLecture {playing} onclick={basculer} />
     </PhonePreview>
-    {#if illisible}<p role="alert" class="text-sm text-danger">Film illisible ou déplacé. Clique sur « Recréer le MP4 ».</p>{/if}
+    {#if illisible}<p role="alert" class="text-sm text-danger">Film illisible ou déplacé. Clique sur « Recréer le MP4 » dans l’onglet Export.</p>{/if}
     <div class="flex items-center gap-3 text-xs text-fg-muted tabular-nums">
       <input type="range" class="min-w-0 flex-1 accent-link" aria-label="Instant du film" aria-valuetext="{horloge(temps)} sur {horloge(duree)}" min="0" max={duree || 1} step="0.1" value={temps}
         oninput={(e) => { if (video) video.currentTime = temps = e.currentTarget.valueAsNumber; }} />

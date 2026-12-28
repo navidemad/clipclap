@@ -17,7 +17,17 @@ import Notice from '../ui/Notice.svelte';
 import EnvoiTelephone from './EnvoiTelephone.svelte';
 
 // Ce qu’il reste à régler et à coller dans TikTok, puis l’envoi au téléphone à droite. ClipClap ne publie rien.
-let { onminiature, children }: { onminiature?: () => void /** Sous les réglages : les fichiers du film */; children?: Snippet } = $props();
+let {
+  onminiature,
+  film,
+  children,
+}: {
+  onminiature?: () => void;
+  /** À gauche : le MP4 à regarder */
+  film?: Snippet;
+  /** Sous les réglages : les fichiers du film */
+  children?: Snippet;
+} = $props();
 const projet = $derived(production.pkg?.id);
 const miniature = $derived(production.ready.mini ? production.urls.mini : undefined);
 const publication = $derived(production.state.publication);
@@ -82,7 +92,8 @@ async function copier() {
 }
 </script>
 
-<div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-etroit)] items-start gap-cartes">
+<div class="grid items-start gap-cartes {film ? 'grid-cols-[var(--lecteur)_minmax(0,1fr)_var(--panneau-etroit)]' : 'grid-cols-[minmax(0,1fr)_var(--panneau-etroit)]'}">
+  {#if film}<div class="sticky top-sous-bandeau">{@render film()}</div>{/if}
   <div class="grid min-w-0 grid-cols-2 items-start gap-cartes">
     <section aria-labelledby="tPublier" class="{card} grid gap-bloc">
       <h3 id="tPublier" class="text-lg font-semibold">Description et hashtags</h3>

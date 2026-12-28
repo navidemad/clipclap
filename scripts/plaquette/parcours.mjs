@@ -260,6 +260,7 @@ export async function parcours(page, photo) {
   await clic('Garder l’image actuelle');
   assert.ok(await prises.evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
+  if (await bouton('Régler les sous-titres').isVisible()) await bouton('Régler les sous-titres').click();
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
   await clic('Modifier les sous-titres et la coupe');
