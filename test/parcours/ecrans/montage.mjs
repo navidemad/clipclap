@@ -229,10 +229,8 @@ test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien
   assert.equal(await liste.locator('h3 button[aria-expanded=true]').count(), 1);
   assert.ok((await liste.getByRole('listitem').count()) > 3);
   // Les images d’essai sont horizontales : l’app le mesure elle-même, sans l’avis de l’IA.
-  await liste
-    .getByRole('button', { name: /^Image de départ/ })
-    .first()
-    .click();
+  // La scène 1 est à l’écran : la ligne de son image est déjà ouverte.
+  await liste.getByRole('button', { name: /^Image de départ, scène 1/, expanded: true }).waitFor();
   await liste
     .getByText(/Image verticale 9:16/)
     .first()
