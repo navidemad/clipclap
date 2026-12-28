@@ -76,7 +76,7 @@ sur le titre du test. Par exemple pour le Kit :
 ```bash
 bun run build
 bun run --cwd=desktop build
-node --test --test-name-pattern='essayer les personnages du Kit' test/parcours/import.mjs
+node --test --test-name-pattern='essayer les personnages du Kit' test/parcours/ecrans/kit.mjs
 ```
 
 Vérifie qu’au moins un scénario a été exécuté. Les tests tournent en arrière-plan et les parcours gardent

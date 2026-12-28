@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { nouveauProjet, ouvrirProjets } from '../../electron/lancement.mjs';
+import { testStudio as test } from '../app.mjs';
+import { allerEcran, attendre } from '../commun.mjs';
+
+test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire', async (page) => {
+  await page.evaluate(() => {
+    window.simuler = (_q, reply) => {
+      window.reply = reply;
+      reply({ started: true, stream: true });
+      reply({ part: 'Un quai désert.\n'.repeat(30) });
+    };
+  });
+  await page.getByText('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Au bord de la mer');
+  await allerEcran(page, 'Demande');
+  await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
+  const preview = page.getByRole('region', { name: 'Réponse en cours de ChatGPT' });
+  const follows = () => preview.evaluate((el) => el.scrollTop > 0 && el.scrollHeight - el.clientHeight - el.scrollTop < 2);
+  assert.ok(await follows());
+  await page.evaluate(() => window.reply({ part: 'Le bateau approche.\n' }));
+  assert.ok(await follows());
+  await preview.evaluate((el) => (el.scrollTop = 0));
+  await page.evaluate(() => window.reply({ part: 'La sirène retentit.' }));
+  assert.equal(await preview.evaluate((el) => el.scrollTop), 0);
+  await page.evaluate(() => window.reply({ done: true }));
+  await page.getByText('La proposition de ChatGPT').waitFor();
+  // La proposition s’affiche avant son enregistrement ; l’aperçu ne part qu’une fois celui-ci fini.
+  await preview.waitFor({ state: 'detached' });
+  assert.match(await page.locator('#turns').innerText(), /Le bateau approche\.\s*La sirène retentit\./);
+});
+
+test('traduire et exporter les répliques sans devoir produire un film ni écraser la source', async (page, downloads) => {
+  await page.getByText('Partir d’une transcription').click();
+  await page.evaluate(() => {
+    let incomplete = true;
+    window.simuler = (_, reply) => {
+      reply({ started: true, stream: true });
+      reply({ part: incomplete ? '["Salut !"]' : '["Salut !","Au revoir !"]' });
+      incomplete = false;
+      reply({ done: true });
+    };
+  });
+  await page.locator('input[accept=".srt,.vtt"]').setInputFiles({
+    name: 'source.srt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('1\n00:00:01,250 --> 00:00:03,000\nHi!\n\n2\n00:00:06,000 --> 00:00:08,000\nBye!'),
+  });
+  await page.getByRole('button', { name: 'Traduire', exact: true }).click();
+  await page.getByRole('button', { name: 'Traduire en français' }).click();
+  const error = page.getByText(/Traduction incomplète/).first();
+  await error.waitFor();
+  await page.getByRole('button', { name: 'Traduire en français' }).click();
+  const french = page.getByRole('group', { name: 'Traduction française' });
+  await french.waitFor();
+  assert.equal(await error.isVisible(), false);
+  const use = page.getByLabel('Utiliser le français pour la prochaine adaptation');
+  await use.check();
+  await nouveauProjet(page);
+  await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: 'Voir la traduction' }).click();
+  await french.waitFor();
+  assert.ok(await use.isChecked());
+  await french.getByText('SRT', { exact: true }).click();
+  await page
+    .getByText(/Traduction.srt enregistré/)
+    .first()
+    .waitFor();
+  assert.match(await readFile(resolve(downloads, 'Traduction.srt'), 'utf8'), /00:00:06,000 --> 00:00:08,000\nAu revoir !/);
+  assert.equal(await page.locator('#cTr').inputValue(), 'Hi!\nBye!');
+  await page.locator('#cTr').fill('Hello');
+  await french.waitFor({ state: 'detached' });
+  assert.equal(await page.getByText('VTT', { exact: true }).count(), 0);
+});
+
+test('la modification amène le clavier à la dernière réponse et laisse la validation au créateur', async (page) => {
+  await page.evaluate(() => {
+    window.envois = 0;
+    window.simuler = (_, reply) => {
+      const phrase = ++window.envois === 1 ? 'Ils reviennent plus.' : 'Ils ne reviennent plus.';
+      reply({ started: true, stream: true });
+      reply({
+        part:
+          Array.from({ length: 60 }, (_, i) => 'Plan ' + i + ' sur le quai.').join('\n\n') +
+          '\n\n## Répliques\n**Scène 1**\nTino : ' +
+          phrase,
+      });
+      reply({ done: true });
+    };
+  });
+  await page.getByText('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Au bord de la mer');
+  await allerEcran(page, 'Demande');
+  await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
+  await page.locator('#cAsk').fill('Lève l’ambiguïté.');
+  await page.getByRole('button', { name: 'Envoyer la modification' }).press('Enter');
+  const cible = page.locator('#derniereReponse');
+  await cible.waitFor();
+  await attendre(page, () => document.activeElement.id === 'derniereReponse');
+  const y = (await cible.boundingBox()).y;
+  assert.ok(y > 0 && y < (await page.evaluate(() => innerHeight)) / 2);
+  assert.equal((await page.locator('#turns mark').innerText()).trim(), 'ne');
+  await page.getByText('Lire la proposition complète et les échanges').click();
+  await page.getByRole('button', { name: 'Aller à la dernière réponse' }).click();
+  await cible.waitFor();
+  assert.ok(await page.locator('#writeFilm').isEnabled());
+  assert.equal(await page.evaluate(() => window.envois), 2);
+});
