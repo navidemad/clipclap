@@ -46,7 +46,7 @@ const onexport = () => onstep(stepOf('Export'));
 {#if onglet === montage}
   <MontageView {onexport} {shots} bind:selected verification={review.verification} {aRevoir}>
     {#snippet verifier(onmoment)}
-      {#key id}<Verifications {...review} {onretry} {onscene} {onmoment} onouvrir={(n) => (selected = n)} scene={aRevoir} />{/key}
+      {#key id}<Verifications {...review} {onretry} {onscene} {onmoment} onouvrir={(n) => (selected = n)} scene={aRevoir} affichee={selected} />{/key}
       <!-- Le montage n’a pas d’en-tête d’étape. Le prix d’une vidéo à refaire se confirme ici. -->
       <ConfirmationMagi />
     {/snippet}

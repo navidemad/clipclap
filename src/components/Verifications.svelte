@@ -27,6 +27,7 @@ let {
   onretry,
   auto = true,
   scene,
+  affichee,
 }: {
   clips: Reviewed[];
   verification: Verification;
@@ -41,6 +42,8 @@ let {
   auto?: boolean;
   /** Scène choisie à l’export pour être revue ici. */
   scene?: number;
+  /** Scène montrée par le lecteur : à l’arrivée, sa ligne est ouverte. */
+  affichee?: number;
 } = $props();
 const id = $props.id();
 const calages = $derived(verification.calages);
@@ -54,11 +57,18 @@ const propositions = $derived.by(() => {
   for (const { cle } of trouvees) if (!rangs.has(cle)) rangs.set(cle, rangs.size);
   return trouvees.toSorted((a, b) => (rangs.get(a.cle) ?? 0) - (rangs.get(b.cle) ?? 0));
 });
-// Arrivé de l’export sur une scène précise, le créateur doit voir sa carte. Sinon, la première est déjà ouverte.
+// Arrivé de l’export sur une scène précise, le créateur doit voir sa carte. Sinon, celle que montre le lecteur est
+// déjà ouverte, ou la première. La lecture qui passe à la scène suivante ne change pas la ligne : on lirait en courant.
+const arrivee = untrack(() => scene ?? affichee);
 let choisie = $state(untrack(() => propositions.find((p) => scene !== undefined && p.n === scene)?.cle));
 // Tout replier est un choix. Une ligne réglée laisse sa place à la suivante.
 let repliee = $state(false);
-const ouverte = $derived(repliee ? undefined : (propositions.find((p) => p.cle === choisie) ?? propositions[0])?.cle);
+const ouverte = $derived(
+  repliee
+    ? undefined
+    : (propositions.find((p) => p.cle === choisie) ?? propositions.find((p) => arrivee !== undefined && p.n === arrivee) ?? propositions[0])
+        ?.cle,
+);
 function basculer({ cle, n }: (typeof propositions)[number]) {
   repliee = cle === ouverte;
   choisie = cle;
