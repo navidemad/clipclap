@@ -19,7 +19,7 @@ Avec mise, lance `mise install bun` puis `mise exec -- bun --version` pour la v�
 Pendant les retouches du bureau, `bun run check:desktop` vérifie rapidement les deux projets TypeScript avec Bun.
 La suite complète conserve `tsc`, `svelte-check` et Vitest avec le DOM simulé. Lance les tests avec `bun run test`.
 
-À la racine, `bun install` installe l’interface et le workspace `desktop/`. Sur Mac Apple Silicon, `bun run app` prépare les outils en local dans `.output/outils-dev` et ouvre le profil de développement. Au premier lancement sans cache, prévois Python 3, les outils de développement Apple, nasm, pkg-config et une connexion. `STUDIO_OUTILS` permet de fournir un dossier déjà assemblé. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
+À la racine, `bun install` installe l’interface et le workspace `desktop/`. Sur Mac Apple Silicon, `bun run app` prépare les outils en local dans `.output/outils-dev` et ouvre le profil de développement. Au premier lancement sans cache, prévois Python 3, les outils de développement Apple, nasm, pkg-config et une connexion. `STUDIO_OUTILS` permet de fournir un dossier déjà assemblé. `bun run app:dev` ouvre la même app et affiche les retouches de `src/` en direct. Pour travailler sur une page sans la coquille, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
 
 Avant de pousser, lance `bun run ci` dans ton worktree. Une seule construction alimente les tests Electron
 et trois groupes de parcours en parallèle. En cas d’échec, consulte `test-results/`.
