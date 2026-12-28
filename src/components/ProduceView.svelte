@@ -3,7 +3,7 @@ import { clipReview } from '@/lib/clipReview.svelte';
 import { allerEnTete, allerScene } from '@/lib/enTete';
 import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
-import { publierALaFin } from '@/lib/finRendu.svelte';
+import { arriveeFilm, publierALaFin } from '@/lib/finRendu.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
 import { renderStatus } from '@/lib/renderStatus.svelte';
@@ -106,16 +106,7 @@ const output = stepOf('Export');
 const publication = stepOf('Publication sur TikTok');
 // La publication s’ouvre dès qu’un MP4 existe, même si le suivant se prépare ou a échoué.
 export const reached = () => (stage !== montage ? stage : rendu?.film ? publication : output);
-const enRendu = $derived(!!rendu?.etape || !!production.progress.montage);
-// Un rendu vu ici garde l’export comme arrivée : sa fin ne déplace pas un créateur parti ailleurs (`publierALaFin` s’en charge).
-let suivi = $state(false);
-$effect(() => {
-  if (enRendu) suivi = true;
-});
-// Onglet où le travail en est : l’export pendant un rendu, la publication d’un film déjà créé, sinon l’étape de production.
-const arrivee = $derived(
-  stage !== montage ? stage : enRendu ? output : rendu?.film && !suivi ? publication : rendu?.film || rendu?.erreur ? output : stage,
-);
+const arrivee = $derived.by(arriveeFilm(() => stage, statusOfFilm));
 const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 export const travail = () => etapeAtteinte(arrivee, mp4);
 let selected = $derived(arrivee);
