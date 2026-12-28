@@ -4,9 +4,19 @@ import { ouvrirImport, ouvrirProjets } from '../electron/lancement.mjs';
 
 export const film = await readFile('test/fixtures/conforme.md', 'utf8');
 
-/** Ouvre directement un écran de la création, comme un clic dans la suite d’écrans sous le titre. */
-export const allerEcran = (page, nom) =>
-  page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
+/** Ouvre directement un écran de la création, par la troisième ligne du bandeau. Depuis la source, l’étape Histoire s’ouvre d’abord. */
+export async function allerEcran(page, nom) {
+  const etapes = page.getByRole('list', { name: 'Étapes du film' });
+  if (nom === 'Source') return etapes.getByRole('button', { name: /1 Source/ }).click();
+  const histoire = etapes.getByRole('button', { name: /2 Histoire/ });
+  const parties = page.getByRole('navigation', { name: 'Onglets : Histoire' });
+  await histoire.or(parties).first().waitFor();
+  if (!(await parties.count())) await histoire.click();
+  // L’étape s’ouvre sur Personnages : c’est peut-être déjà l’écran demandé.
+  const partie = parties.locator('> *').filter({ hasText: nom });
+  await partie.waitFor();
+  if ((await partie.getAttribute('aria-current')) !== 'step') await partie.click();
+}
 
 /** Attend qu’une condition lue dans la page soit vraie. `page.waitForFunction` rend la main sur une condition async, même fausse. */
 export async function attendre(page, condition) {
@@ -66,6 +76,6 @@ export async function seedImages(page) {
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   // L’ancien écran reste cliquable pendant la relecture du film, qui choisit ensuite l’onglet. Sur une machine lente,
-  // un clic donné avant serait annulé : attendre que l’étape Visuels compte les six images ajoutées, miniature comprise.
-  await page.getByRole('list', { name: 'Étapes du film' }).getByText('6/6', { exact: true }).waitFor();
+  // un clic donné avant serait annulé : attendre que l’onglet Images compte les trois scènes ajoutées.
+  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByText('3/3', { exact: true }).waitFor();
 }

@@ -4,7 +4,7 @@ import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import Eye from '@lucide/svelte/icons/eye';
 import { filmARevoir } from '@/lib/aRevoir';
 import { nomScenes } from '@/lib/controles';
-import { stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
+import { stepOf, stepTitles } from '@/lib/filmSteps';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
 import type { Reviewed } from '@/lib/quality';
@@ -46,11 +46,11 @@ function recreer() {
 }
 </script>
 
-<section class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(240px,calc((100dvh-470px)*9/16),440px)]" aria-label="Publication du film">
-  <StepHead id="tPublication" path={stepPath(etape)} title={stepTitles[etape]} sub="Regarde ton film, prépare le texte et la musique, puis envoie-le vers ton téléphone. ClipClap ne publie rien à ta place.">
-    <Button onclick={onexport}><ArrowLeft size={16} aria-hidden="true" />Retour à l’export</Button>
+<section class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(240px,calc((100dvh-432px)*9/16),440px)]" aria-label="Publication du film">
+  <StepHead id="tPublication" title={stepTitles[etape]} sub="Regarde ton film, prépare le texte et la musique, puis envoie-le vers ton téléphone. ClipClap ne publie rien à ta place.">
+    <Button size="sm" onclick={onexport}><ArrowLeft size={16} aria-hidden="true" />Retour à l’export</Button>
     {#if !enCours}
-      <Button disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={recreer}><Clapperboard size={16} aria-hidden="true" />Recréer le MP4</Button>
+      <Button size="sm" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={recreer}><Clapperboard size={16} aria-hidden="true" />Recréer le MP4</Button>
     {/if}
   </StepHead>
   <MontagePanel {rendu} d3 />

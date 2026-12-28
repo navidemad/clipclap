@@ -249,8 +249,8 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
     await click('C’est le dernier épisode');
     // Ni le ton ni la fin ne remettent la durée en automatique.
     expect(draft.d.options).toEqual(['longue', 'humour', 'finale']);
-    await click('Retour');
-    await click('Retour');
+    // Le bandeau ramène à un écran précédent (`goToStep`), comme le ferait sa troisième ligne.
+    await app.goToStep('camera');
     await click('Continuer');
     await click('Continuer');
     await click('Continuer');
@@ -537,7 +537,7 @@ test('un clic garde la durée conseillée et passe à la suite, sauf si le créa
   const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
   try {
     await tick();
-    button('Garder le conseil et continuer').click();
+    button('Garder le conseil').click();
     await tick();
     expect(draft.d.options).toEqual(['longue']);
     expect(draft.d.ecran).toBe('ton');

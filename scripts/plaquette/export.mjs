@@ -93,14 +93,9 @@ async function capturer() {
       );
     if (['A03', 'A04'].includes(id)) assert.equal(await page.getByRole('img', { name: /^Image clé/ }).count(), 6, id);
     if (id === 'I04' || id === 'P01') {
-      const bars = page.getByRole('progressbar');
-      assert.equal(await bars.count(), 4, id);
-      for (const bar of await bars.all()) {
-        const now = await bar.getAttribute('aria-valuenow');
-        const max = await bar.getAttribute('aria-valuemax');
-        assert.ok(now !== null && Number(max) > 0 && Number(now) <= Number(max));
-        assert.equal(await bar.getAttribute('aria-valuetext'), now + ' sur ' + max);
-      }
+      // Les compteurs ne sont que dans le bandeau : un par onglet de Visuels, et celui d’Animation sur son étape.
+      const compteurs = await page.getByRole('navigation', { name: 'Onglets : Visuels' }).innerText();
+      assert.equal(compteurs.match(/\d+\/\d+/g)?.length, 3, id);
     }
     if (['A03', 'A04', 'D04'].includes(id)) {
       const edits = page.getByRole('button', { name: /^Modifier · / });

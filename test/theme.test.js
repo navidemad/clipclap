@@ -41,6 +41,10 @@ const ratio = (a, b) => {
 const pairs = [
   ...['fg', 'fg-muted', 'fg-subtle'].flatMap((fg) => ['app', 'sunk', 'input', 'surface', 'card', 'raised'].map((bg) => [fg, bg])),
   ...['link', 'success', 'info', 'warning', 'danger'].flatMap((fg) => ['app', 'card', 'raised'].map((bg) => [fg, bg])),
+  // Les trois lignes du bandeau : des textes et des états sur chacune
+  ...['fg', 'fg-muted', 'fg-subtle', 'success', 'warning'].map((fg) => [fg, 'partie']),
+  ['danger', 'sunk'],
+  ['fg', 'success-strong'],
   ['on-accent', 'accent'],
   ['on-accent', 'link'],
   ['on-accent', 'spark'],

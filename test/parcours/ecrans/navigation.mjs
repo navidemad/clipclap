@@ -32,14 +32,14 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   await page.getByRole('button', { name: /^Retour aux / }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-  // L’histoire est une page : le bandeau la montre comme étape ouverte, et tout s’y lit sans onglet.
+  // L’histoire est une page : le bandeau la montre comme étape ouverte, et tout s’y lit sans autre onglet.
   await steps.getByRole('button', { name: /Histoire/ }).click();
-  const histoire = page.getByRole('region', { name: 'Histoire', exact: true });
+  const histoire = page.getByRole('region', { name: 'Ton histoire, scène par scène' });
   await histoire.waitFor();
   assert.equal(await modal.count(), 0);
   assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Histoire/);
-  assert.equal(await page.getByRole('navigation', { name: /Onglets/ }).count(), 0);
+  assert.equal(await page.getByRole('navigation', { name: 'Onglets : Histoire' }).getByRole('button').count(), 0);
   assert.equal(await histoire.getByRole('list', { name: 'Scènes de l’histoire' }).getByRole('article').count(), 3);
   assert.match(await histoire.innerText(), /Maëlle/);
   // Choisir un personnage ne laisse que ce qu’il dit, « Tout le monde » rend le film.
@@ -51,7 +51,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   for (const texte of await dites.allInnerTexts()) assert.match(texte, /^\s*Maëlle/);
   await quiParle.getByRole('button', { name: /^Tout le monde/ }).click();
   assert.equal(await dites.count(), toutes);
-  await histoire.getByRole('button', { name: /^Retour aux / }).click();
+  await page.getByRole('button', { name: /^Retour aux / }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   assert.equal(await page.locator('nav [data-film]').count(), 2);
 });
@@ -180,9 +180,10 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   assert.match(await header.locator('h1').innerText(), /La Robe Volée/);
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
-  const titre = await header.locator('h1').boundingBox();
-  const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
-  assert.ok(Math.abs(etapes.y - titre.y) < titre.height, 'les étapes restent sur la ligne du titre');
+  // Trois niveaux, un par ligne : le film, ses étapes, les parties de l’étape ouverte.
+  const lignes = [header.locator('h1'), header.getByRole('list', { name: 'Étapes du film' }), header.getByRole('navigation')];
+  const boites = await Promise.all(lignes.map((ligne) => ligne.boundingBox()));
+  for (const i of [1, 2]) assert.ok(boites[i].y >= boites[i - 1].y + boites[i - 1].height, `la ligne ${i + 1} est sous la précédente`);
   const projets = await ouvrirProjets(page);
   assert.ok((await projets.boundingBox()).x >= 96, 'les projets restent accessibles sans masquer le rail');
   // La barre montre la page ouverte : le titre reste pour un lecteur d’écran, sans bandeau à l’écran.

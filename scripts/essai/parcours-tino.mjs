@@ -1,5 +1,7 @@
 // Ordre de la visite. Chaque vue garde sa référence, pour comparer deux visites. Rien ici ne demande un agent IA.
 
+import { allerEcran } from '../../test/parcours/commun.mjs';
+
 // La première lettre d’une référence dit son groupe.
 export const groupes = [
   { codes: 'N', nom: 'Nouveau projet', question: 'Par où commencer, avec ou sans compte relié ?' },
@@ -216,23 +218,22 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Projets/);
   await clic('Nouveau projet');
 
-  const ecran = (nom) => page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
   await clic('Partir d’une transcription');
   await page.locator('#cTr').fill('T’es viré, Tino ! Tu répares trop bien, mes clients ne reviennent plus !');
   await photo('N05', 'Transcription', 'create/EtapeSource');
-  await ecran('Personnages');
+  await allerEcran(page, 'Personnages');
   await page.locator('[aria-label="Styles de personnages"] button').first().click();
   await photo('N06', 'Choix du personnage', 'CharacterLibrary');
   await fenetre('Voir le style', 'N07', 'Planche de référence', 'CharacterLibrary');
   await fenetre('Décrire mon style', 'N08', 'Description libre', 'create/DecrirePersonnage');
-  await ecran('Ambiance');
+  await allerEcran(page, 'Ambiance');
   await photo('N09', 'Ambiance', 'create/ChoixAmbiance');
-  await ecran('Caméra');
+  await allerEcran(page, 'Caméra');
   await photo('N15', 'Caméra', 'create/ChoixCamera');
-  await ecran('Durée');
+  await allerEcran(page, 'Durée');
   await photo('N10', 'Durée', 'create/ChoixDuree');
-  await ecran('Ton');
+  await allerEcran(page, 'Ton');
   await photo('N16', 'Ton et fin', 'create/ChoixTon');
-  await ecran('Demande');
+  await allerEcran(page, 'Demande');
   await photo('N14', 'Vérifier la demande', 'create/EtapeDemande');
 }

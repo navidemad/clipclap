@@ -27,6 +27,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `card` | `#15121F` | cartes |
 | `card-hover` | `#1F1B2E` | carte survolée, choix courant |
 | `raised` | `#1B1728` | dialogues, panneaux au-dessus de la page |
+| `partie` | `#282340` | troisième ligne du bandeau et étape ouverte |
 | `border-subtle` | `blanc à 8 %` | contour des cartes |
 | `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires |
 | `border-field` | `#756D90` | contour des champs, contraste de 3:1 au minimum |
@@ -43,6 +44,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `disabled-fg` | `#837E99` | texte inactif |
 | `success` | `#22C55E` | prêt, enregistré |
 | `success-soft` | `#123528` | fond prêt |
+| `success-strong` | `#15803D` | fond du numéro d’une étape terminée, sous un texte clair |
 | `info` | `#38BDF8` | en cours : étiquette et bloc d’avancement |
 | `info-soft` | `#0F2A3D` | fond du bloc d’avancement |
 | `warning` | `#FFB547` | à surveiller, à vérifier, à récupérer |
@@ -171,7 +173,6 @@ Décris chaque motif dans la fiche de son écran. Les fiches regroupent aussi le
 - **Sélecteur segmenté** — Le journal de Debug utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-raised text-fg` (`aria-current` ou
   `aria-pressed`).
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
-- **Compteur d'avancement** : catégories présentes uniquement, sur une ligne de texte (« Vidéos 1/3 »), avec une coche quand tout est prêt. Chaque compteur garde `role="progressbar"` pour un lecteur d’écran. Pas de barres : elles tiraient l’œil loin des images.
 - **Alerte** : `<Notice tone="danger">` (annoncée avec `role="alert"`), pour ce qui empêche de continuer ; dit quoi faire.
   `tone="warning"` pour ce qui demande un regard sans bloquer (« À vérifier », « Scénario incomplet »).
 - **États partagés** : `src/lib/states.ts` (`STATES`, `stateOf`) donne symbole, mot et classes ; ne pas les redéfinir.

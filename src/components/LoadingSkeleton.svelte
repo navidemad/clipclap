@@ -11,10 +11,15 @@ let { part }: { part: 'header' | 'main' } = $props();
 {/snippet}
 
 {#if part === 'header'}
-  <div aria-hidden="true" class="flex items-center gap-3">
-    <Brand size={30}/>
-    {@render bar('h-8 w-28 rounded-control')}
-    {@render bar('size-8 rounded-control')}
+  <!-- Mêmes trois lignes que le bandeau d’un film : la page ne descend pas à l’ouverture. -->
+  <div aria-hidden="true">
+    <div class="flex h-11 items-center px-page"><Brand size={30}/></div>
+    <div class="flex h-11 items-center gap-4 border-t border-border-subtle bg-card px-page">
+      {#each [0, 1, 2, 3, 4] as i (i)}{@render bar('h-4 w-28')}{/each}
+    </div>
+    <div class="flex h-11 items-center gap-4 border-t border-border-subtle bg-partie px-page">
+      {#each [0, 1, 2] as i (i)}{@render bar('h-4 w-20')}{/each}
+    </div>
   </div>
 {:else}
   <div aria-hidden="true" class="grid gap-cartes">

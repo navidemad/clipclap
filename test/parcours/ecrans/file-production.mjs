@@ -214,6 +214,6 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await resume.click();
   await page.getByRole('button', { name: 'Confirmer l’abandon' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');
-  await page.getByRole('region', { name: 'Étape en cours' }).getByText('Générer 1 image', { exact: true }).waitFor();
+  await page.locator('main > header').getByRole('button', { name: 'Générer 1 image', exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
 });

@@ -731,7 +731,8 @@ test.each([
     app.goToStep(etape);
     await tick();
     expect(app.current()).toBe(etape);
-    expect(app.onglets()).toBe(false);
+    // Une page de lecture n’a pas d’autre partie : la ligne ne porte que son nom.
+    expect(app.onglets()).toHaveLength(1);
     expect(target.querySelector('#detail')).toBeNull();
     target.querySelector('details[aria-label="À régler"] button[aria-label^="Voir"]').click();
     await tick();

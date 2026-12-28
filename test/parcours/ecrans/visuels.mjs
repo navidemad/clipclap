@@ -115,7 +115,7 @@ test('remplacer une planche sur un film fini annonce ce qu’il perd, puis l’a
   await accord.getByRole('button', { name: 'Remplacer l’image' }).click();
   await accord.waitFor({ state: 'hidden' });
   const onglets = page.getByRole('navigation', { name: 'Onglets : Visuels' });
-  await onglets.waitFor();
+  await onglets.getByRole('button', { name: /Planches/ }).waitFor();
   const prises = await page.evaluate(async () =>
     (await window.studio.projets.cles('media')).filter((cle) => cle.includes(':take:')).map((cle) => cle.split(':').slice(3).join(':')),
   );

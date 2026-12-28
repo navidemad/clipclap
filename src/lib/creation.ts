@@ -3,7 +3,7 @@ import { exemplesCamera } from './camera';
 import { characterStyle } from './characterStyles';
 import type { Draft } from './draft.svelte';
 import { dureeVisee } from './durees';
-import { etapeOf, etapes } from './filmSteps';
+import { etapeOf, etapes, type Onglet, stepOf } from './filmSteps';
 import { catalogue } from './musiques';
 import { nombreDeMots, tempsDeParole } from './recommandation';
 import { ambiances } from './regie';
@@ -73,7 +73,7 @@ export const departDe = (d: Brouillon): Depart =>
 /** Étape du bandeau (`stages`, filmSteps.ts) à laquelle un écran appartient. */
 export const stadeDe = (e: Ecran) => (e === 'depart' || e === 'source' ? 0 : e === 'proposition' ? 2 : 1);
 
-/** Où l’on est : l’étape du bandeau, puis l’écran. L’en-tête et la barre latérale le disent avec les mêmes mots. */
+/** Où l’on est : l’étape du bandeau, puis l’écran. La barre latérale le dit avec les mêmes mots que le bandeau. */
 export function repere(e: Ecran) {
   const { name } = etapes[etapeOf(stadeDe(e))];
   return stadeDe(e) ? `${name} · ${nomsEcrans[e]}` : name;
@@ -100,6 +100,60 @@ export function suivant(e: Ecran, d: Pick<Brouillon, 'bible'>): Ecran | undefine
 export function precedent(e: Ecran, d: Pick<Brouillon, 'bible' | 'turns'>): Ecran | undefined {
   if (e === 'source') return d.bible || d.turns.length ? undefined : 'depart';
   return parcoursDe(d).findLast((x) => ecrans.indexOf(x) < ecrans.indexOf(e));
+}
+
+/** La source porte le nom de ce que le créateur apporte : l’étape juste au-dessus s’appelle déjà « Source ». */
+const nomsSource: Record<Depart, string> = { lien: 'Vidéo TikTok', video: 'Ta vidéo', idee: 'Ton idée', texte: 'Tes dialogues' };
+
+/**
+ * Parties de l’étape ouverte pendant la création, sur la troisième ligne du bandeau : le point de départ et la source,
+ * puis chaque choix, l’adaptation et le scénario. `current` et `reached` comptent comme `stages`.
+ */
+export function ongletsCreation(
+  ecran: Ecran,
+  d: Brouillon & Pick<Draft, 'regles'>,
+  { current, reached, pret, contenu }: { current: number; reached: number; pret: boolean; contenu: boolean },
+): Onglet[] {
+  if (!stadeDe(ecran)) {
+    const source = { cle: 'source', nom: nomsSource[departDe(d)], ici: ecran === 'source', ouvert: true, fait: pret };
+    return [
+      ...(precedent('source', d)
+        ? [{ cle: 'depart', nom: nomsEcrans.depart, ici: ecran === 'depart', ouvert: true, fait: ecran !== 'depart' }]
+        : []),
+      ...(ecran === 'source' || contenu ? [source] : []),
+    ];
+  }
+  const partie = d.turns.length > 0;
+  const choix = ecrans.filter((e) => stadeDe(e) === 1 && (e === ecran || parcoursDe(d).includes(e)));
+  const adaptation = stepOf('Adaptation');
+  const scenario = stepOf('Scénario');
+  return [
+    ...choix.map((e) => ({
+      cle: e,
+      nom: nomsEcrans[e],
+      ici: e === ecran,
+      ouvert: pret,
+      raison: pret ? undefined : 'Ajoute d’abord ta source.',
+      // Répondu, même « Automatique ». Une fois la demande partie, tous les choix sont faits.
+      fait: partie || !!d.regles?.includes(e),
+    })),
+    {
+      cle: adaptation,
+      nom: nomsEcrans.proposition,
+      ici: current === adaptation,
+      ouvert: reached >= adaptation,
+      raison: reached >= adaptation ? undefined : 'Envoie d’abord ta demande.',
+      fait: reached > adaptation,
+      separe: true,
+    },
+    {
+      cle: scenario,
+      nom: 'Scénario',
+      ici: current === scenario,
+      ouvert: reached >= scenario,
+      raison: reached >= scenario ? undefined : 'Valide d’abord la proposition.',
+    },
+  ];
 }
 
 export function enTete(e: Ecran, s: { depart: Depart; video: boolean; writer: string; serie?: boolean }): { title: string; sub: string } {

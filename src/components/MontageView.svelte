@@ -2,7 +2,7 @@
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Captions from '@lucide/svelte/icons/captions';
 import { type ComponentProps, type Snippet, tick, untrack } from 'svelte';
-import { stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
+import { stepOf, stepTitles } from '@/lib/filmSteps';
 import { defaultMix, type Mix, styleSousTitres } from '@/lib/mix';
 import { repliques, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
@@ -63,10 +63,10 @@ async function montrer(oui: boolean) {
 </script>
 
 <!-- Le lecteur prend la hauteur que laissent l'en-tête, la frise et la file : tout tient sans défiler. -->
-<section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(212px,calc((100dvh-474px)*9/16),520px)]">
-  <StepHead id="tFilm" path={stepPath(etape)} title={stepTitles[etape]}>
+<section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(212px,calc((100dvh-446px)*9/16),520px)]">
+  <StepHead id="tFilm" title={stepTitles[etape]}>
     <!-- Pendant un réglage, « Enregistrer les réglages » est la seule action principale. -->
-    {#if !mixage}<Button id="nextStep" variant="primary" onclick={onexport}><ArrowRight size={16} aria-hidden="true" />Passer à l’export</Button>{/if}
+    {#if !mixage}<Button size="sm" id="nextStep" variant="primary" onclick={onexport}><ArrowRight size={16} aria-hidden="true" />Passer à l’export</Button>{/if}
   </StepHead>
   <div class="grid grid-cols-[var(--lecteur)_minmax(0,1fr)] items-start gap-sections">
     <section class="sticky top-sous-bandeau" aria-label="Lecture du montage">

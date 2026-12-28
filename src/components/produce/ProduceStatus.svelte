@@ -42,10 +42,10 @@ let {
   onshow,
   onselect,
 }: {
-  head: { path: string; title: string; sub?: string };
+  head: { title: string; sub?: string };
   /** Les images attendent leur accord : la barre du bas porte l’action, l’en-tête et les compteurs se taisent. */
   validation?: boolean;
-  /** Les compteurs du bandeau suffisent alors : seules les vidéos avancent encore. */
+  /** Étape Animation, vidéos encore à faire. */
   animation?: boolean;
   onmontage?: () => void;
   rendu?: EtatMontage;
@@ -155,6 +155,13 @@ const detail = $derived(
 const enBas = $derived(
   animation && !late && problems.length > 0 && !production.running && next.n === 3 && batch.length > 0 && !needsApproval,
 );
+// Ni génération, ni montage, ni demande à retrouver : l’écran peut proposer la suite.
+const libre = $derived(!rendu?.etape && !production.progress.montage && !production.running && !late);
+// Ce que l’action va demander se lit à côté du titre. Les compteurs, eux, sont dans le bandeau.
+const lot = $derived(libre && !validation && !enBas && !(onmontage && !needsApproval) ? detail : '');
+const aide = $derived(
+  enBas ? 'La cause et les gestes utiles sont en bas, dans « À régler ».' : (heading === head.title && head.sub) || lot,
+);
 export const suite = () => (enBas ? { label: next.label, detail, run: lancer } : undefined);
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
@@ -183,7 +190,7 @@ const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : n
       <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
     {/if}
   {/snippet}
-  <StepHead {rappel} path={head.path} title={heading} sub={heading === head.title ? head.sub : enBas ? 'La cause et les gestes utiles sont en bas, dans « À régler ».' : undefined}>{#if !validation && !rendu?.etape && !production.progress.montage && !production.running && !enBas && !late}{@render primary()}{/if}</StepHead>
+  <StepHead {rappel} title={heading} sub={aide} subId={aide && aide === lot ? 'stepRetry' : undefined}>{#if libre && !validation && !enBas}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -192,13 +199,13 @@ const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : n
       {:else if !production.running && !problems.length}{verdict(false, [], 0)}{/if}
     {/if}
   </p>
-  <div class="flex flex-wrap items-center gap-3" hidden={validation || (!!onmontage && !pending && !flagged && !needsApproval)}>
-    {#if !rendu?.etape && !production.progress.montage && !production.running && !late}
+  <div class="flex flex-wrap items-center gap-3" hidden={!libre || validation || (!!onmontage && !pending && !flagged && !needsApproval)}>
+    {#if libre}
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
       {/if}
       {#if batch.length}
-        {#if !enBas}<p id="stepRetry" class="text-sm">{detail}</p>{/if}
+        {#if lot && aide !== lot}<p id="stepRetry" class="text-sm">{lot}</p>{/if}
         {#if confirmBatch}
           {#key batch.map(j=>j.id).join(',')}
             <GenerationDialog bind:this={approval} {parallele} anticiper={next.n===2 && production.peutAnticiper} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
@@ -219,10 +226,7 @@ const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : n
         <span class="text-sm">À regarder : {nomScenes(reviewed.filter((c) => c.report?.warnings.length).map((c) => c.n))}.</span>
       {:else if d3 && left && !onmontage}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
-      {:else if left && !d3}
-        <!-- Le bouton d’Animation dit déjà combien de vidéos il reste. -->
-        {#if !animation}<span class="text-sm text-fg-muted">{left}</span>{/if}
-      {:else}
+      {:else if !left || d3}
         <!-- De retour sur les vidéos finies, le titre le dit déjà. -->
         {#if !onmontage}<span class="font-semibold text-success">Tout est prêt</span>{/if}
         {#if needsApproval}
@@ -236,13 +240,13 @@ const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : n
     {/if}
   </div>
   <EcritureConsignes />
-  {#snippet primary()}<Button id="nextStep" variant={premier ? 'secondary' : 'primary'} disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des consignes.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={lancer}><next.icone size={16} aria-hidden="true" />{action}</Button>{/snippet}
+  {#snippet primary()}<Button id="nextStep" size="sm" variant={premier ? 'secondary' : 'primary'} disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des consignes.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={lancer}><next.icone size={16} aria-hidden="true" />{action}</Button>{/snippet}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}
     </Notice>
   {/if}
-  <Lot proposer={next.n===3 && !late && !problems.length} pilot={pilotLibre} {premier} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
+  <Lot proposer={next.n===3 && !late && !problems.length} pilot={pilotLibre} {premier} {onview} {onshow} {onselect}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />

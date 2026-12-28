@@ -12,7 +12,8 @@ import { production } from '@/lib/production.svelte';
 import { durationLabel, sceneCount, sentenceStart } from '@/lib/text';
 import DialogueEditor from '../DialogueEditor.svelte';
 import Replique from '../Replique.svelte';
-import { carteListe, sectionHead } from '../ui';
+import StepHead from '../StepHead.svelte';
+import { carteListe } from '../ui';
 import Button from '../ui/Button.svelte';
 import ConsigneDialog from './ConsigneDialog.svelte';
 
@@ -55,11 +56,9 @@ const filtre =
 {/snippet}
 
 <section aria-labelledby="tHistoire" class="grid gap-cartes [overflow-wrap:anywhere]">
-  <div class={sectionHead}>
-    <h2 id="tHistoire" tabindex="-1" class="text-lg font-semibold">Histoire</h2>
-    <span class="grow text-sm text-fg-muted">{sceneCount(scenes.length)} · {production.durationSummary}</span>
+  <StepHead id="tHistoire" title="Ton histoire, scène par scène" sub="{sceneCount(scenes.length)} · {production.durationSummary}">
     <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
-  </div>
+  </StepHead>
   {#if verrou}<p class="text-sm text-fg-muted">{verrou}</p>{/if}
   {#if personnages.length}
     <div class="grid gap-2">

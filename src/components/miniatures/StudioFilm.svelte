@@ -2,7 +2,6 @@
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import { onDestroy, untrack } from 'svelte';
 import { atelierDuFilm } from '@/lib/atelier.svelte';
-import { stepOf, stepPath } from '@/lib/filmSteps';
 import { production } from '@/lib/production.svelte';
 import StepHead from '../StepHead.svelte';
 import Button from '../ui/Button.svelte';
@@ -15,15 +14,12 @@ import type { Vue } from './versions';
 let {
   id,
   late,
-  onglets,
   onview,
   retour,
   onretour,
 }: {
   id: string;
   late: boolean;
-  /** Les onglets de Visuels prennent une ligne au-dessus. */
-  onglets: boolean;
   onview: (src: string, video: boolean, imageKey?: string) => void;
   retour: string;
   onretour: () => void;
@@ -39,10 +35,10 @@ $effect(() => {
 onDestroy(() => void atelier.garder());
 </script>
 
-<div id="job-mini" class="grid {onglets ? 'h-[calc(100dvh-var(--bandeau,0px)-var(--file,0px)-92px)]' : 'h-[calc(100dvh-var(--bandeau,0px)-var(--file,0px)-32px)]'} min-h-[640px] grid-rows-[auto_minmax(0,1fr)] gap-cartes" onfocusout={() => atelier.modifie && void atelier.garder()}>
-  <StepHead id="tStudio" path={stepPath(stepOf('Miniature'))} title={choix ? 'Choisis ta miniature' : production.ready.mini ? 'Ta miniature est prête' : 'Dessine ta miniature'}>
+<div id="job-mini" class="grid h-[calc(100dvh-var(--bandeau,0px)-var(--file,0px)-32px)] min-h-[640px] grid-rows-[auto_minmax(0,1fr)] gap-cartes" onfocusout={() => atelier.modifie && void atelier.garder()}>
+  <StepHead id="tStudio" title={choix ? 'Choisis ta miniature' : production.ready.mini ? 'Ta miniature est prête' : 'Dessine ta miniature'}>
     <ChoixVue bind:vue />
-    <Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
+    <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
   </StepHead>
   <OutilAffiche {atelier} bind:vue {late} legende={production.pkg?.title ?? ''} {onview} />
 </div>

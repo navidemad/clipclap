@@ -2,7 +2,17 @@
 import { clipReview } from '@/lib/clipReview.svelte';
 import { dossierFilms } from '@/lib/dossierFilms';
 import { allerEnTete, allerScene } from '@/lib/enTete';
-import { approvalTitle, etapeAtteinte, libelleRetour, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
+import {
+  approvalTitle,
+  etapeAtteinte,
+  libelleRetour,
+  ongletsDuFilm,
+  productionStage,
+  stepCounts,
+  stepOf,
+  stepTitles,
+  videosPretes,
+} from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { arriveeFilm, publierALaFin } from '@/lib/finRendu.svelte';
 import { plansFilm } from '@/lib/plansFilm';
@@ -93,8 +103,7 @@ export const reached = () => (stage !== montage ? stage : rendu?.film ? publicat
 const arrivee = $derived.by(arriveeFilm(() => stage, statusOfFilm));
 const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 /** Le montage n’est pas fini tant que l’IA vérifie ou qu’une scène signalée attend. */
-export const aVerifier = () =>
-  review.verification.etape || review.verification.propositions(false).length ? stepOf('Montage') : undefined;
+const aVerifier = () => (review.verification.etape || review.verification.propositions(false).length ? stepOf('Montage') : undefined);
 export const travail = () => etapeAtteinte(arrivee, mp4);
 let selected = $derived(arrivee);
 export const current = () => (studio ? miniature : selected);
@@ -116,7 +125,17 @@ function onscene(n: number) {
 }
 // Source et Histoire se lisent chacune sur une seule page : leurs onglets ne servent qu’à l’écriture, dans Créer.
 const lecture = $derived(selected < stepOf('Planches'));
-export const onglets = () => (studio ? stage <= miniature : !lecture && !visuels);
+const page = $derived(
+  studio
+    ? stage > miniature && 'Miniature'
+    : lecture
+      ? selected === stepOf('Source')
+        ? 'Source du film'
+        : 'Histoire du film'
+      : visuels && 'Tous les visuels',
+);
+export const onglets = () =>
+  ongletsDuFilm(current(), reached(), { counts: stepCounts(J, production.ready), aVerifier: aVerifier(), page: page || undefined });
 export function goToStep(index: number) {
   // Images validées : l’onglet n’existe plus, la page Visuels montre la miniature et ouvre le studio.
   studio = index === miniature && stage <= miniature;
@@ -175,11 +194,11 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus bind:this={statut} head={{path:stepPath(selected),...(editing?enTeteVideos:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    <ProduceStatus bind:this={statut} head={editing?enTeteVideos:{title:selected===images&&approval?approvalTitle:stepTitles[selected]}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
     {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#if studio}
-    <StudioFilm id={P.id} late={!!late} onglets={onglets()} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
+    <StudioFilm id={P.id} late={!!late} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
       retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : libelleRetour(stage, approval)} />
   {:else if lecture}
     <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3 ? 'Retour au montage' : libelleRetour(stage, approval)} onretour={()=>goToStep(stage)} />
