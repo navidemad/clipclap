@@ -322,8 +322,8 @@ Puis vérifie l'écran construit dans l’app agrandie, à la taille de `bun run
 
 ## 11. Aperçu TikTok
 
-Le studio montre le film comme il sera vu sur le téléphone, pour juger cadrage, sous-titres et miniature
-avant de publier.
+Le studio montre le film comme il sera vu sur le téléphone, pour juger cadrage et sous-titres
+avant de publier. Le téléphone et l’habillage servent aux lecteurs du film : une miniature s’affiche seule, entière.
 
 - **`PhonePreview.svelte`** : le film dans un téléphone, façon fil vertical, aux tailles et positions relevées sur des captures d’iPhone
   (28 décembre 2026). En haut l’heure, puis les onglets jusqu’à « Pour toi » et la loupe. À droite la bulle, l’avatar et son « + », j’aime,
@@ -341,7 +341,7 @@ avant de publier.
   du studio sur la taille du texte : elle reproduit le film. En mouvement réduit, l'aperçu garde la couleur sans le rebond.
 - **`TikTokPreview.svelte`** : dialogue ouvert par « Aperçu TikTok » dans Produire. Il lit les scènes
   bout à bout. Sans vidéo, le lecteur garde l’image de départ ou montre le storyboard provisoire avec le titre, l’action et les sous-titres prévus.
-  « Voir la miniature » mène au studio de miniatures, qui porte aussi la grille du profil. « Travailler sur la scène N » ferme l'aperçu
+  « Voir la miniature » mène au studio de miniatures. « Travailler sur la scène N » ferme l'aperçu
   et sélectionne cette scène dans Produire. Au montage et à l’export, le film se lit déjà sur place.
 - **Lecteurs** : `FilmPlayer` (montage, export avant le MP4) et `FilmExporte` (le vrai MP4, à l’export et à la publication) montrent toujours le film dans le téléphone, avec l’habillage :
   il se juge comme il sera vu. La légende et le son affichés sont ceux du film.
