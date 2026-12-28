@@ -50,7 +50,12 @@ export async function attendreStudio(app, profil) {
   let page;
   const erreurs = [];
   try {
-    page = await app.firstWindow();
+    // Un film dont une vidéo payée attend ouvre aussi l’atelier, caché : il est parfois la première fenêtre, puis se referme.
+    const studio = (p) => p.url().startsWith('studio://app/studio.html');
+    await app.firstWindow();
+    for (const fin = Date.now() + 30000; !page && Date.now() < fin; await new Promise((ok) => setTimeout(ok, 50)))
+      page = app.windows().find(studio);
+    assert.ok(page, 'La fenêtre du studio ne s’est pas ouverte');
     page.on('pageerror', (e) => erreurs.push(String(e)));
     await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor({ timeout: 30000 });
     return { app, page, erreurs };
