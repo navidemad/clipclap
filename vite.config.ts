@@ -1,11 +1,14 @@
 import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, normalizePath } from 'vite';
 
 export default defineConfig({
   publicDir: 'src/public',
   resolve: { alias: { '@': resolve('src') } },
+  // Les worktrees des agents vivent dans .claude : y créer ou modifier un tsconfig.json ou une page rechargeait celle d’ici.
+  // Chemins absolus : `**/.claude/**` couperait toute mise à jour quand le serveur part lui-même d’un worktree.
+  server: { watch: { ignored: ['.claude', '.output', '.pixel'].map((nom) => `${normalizePath(resolve(nom))}/**`) } },
   plugins: [
     svelte(),
     tailwindcss(),

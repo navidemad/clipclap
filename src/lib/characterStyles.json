@@ -9,13 +9,13 @@
           "id": "fruits-humanoides",
           "name": "Fruits humanoïdes",
           "text": "Peau fruitée naturelle, fraîche et souple, avec pores, graines, duvet ou reliefs propres à l’espèce, couleurs riches et légère humidité. Tiges, feuilles ou couronnes botaniques identifiables. Éclairage doux et diffusion de la lumière sous la surface. Les coiffures éventuelles sont inventées pour les nouveaux personnages.",
-          "image": "01-fruits-humanoides.png"
+          "image": "01-fruits-humanoides.jpg"
         },
         {
           "id": "fruits-tres-humanoides",
           "name": "Fruits très humanoïdes",
           "text": "Renforcer l’anatomie humaine : tête proportionnée, cou visible, nez, pommettes et mâchoire définis, membres humains et expressions nuancées. Les contours botaniques, couleurs et textures du fruit restent identifiables sur la tête et la peau. Éviter l’aspect mascotte ou chibi.",
-          "image": "02-fruits-plus-humains.png"
+          "image": "02-fruits-plus-humains.jpg"
         },
         {
           "id": "fruits-diamant",
