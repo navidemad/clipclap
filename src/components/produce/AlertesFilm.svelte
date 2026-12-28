@@ -13,5 +13,5 @@ $effect(() => {
 </script>
 
 {#if paru}
-  <div class="col-start-1 min-w-0" role="group" aria-label="Vidéos signalées"><Verifications {...props} /></div>
+  <div class="col-start-1 min-w-0" role="group" aria-label="Vidéos signalées"><Verifications {...props} auto={false} /></div>
 {/if}

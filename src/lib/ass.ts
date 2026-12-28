@@ -33,7 +33,7 @@ const litteral = (s: string) =>
     .replace(/\\/g, '/')
     .replace(/[\r\n]+/g, ' ');
 
-type Style = Pick<Mix, 'font' | 'marginV' | 'outline' | 'yellow' | 'positions'>;
+type Style = Pick<Mix, 'font' | 'marginV' | 'outline' | 'positions'>;
 /** Marge d'une réplique, en unités du fichier : 0 laisse celle du style. libass n'y lit que des entiers. */
 const margePropre = (mix: Style, n: number | undefined, k: number) => {
   const marge = margeScene(mix, n);
@@ -72,30 +72,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Mots,${POLICE.nom},${n(taille)},${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,${n(espacement)},0,1,${n(mix.outline * k)},0,2,${n(SUB_STYLE.marginL * w)},${n(SUB_STYLE.marginR * w)},${n(mix.marginV * k)},1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-${lignes.join('\n')}
-`;
-}
-
-/** Phrases entières avec une position par scène. Même cadre et même style que ceux que FFmpeg donne au SRT :
-    déplacer une scène ne doit rien changer aux autres. */
-export function buildAssPhrases(cues: (Timing & { text: string; scene: number })[], mix: Style, numeros: number[]) {
-  if (!cues.length) return '';
-  const lignes = cues.map(
-    (c) => `Dialogue: 0,${temps(c.start)},${temps(c.end)},Phrases,,0,0,${margePropre(mix, numeros[c.scene], 1)},,${litteral(c.text)}`,
-  );
-  return `[Script Info]
-ScriptType: v4.00+
-PlayResX: ${SUB_STYLE.refWidth}
-PlayResY: ${SUB_STYLE.refHeight}
-ScaledBorderAndShadow: yes
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Phrases,${POLICE.nom},${(emSousTitre(mix.font) * POLICE.ligne).toFixed(2)},${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,${POLICE.espacement},0,1,${mix.outline},0,2,${SUB_STYLE.marginL},${SUB_STYLE.marginR},${mix.marginV},1
+Style: Mots,${POLICE.nom},${n(taille)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,${n(espacement)},0,1,${n(mix.outline * k)},0,2,${n(SUB_STYLE.marginL * w)},${n(SUB_STYLE.marginR * w)},${n(mix.marginV * k)},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

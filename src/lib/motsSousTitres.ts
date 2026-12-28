@@ -1,6 +1,6 @@
 import type { Groupe, Mot } from './ass.ts';
 import { type Cue, type Scene, subtitleCues } from './parse.ts';
-import { emSousTitre, POLICE, SUB_STYLE } from './planMontage.ts';
+import { emSousTitre, SUB_STYLE } from './planMontage.ts';
 import { partagerVoix, type Timing } from './timing.ts';
 
 /* Sous-titres mot par mot : un à trois mots en capitales, et le mot prononcé dans la couleur du personnage.
@@ -16,6 +16,8 @@ export function decouperMots(text: string) {
     } else if (/^[«“"(—–-]+$/.test(brut)) ouvrant += `${brut}\u00a0`;
     else if (mots.length) mots[mots.length - 1] += `\u00a0${brut}`;
   }
+  // Une réplique sans aucun mot (« … ») s'affiche telle quelle : le film ne perd jamais un sous-titre prévu.
+  if (!mots.length && text.trim()) return [text.trim()];
   return mots.map((m) => m.toLocaleUpperCase('fr'));
 }
 const finit = (mot: string) => /[.,;:!?…][»”")]*$/.test(mot);

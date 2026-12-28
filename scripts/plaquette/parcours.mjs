@@ -212,11 +212,10 @@ export async function parcours(page, photo) {
   await accueil();
   await clic('Projets');
   await clic(/^La Robe Volée/);
-  // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
-  await page.getByText('3 points à voir', { exact: true }).waitFor();
+  // Les trois clips muets déclenchent chacun une alerte. Sans agent IA ici, le bilan final dit « Vérification incomplète ».
+  await page.getByText('Vérification incomplète', { exact: true }).waitFor();
   assert.match(await page.locator('[aria-label="Séquence du film"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
   await photo('M01', 'Montage du film', 'MontageView', page.locator('li[aria-current=step]').filter({ hasText: 'Montage' }));
-  assert.equal(await bouton('Demander à l’IA de vérifier').count(), 1);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   for (const action of [bouton('Lire le film'), page.locator('#nextStep')]) {
     const rect = await action.boundingBox();
@@ -261,17 +260,6 @@ export async function parcours(page, photo) {
   await clic('Garder l’image actuelle');
   assert.ok(await prises.evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
-  await page.getByRole('region', { name: 'À vérifier' }).getByText('Régler moi-même', { exact: true }).click();
-  await clic(/^Contrôle qualité/);
-  for (const [id, onglet] of [
-    ['Q02', 'Scènes'],
-    ['Q03', 'Raccords'],
-    ['Q04', 'Dialogues'],
-  ]) {
-    await clic(onglet);
-    await photo(id, `Contrôle · ${onglet}`, 'QualityReview', page.locator('dialog[open] [aria-pressed=true]').filter({ hasText: onglet }));
-  }
-  await fermer(/^Contrôle qualité/);
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
   await clic('Modifier les sous-titres et la coupe');

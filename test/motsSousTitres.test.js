@@ -2,7 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, test } from 'vitest';
 import PhonePreview from '../src/components/PhonePreview.svelte';
-import { buildAss, buildAssPhrases } from '../src/lib/ass';
+import { buildAss } from '../src/lib/ass';
 import {
   COULEUR_HORS_CHAMP,
   couleurFiche,
@@ -242,14 +242,10 @@ describe('fichier incrusté', () => {
   test('sans réplique, aucun fichier', () => {
     expect(buildAss([], defaultMix)).toBe('');
   });
-  test('les scripts Mac et Windows incrustent ce fichier, ou le SRT en phrases entières', () => {
+  test('les scripts Mac et Windows incrustent ce fichier', () => {
     for (const script of Object.values(montage(['01-scene.mp4']))) {
       expect(script).toContain('ass=sous-titres.ass:fontsdir=polices');
       expect(script).toMatch(/(test -s|if not exist) sous-titres\.ass/);
-    }
-    for (const script of Object.values(montage(['01-scene.mp4'], true, { ...defaultMix, mots: false }))) {
-      expect(script).toContain('subtitles=sous-titres.srt');
-      expect(script).not.toContain('sous-titres.ass');
     }
   });
 });
@@ -258,7 +254,7 @@ describe('position propre à une scène', () => {
   // Scènes 3 et 7 du film : leur rang dans la liste (0 et 1) n'est pas leur numéro.
   const scenes = [3, 7].map((n) => ({ n, vid: `RÉPLIQUE 1 — A : "Bonjour toi, scène ${n}"`, dur: 4 }));
   const numeros = scenes.map((s) => s.n);
-  const marges = (ass) => [...ass.matchAll(/^Dialogue: .*?,(?:Mots|Phrases),,0,0,(\d+),,/gm)].map((m) => Number(m[1]));
+  const marges = (ass) => [...ass.matchAll(/^Dialogue: .*?,Mots,,0,0,(\d+),,/gm)].map((m) => Number(m[1]));
   const mix = checkedMix({ ...defaultMix, positions: { 7: 120 } });
   test('mot par mot, seule la scène choisie monte ; l’autre garde la position du film', () => {
     const mots = groupesMots(scenes, mix.font, () => '#ffffff');
@@ -267,12 +263,19 @@ describe('position propre à une scène', () => {
     expect(lues).toEqual(attendues);
     expect(new Set(lues).size).toBe(2);
   });
-  test('en phrases entières aussi : un SRT ne sait pas déplacer une seule scène', () => {
-    expect(marges(buildAssPhrases(subtitleCues(scenes), mix, numeros))).toEqual([0, 120]);
-    for (const script of Object.values(montage(['01-scene.mp4'], true, { ...mix, mots: false }))) {
-      expect(script).toContain('ass=sous-titres.ass:fontsdir=polices');
-      expect(script).toMatch(/(test -s|if not exist) sous-titres\.ass/);
-    }
+  test('chaque réplique prévue apparaît dans le film, même sans voix repérée ni aucun mot à prononcer', () => {
+    // Une transcription absente ou en échec ne donne aucun temps : le SRT aurait le texte, et l’image rien.
+    const muettes = [
+      { n: 1, vid: 'RÉPLIQUE 1 — A : "Bonjour toi"', dur: 4 },
+      { n: 2, vid: 'RÉPLIQUE 1 — A : "…"', dur: 4, voix: [] },
+      { n: 3, vid: 'RÉPLIQUE 1 — A : "Au revoir"', dur: 4, timing: [] },
+    ];
+    const ass = buildAss(
+      groupesMots(muettes, defaultMix.font, () => '#ffffff'),
+      defaultMix,
+      [1, 2, 3],
+    );
+    for (const mot of ['BONJOUR', '…', 'REVOIR']) expect(ass).toContain(mot);
   });
   test('« Comme le film » suit la position du film quand elle change ensuite', () => {
     expect([3, 7].map((n) => margeScene({ ...mix, marginV: 85 }, n))).toEqual([85, 120]);
@@ -289,13 +292,21 @@ describe('position propre à une scène', () => {
   });
 });
 
-test('un film réglé avant les mots animés s’ouvre encore, et une couleur invalide n’atteint pas le montage', () => {
-  const { mots, ...ancien } = defaultMix;
-  expect(mots).toBe(true);
-  expect(checkedMix(ancien).mots).toBe(true);
-  expect(checkedMix(ancien).couper).toBe(true);
-  expect(checkedMix({ ...ancien, couper: false }).couper).toBe(false);
-  expect(() => checkedMix({ ...ancien, couper: 'non' })).toThrow('Réglages');
+test('un film réglé en jaune, en phrases entières ou en petit s’ouvre et prend la présentation retenue', () => {
+  const ancien = { font: 9, marginV: 85, outline: 1, yellow: true, mots: false };
+  expect(checkedMix(ancien)).toEqual({ font: 10, marginV: 85, outline: 1, couper: true });
+  const groupes = groupesMots([{ vid: 'RÉPLIQUE 1 — A : "Bonjour toi"', dur: 4 }], 10, () => '#20f030');
+  const ass = buildAss(groupes, checkedMix(ancien));
+  expect(ass).toMatch(/^Style: Mots,[^,]+,[^,]+,&H00FFFFFF,/m);
+  expect(ass).toMatch(/^Dialogue: .*BONJOUR/m);
+  expect(styleRepris(ancien)).not.toHaveProperty('yellow');
+  expect(fontChoices.map(([taille]) => taille)).not.toContain(9);
+});
+
+test('la coupe et les couleurs d’un ancien film sont contrôlées avant le montage', () => {
+  expect(checkedMix({ ...defaultMix, couper: undefined }).couper).toBe(true);
+  expect(checkedMix({ ...defaultMix, couper: false }).couper).toBe(false);
+  expect(() => checkedMix({ ...defaultMix, couper: 'non' })).toThrow('Réglages');
   expect(checkedMix({ ...defaultMix, couleurs: { JADITO: '#12ab3f' } }).couleurs).toEqual({ JADITO: '#12ab3f' });
   for (const couleurs of [{ A: 'red' }, { A: '#fff' }, ['#ffffff'], null, { A: 3 }])
     expect(() => checkedMix({ ...defaultMix, couleurs })).toThrow('Réglages');

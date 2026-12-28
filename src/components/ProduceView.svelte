@@ -12,6 +12,7 @@ import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
 import ImageGallery from './ImageGallery.svelte';
+import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import StudioFilm from './miniatures/StudioFilm.svelte';
@@ -29,7 +30,6 @@ import MontagePanel from './produce/MontagePanel.svelte';
 import OngletPlanches from './produce/OngletPlanches.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
 import PublicationFilm from './produce/PublicationFilm.svelte';
-import ReglageMixage from './produce/ReglageMixage.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VisuelsFilm from './produce/VisuelsFilm.svelte';
@@ -138,7 +138,7 @@ export function goToStep(index: number) {
   visuel = '';
   allerEnTete('#tHistoire, #tChars, #nextStep');
 }
-const review = clipReview();
+const review = clipReview(statusOfFilm);
 const reviewed = $derived(review.clips);
 const alerts = $derived(reviewed.find((c) => c.n === sel)?.report?.warnings ?? []);
 const shots = $derived(
@@ -202,7 +202,7 @@ function show(j: Job) {
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
   {:else if selected === montage}
-    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>miniatures()}/>
+    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} />
   {:else if selected === publication && rendu?.film}
     {#key P.id}<PublicationFilm {rendu} {outLabel} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
   {:else if selected >= output}
@@ -226,7 +226,7 @@ function show(j: Job) {
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
-        <LeFilm {shots} bind:selected={sel} onpreview={()=>(tiktok=true)}><ReglageMixage bind:open={mixage} /></LeFilm>
+        <LeFilm {shots} bind:selected={sel} onpreview={()=>(tiktok=true)}><MixButton bind:open={mixage} /></LeFilm>
         {#if mixage}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
         {:else if scene}
           {#key scene.n}<SceneInspector {scene} {alerts} late={!!late} {onview} />{/key}
