@@ -22,6 +22,9 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 - Un seul `<Button variant="primary">` visible : si l'écran en a déjà un, la nouvelle action est `secondary` ou `ghost`.
   Jamais de `<button>` stylé à la main pour une action : `Button`, et du placement seulement dans son `class`.
 - Grilles fixes pour l’app agrandie ; pas de `sm:` / `md:` / `lg:`.
+- Rien ne s’insère au-dessus d’un contenu cliquable sans geste du créateur : un message qui arrive seul (fichier reçu, échec,
+  alerte) a sa place gardée, comme `rappel` de `StepHead`, ou s’affiche en dessous. Sinon la cible descend sous la souris.
+  Un volet ouvert par un clic peut pousser la suite.
 - États : mot ou symbole + couleur (✓ … ✕ ! ○), jamais la couleur seule. Bouton désactivé : dis pourquoi.
 - Texte en français, tutoiement, verbe de l'action ; erreur = ce qui s'est passé + quoi faire.
 - Avancement et confirmations dans une région `aria-live="polite"` ; zone qui défile : `tabindex="0"` + `aria-label`.
