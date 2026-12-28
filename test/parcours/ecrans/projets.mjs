@@ -24,7 +24,7 @@ test('remplacer une planche ne doit pas relire tous les packages de la biblioth�
     document
       .querySelector('#tChars')
       .closest('section')
-      .querySelector('article > button')
+      .querySelector('article [id^="thumb-"]')
       .dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true }));
   });
   await page.getByText('ajoutée à la main', { exact: true }).first().waitFor();
