@@ -4,6 +4,13 @@ import EnvoiTelephone from '../src/components/produce/EnvoiTelephone.svelte';
 import PublierTikTok from '../src/components/produce/PublierTikTok.svelte';
 import { production } from '../src/lib/production.svelte';
 
+// La base copie ce qu’elle reçoit, comme dans l’app : une donnée encore liée à l’écran est refusée.
+const base = vi.hoisted(() => new Map());
+vi.mock('../src/lib/db', async (original) => ({
+  ...(await original()),
+  put: async (magasin, cle, valeur) => void base.set(`${magasin}:${cle}`, structuredClone(valeur)),
+}));
+
 let app, target, telephone;
 beforeEach(() => {
   vi.useFakeTimers();
@@ -169,6 +176,36 @@ test('un clic juste après la saisie attend l’enregistrement : les hashtags pa
   garder.mockRestore();
   production.pkg = null;
   production.state = { jobs: {} };
+});
+
+// Vu le 31 décembre 2026 : retoucher la description sans toucher aux hashtags affichait « Opération interrompue », et le texte était perdu.
+test('retoucher un seul des deux champs enregistre le texte, avec l’autre champ tel qu’il était', async () => {
+  await unmount(app);
+  target.replaceChildren();
+  production.pkg = { id: 'film', scenes: [] };
+  production.state = { jobs: {}, publication: { description: 'Tu tiendrais, toi ?', hashtags: ['garage', 'histoire'] } };
+  app = mount(PublierTikTok, { target });
+  await tick();
+  const saisir = async (champ, valeur) => {
+    champ.value = valeur;
+    champ.dispatchEvent(new Event('input', { bubbles: true }));
+    champ.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(500);
+    await tick();
+  };
+  try {
+    await saisir(target.querySelector('textarea'), 'Où est Basile ?');
+    expect(target.querySelector('[role=alert]')).toBeNull();
+    expect(base.get('state:film').publication).toEqual({ description: 'Où est Basile ?', hashtags: ['garage', 'histoire'], modifie: true });
+    // Une deuxième retouche repart de ce qui vient d’être enregistré.
+    await saisir(target.querySelector('textarea'), 'Basile est-il vivant ?');
+    expect(base.get('state:film').publication.description).toBe('Basile est-il vivant ?');
+    await saisir(target.querySelector('input[placeholder^="#"]'), '#suspense');
+    expect(base.get('state:film').publication).toEqual({ description: 'Basile est-il vivant ?', hashtags: ['suspense'], modifie: true });
+  } finally {
+    production.pkg = null;
+    production.state = { jobs: {} };
+  }
 });
 
 test('un texte corrigé après l’affichage du code propose un nouveau code : le téléphone a encore l’ancien', async () => {

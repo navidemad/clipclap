@@ -1154,7 +1154,9 @@ class Production {
       return 'Texte non enregistré. Attends la fin de l’opération en cours, puis réessaie.';
     }
   }
-  private async garderPublication(projet: string, publication: Publication, signal?: AbortSignal) {
+  private async garderPublication(projet: string, recue: Publication, signal?: AbortSignal) {
+    // Le champ non retouché vient de l’état affiché : la base refuse un tableau encore lié à l’écran.
+    const publication = $state.snapshot(recue);
     await this.attendreLibre(signal);
     const garde = await this.exclusive(async () => {
       if (this.pkg?.id !== projet || this.running) return false;
