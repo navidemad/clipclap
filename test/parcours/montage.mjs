@@ -182,6 +182,18 @@ async function exportFilm(dir, ancien = false) {
       await choisie.getByText('Choisie pour ce film').waitFor();
       assert.equal(await choisie.getByRole('link').innerText(), titre);
       assert.match(await choisie.innerText(), /Temps fort · Scène/);
+      // La seconde retouche reprend les hashtags déjà enregistrés : la base les refusait, et le texte corrigé était perdu.
+      const texte = page.getByRole('region', { name: 'Description et hashtags' });
+      const enregistree = () =>
+        page.evaluate(async (id) => JSON.parse(await window.studio.projets.lire('state', id)).publication?.description, projet);
+      await texte.getByLabel('Hashtags').fill('#mariage #robe');
+      for (const description of ['Qui a pris la robe ?', 'Où est passée la robe ?']) {
+        await texte.getByLabel('Description', { exact: true }).fill(description);
+        await texte.getByLabel('Description', { exact: true }).blur();
+        for (let n = 0; n < 40 && (await enregistree()) !== description; n++) await page.waitForTimeout(50);
+        assert.equal(await enregistree(), description);
+        assert.equal(await texte.getByRole('alert').count(), 0);
+      }
     }
     // Les scripts de secours partent avec la copie des fichiers : plus d’écran, mais toujours un dossier qui se remonte sans ClipClap.
     await page.getByRole('button', { name: 'Copier les images et vidéos' }).click();

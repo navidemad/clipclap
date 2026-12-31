@@ -24,6 +24,9 @@ paths:
 - Snippets (`{#snippet}` / `{@render}`) plutôt que des composants pour une répétition locale.
 - L'état partagé vit dans des classes `*.svelte.ts` de `src/lib/` (`production`, `draft`, `settings`) ; un composant lit,
   appelle des méthodes, ne réimplémente pas la logique.
+- `put` et `commit` copient par `structuredClone`, qui refuse un objet ou un tableau encore lié à l’écran (« could not be cloned »).
+  Passe par `$state.snapshot` tout ce qui vient d’un composant, même recopié avec `{ ...x }` : ses tableaux restent liés.
+  Un essai qui remplace `$state` par une fonction neutre ne le voit pas (vérifié le 31 décembre 2026).
 - Vérifié le 28 décembre 2026, l’événement `scroll` n’arrive qu’à l’image suivante : un texte reçu entre-temps passe avant lui.
   Pour savoir si l’utilisateur a fait défiler une zone, lire sa position dans un `$effect.pre`, avant que le nouveau contenu ne la remplace.
   Dans un essai, retenir l’événement sur `window` en phase de capture (voir `test/parcours/ecrans/histoire.mjs`).
