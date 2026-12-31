@@ -1,3 +1,48 @@
+## 0.13.0
+
+<!-- base 2d352f05af9f00cf854651a5a86e0ab4c9af2d020ffdf4dbda1809394f73b59d canal 0.12.0 -->
+
+### Trois moteurs pour animer tes scènes
+
+- Grok reste le moteur par défaut. Tu peux aussi choisir **Happy Wan**, payé en dollars sur ton compte Higgsfield, ou **Seedance**, payé avec les crédits de ton compte Dreamina.
+- Le prix s’affiche avant chaque envoi et rien ne part sans ton accord. Après une coupure, ClipClap retrouve une vidéo déjà payée sans la repayer. Le coût de chaque film reste visible dans tes projets.
+- Avec Happy Wan, lance jusqu’à quatre vidéos à la fois.
+- **Seedance est tout nouveau** et n’a pas encore été essayé avec un vrai compte Dreamina. Commence par une seule scène en 480p et vérifie d’abord que ton abonnement Dreamina donne accès à Seedance 2.5.
+
+### Écris avec Claude ou ChatGPT
+
+- Choisis l’IA qui écrit l’histoire et les scènes. ChatGPT dessine toujours les images.
+- Crée ton film écran par écran : le point de départ, les personnages, le style, la durée, le ton, puis la fin. Un brouillon rouvert revient là où tu l’avais laissé.
+- L’IA relit l’histoire dès qu’elle est écrite et propose des retouches. Tu gardes celles qui te plaisent, ou tu corriges toi-même.
+
+### Des images vérifiées avant de payer les vidéos
+
+- Les planches et les images sont relues dès qu’elles sont prêtes. Chacune reçoit un avis, « À garder » ou « À refaire », avec la correction déjà écrite.
+- Corrige une planche ou une scène avec tes mots.
+- La miniature devient une vraie affiche. Au premier épisode, choisis parmi trois, avec le conseil de l’IA. Les épisodes suivants gardent le même style.
+
+### Tes films et tes séries
+
+- La page **Projets** montre l’image, l’avancement et le coût de chaque film, avec une ligne par série.
+- Une suite garde le visage de tous les personnages de la série et peut en accueillir un nouveau.
+- ClipClap garde une copie de tes projets par jour d’utilisation, cinq au plus. Il propose de repartir de la dernière si leur fichier s’abîme.
+
+### Un montage plus simple
+
+- L’IA contrôle le film à l’arrivée au montage et signale seulement ce qui mérite ton attention.
+- Les sous-titres s’affichent mot par mot, calés sur les voix. Le film sort en 1080 × 1920.
+- Pour publier, envoie le film, la miniature et la description vers ton téléphone avec un QR code. Les deux appareils doivent être sur le même Wi-Fi.
+
+### Radar et Mon TikTok
+
+- Le Radar garde 30 jours de mémoire, s’ouvre sur les séries à reprendre et lit treize langues.
+- **Mon TikTok** suit tes abonnés, tes vues et chaque vidéo publique. L’épisode suivant peut tenir compte de ces résultats. ClipClap lit ton compte et n’y publie rien.
+
+### Si quelque chose bloque
+
+- Les comptes à relier, leur quota restant et le geste à faire sont réunis dans **Comptes**.
+- Dans **Debug**, clique sur **Copier le rapport** et envoie-le au développeur. Tes clés, tes adresses et tes noms de compte y sont masqués.
+
 ## 0.12.0
 
 <!-- base 7fc5dfdc8d295e406a706b0ae38aa8a82e52b4909bf570b344e3d7f171a5012e canal 0.11.1 -->
